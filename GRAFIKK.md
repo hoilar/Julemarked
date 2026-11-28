@@ -20,6 +20,60 @@ på nytt når kartet endres. Husene på kartet har fått roller (`BUILDINGS` i `
 butikkene under, juletreet, kirka, inngangen og åtte historiehus (der stamkundene med historier bor).
 Garasjene venter.
 
+## Frityrgryte, smultringer og glasur – grafikk klar (28.11.2026)
+
+Alle 15 PNG-filer er levert til stiene under i de bestilte størrelsene. Originaler, beskrivelser,
+metadata og kontrollark ligger i `GFX_assets/planlagte/frityrgryte/`. Maskinhuset er identisk i alle
+tre tilstander. Smultringene har felles silhuett og brødskorpe; egne glasurlag ligger i `lag/`.
+Glasurboksene har samme ytre silhuett. Varer og råvarer er kontrollert i 40 px. Innmatflatene
+er tomme og heldekkende innenfor rammen. Varelisten er oppdatert. `tools/spillbilder.py` er kjørt
+(192 kopier, 73 allerede små nok, 0 mangler). Spillkode og produkt-/maskinkoblinger er ikke endret.
+
+Ny maskin: **frityrgryta** steker én porsjon om gangen (1 mel + 1 sukker gir 6 smultringer på 10 spillminutter).
+Den fylles med **olje**, og én flaske holder til 5 porsjoner. Smultringene kan **glaseres**: trykk på smultringen,
+velg en glasurboks (rød, grønn, hvit eller sjelden gull), så blir den en ny vare. Strøssel kommer senere og
+bestilles da. Opplegget står i `julemarked_simulator_konsept.md`, 12.9 («Frityrgryte og smultringer»).
+
+Tidligere grafikkforslag kan brukes som utgangspunkt: `GFX_assets/planlagte/originaler/frityrgryte.png`,
+`smultringer.png` og `olje.png`, og tilstandene i `GFX_assets/planlagte/tilstander-originaler/`
+(`frityrgryte-olje-pa.png`, `frityrgryte-steker.png`). Legg originaler, beskrivelser og kontrollark i
+`GFX_assets/planlagte/frityrgryte/`.
+
+**Maskinen**
+
+| # | Fil | Størrelse | Motiv | Brukes |
+|---|---|---|---|---|
+| F1 | `client/public/art/maskiner/frityrgryte.png` | 280×280 | Elektrisk frityrgryte på disken: rektangulært kar i børstet, varmgrå metall, grafittfargede håndtak, trådkurv hengt opp, hvit temperaturbryter. Kald, lokket av, ingen olje synlig | Under disken (3×3 ruter), avslått |
+| F2 | `client/public/art/maskiner/frityrgryte-pa.png` | 280×280 | Samme gryte, slått på: gyllen olje i karet, liten rød lampe lyser, svak varmedis | På, men ingenting steker |
+| F3 | `client/public/art/maskiner/frityrgryte-steker.png` | 280×280 | Samme gryte mens den steker: kurven senket, bobler og noen gyldne smultringer i oljen | Mens en porsjon steker |
+| F4 | `client/public/art/innmat/frityrgryte-inn.png` | 512×512 | Ovenfra: røreskål eller deigbrett i lyst tre/metall, tom, med plass til mel og sukker. Rolig flate (rutenettet tegnes over) | Råvarefeltet i vinduet til gryta |
+| F5 | `client/public/art/innmat/frityrgryte-ut.png` | 512×512 | Ovenfra: avrenningsrist over et brett med hvitt kjøkkenpapir, tom | Ferdig-feltet i vinduet |
+
+F1–F3 må ha nøyaktig samme plassering og ytre form (de byttes ut med hverandre). Høyre side eller fronten
+kan gjerne ha en liten oljemåler; nivået tegnes av spillet, så den skal være tom/nøytral.
+
+**Varene og råvarene** (128×128, som de andre i `goods/` og `ravarer/`)
+
+| # | Fil | Motiv | Brukes |
+|---|---|---|---|
+| V1 | `client/public/art/goods/smultring.png` | Én gyllenbrun norsk smultring (ring med hull), uten glasur, litt melis-glans | Smultring (1×1) |
+| V2 | `client/public/art/goods/smultring-rod.png` | Samme smultring med blank, julerød glasur på toppen | Smultring med rød glasur |
+| V3 | `client/public/art/goods/smultring-gronn.png` | Samme, grangrønn glasur | Smultring med grønn glasur |
+| V4 | `client/public/art/goods/smultring-hvit.png` | Samme, hvit sukkerglasur | Smultring med hvit glasur |
+| V5 | `client/public/art/goods/smultring-gull.png` | Samme, skinnende gullglasur med et par små glimt | Smultring med gullglasur (sjelden) |
+| R1 | `client/public/art/ravarer/olje.png` | Stående flaske med gyllen matolje, mørkegrønn kork, liten kremfarget etikett uten tekst | Olje (2×2) |
+| R2 | `client/public/art/ravarer/glasur-rod.png` | Liten rund boks/tube med glasur, lokket av, rød glasur synlig | Rød glasur (2×2) |
+| R3 | `client/public/art/ravarer/glasur-gronn.png` | Samme boks, grønn glasur | Grønn glasur |
+| R4 | `client/public/art/ravarer/glasur-hvit.png` | Samme boks, hvit glasur | Hvit glasur |
+| R5 | `client/public/art/ravarer/glasur-gull.png` | Samme boks i gull, med glimt; ser litt eksklusiv ut | Gullglasur (sjelden) |
+
+V1–V5 skal være **samme smultring** på samme sted, bare med ulik glasur (gjerne laget som grunnbilde + glasurlag),
+så strøssel senere kan legges oppå. R2–R5 er også samme boks i fire farger.
+
+**Stil:** Samme varme pikselstil som de andre varene og maskinene (`maskiner/bakemaskin.png`, `goods/lussekatt.png`),
+mørk kontur, lys fra øvre venstre, transparent bakgrunn, ingen tekst. Varene må være lesbare i 40 px på bordet.
+Maskinen må passe ved siden av kjelen og bakemaskinen under disken. Kjør `tools/spillbilder.py` etter levering.
+
 ## Sorteringsknappen på disken – grafikk lagt inn (27.11.2026)
 
 Levert: `client/public/art/sorter-knapp.png`, transparent PNG i 32 × 32.

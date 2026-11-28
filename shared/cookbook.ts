@@ -17,8 +17,9 @@ export interface BookEntry {
 export const makerRecipeId = (machine: string, program: string) => `${machine}:${program}`;
 
 export const KETTLE_BOOK: BookEntry[] = RECIPES.map((r) => ({ ...r, level: r.level, machine: null, hours: 1 }));
+// Programmer maskinen kan fra før (builtin, f.eks. frityrgryta) står ikke i avisa.
 export const MACHINE_BOOK: BookEntry[] = MAKERS.flatMap((m) =>
-  m.programs.map((p) => ({ id: makerRecipeId(m.id, p.id), name: p.name, inputs: p.inputs, outputs: p.outputs, level: null, machine: m.id, hours: p.hours })),
+  m.programs.filter((p) => !p.builtin).map((p) => ({ id: makerRecipeId(m.id, p.id), name: p.name, inputs: p.inputs, outputs: p.outputs, level: null, machine: m.id, hours: p.hours })),
 );
 export const BOOK: BookEntry[] = [...KETTLE_BOOK, ...MACHINE_BOOK];
 export const BOOK_BY_ID: Record<string, BookEntry> = Object.fromEntries(BOOK.map((b) => [b.id, b]));

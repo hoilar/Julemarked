@@ -256,6 +256,7 @@ import { START_REPUTATION, buyShare, expectedPrice, lureBoost, priceAppeal, comp
 import { planCounterSort, type CounterSort } from '../shared/countersort.ts';
 import { COLLECTOR_MAX_RATIO, IMPULSE_CHANCE, IMPULSE_FROM, collectorAt, isSnack, pairBoost, showpieceBoost, snackBasket } from '../shared/basket.ts';
 import { DEALER, DEALER_BUYS, DEALER_HOUR, DEALER_PICKUP_HOUR, DEALER_SELL_MAX, LUGUBER_FINE_FACTOR, LUGUBER_REP_HIT, dealerOffer, eveningSale, EVENING_SHARE, isLuguber, nightCurve } from '../shared/dealer.ts';
+import { GLAZE_BY_ID, GLAZE_PER_BOX, SMULTRING, isGlaze } from '../shared/fryer.ts';
 import { LICENSE_BAN_DAYS, LICENSE_PRICE, LICENSE_REVOKE_REP_HIT, LIQUOR_FINE_FACTOR, LIQUOR_FROM_HOUR, LIQUOR_REP_HIT, isAlcohol, liquorDemand } from '../shared/liquor.ts';
 import { BURNT, cookPlan, knownRecipes } from '../shared/recipes.ts';
 import { findFree, fits, type GridSize } from '../shared/grid.ts';
@@ -733,7 +734,9 @@ function itemsOf(stallId: number): Item[] {
         on: st.on === true,
         program: typeof st.program === 'string' && mk.programs.some((p) => p.id === st.program) ? st.program : mk.programs[0].id,
         progress: typeof st.progress === 'number' ? st.progress : 0,
+        ...(mk.oil ? { oil: typeof st.oil === 'number' ? st.oil : 0 } : {}),
       };
+    if (isGlaze(r.type_id) && r.place !== 'transit') item.uses = typeof st.uses === 'number' ? st.uses : GLAZE_PER_BOX;
     const tm = st.tamper as { by?: number; looksLike?: string; forged?: boolean; planted?: boolean } | undefined;
     if (tm && typeof tm.by === 'number')
       item.tamper = { ...(tm.looksLike ? { looksLike: tm.looksLike } : {}), ...(tm.forged ? { forged: true } : {}), ...(tm.planted ? { planted: true } : {}) };
@@ -1280,7 +1283,9 @@ function leadsFor(market: MarketRow, s: StallRow, t: number): Lead[] {
   const base = LAYOUT[s.slot_index].traffic * (HOUR_CURVE[parts.hour] ?? 1) * seasonFactor(seasonDay(parts)) * reputationCrowd(s.reputation);
   const out: Lead[] = [];
   for (const pid of onTable) {
-    const demand = PRODUCT_BY_ID[pid].baseDemand * liquorDemand(pid) * base;
+    const fam = PRODUCT_BY_ID[pid].family;
+    const famShare = fam ? 1 / onTable.filter((o) => PRODUCT_BY_ID[o].family === fam).length : 1; // familien deler kundene
+    const demand = PRODUCT_BY_ID[pid].baseDemand * liquorDemand(pid) * famShare * base;
     for (const [kind, rate] of [['eager', EAGER_RATE], ['curious', CURIOUS_RATE]] as [LeadKind, number][]) {
       const n = hashPoisson(demand * rate, 'kunde', market.id, s.id, start, pid, kind);
       for (let j = 0; j < n; j++) {
@@ -4095,6 +4100,7 @@ export function setMaker(player: PlayerRow, itemId: number, on: boolean | undefi
   if (on !== undefined) st.on = !!on;
   const items = itemsOf(stall.id);
   const knows = (prog: string) =>
+    !!MAKER_BY_ID[m.typeId].programs.find((p) => p.id === prog)?.builtin ||
     items.some((i) => hasRecipe(i, makerRecipeId(m.typeId, prog)) && !isTrashed(items, i) && !isUndelivered(items, i));
   if (program !== undefined && program !== st.program) {
     if (!MAKER_BY_ID[m.typeId].programs.some((p) => p.id === program)) throw new GameError('Ukjent program.');
@@ -4109,7 +4115,7 @@ export function setMaker(player: PlayerRow, itemId: number, on: boolean | undefi
 /** Én spilltime for maskinene: én time nærmere ferdig hvis råvarene ligger klare. */
 function makerHour(market: MarketRow, s: StallRow, t: number, gridDown = false) {
   const items = itemsOf(s.id);
-  for (const m of runningMakers(s, items, gridDown)) makeOne(market, s, t, itemsOf(s.id), m);
+  for (const m of runningMakers(s, items, gridDown)) if (!MAKER_BY_ID[m.typeId].fast) makeOne(market, s, t, itemsOf(s.id), m);
 }
 
 /**
@@ -4212,6 +4218,105 @@ function makeOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: It
     .map(([id, n]) => `${n + (extra && id === extraId ? 1 : 0)} ${ITEM_TYPES[id].emoji} ${ITEM_TYPES[id].name.toLowerCase()}`)
     .join(', ');
   event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig: ${made}${outputWhere(spots)}.${extra ? ' ⏳ Langtidsmodulen fikk ut én ekstra.' : ''}`);
+}
+
+// ---------- Frityrgryta (shared/fryer.ts) ----------
+
+/**
+ * Én salgsrunde (5 spillminutter) for maskinene som går i runder (frityrgryta). Gryta steker bare når
+ * råvarene til en porsjon og olje (i gryta, eller en flaske i råvarefeltet) er der.
+ */
+function fastMakersSlice(market: MarketRow, slice: number) {
+  const t = slice * SLICE;
+  const parts = osloParts(t);
+  const outage = outageFor(market.id, currentEdition(t).key);
+  for (const s of all<StallRow>(db.prepare('SELECT * FROM stalls WHERE market_id = ?'), market.id)) {
+    const items = itemsOf(s.id);
+    if (!items.some((i) => MAKER_BY_ID[i.typeId]?.fast && i.maker?.on)) continue;
+    const down = !!outage && LAYOUT[s.slot_index].street === outage.street && parts.hour >= outage.from && parts.hour < outage.to;
+    for (const m of runningMakers(s, items, down)) if (MAKER_BY_ID[m.typeId].fast) fryOne(market, s, t, itemsOf(s.id), m);
+  }
+}
+
+function fryOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Item) {
+  const def = MAKER_BY_ID[m.typeId];
+  const st = m.maker!;
+  const prog = def.programs.find((p) => p.id === st.program) ?? def.programs[0];
+  const inside = itemsIn(items, 'pot_in', m.id);
+  const oilId = def.oil?.ingredient;
+  const bottle = oilId ? inside.find((i) => i.typeId === oilId) : undefined;
+  const oil = st.oil ?? 0;
+  const food = inside.filter((i) => i.typeId !== oilId);
+  if (food.length === 0) return; // tom: står og venter
+  if (def.oil && oil <= 0 && !bottle) return; // ingen olje: steker ikke
+  const mod = moduleIn(items, m);
+  const progress = Math.min(prog.hours, st.progress + (SLICE / HOUR) * moduleSpeed(mod));
+  if (progress < prog.hours - 1e-9) return saveState(m.id, { ...st, progress });
+  const have = (id: string) => food.filter((i) => i.typeId === id).length;
+  const right = Object.entries(prog.inputs).every(([id, n]) => have(id) >= n) && food.every((i) => prog.inputs[i.typeId]);
+  const result: Record<string, number> = right ? prog.outputs : { [FAILED_BATCH]: 1 };
+  const spots = outputSpots(items, streetOf(s.id), m, def.output, Object.entries(result), mod);
+  if (!spots) {
+    if (st.progress < prog.hours) event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig, men det er fullt i ferdig-feltet.`);
+    return saveState(m.id, { ...st, progress: prog.hours });
+  }
+  // Olje: fyll gryta fra flaska når den er tom, og bruk én porsjon.
+  let left = oil;
+  if (def.oil && left <= 0 && bottle) {
+    q.deleteItem.run(bottle.id);
+    left = def.oil.portions;
+  }
+  if (def.oil) left -= 1;
+  if (right)
+    for (const [id, n] of Object.entries(prog.inputs))
+      food
+        .filter((i) => i.typeId === id)
+        .slice(0, n)
+        .forEach((i) => q.deleteItem.run(i.id));
+  else for (const i of food) q.deleteItem.run(i.id);
+  putOutputs(s, spots);
+  saveState(m.id, { ...st, progress: 0, ...(def.oil ? { oil: left } : {}) });
+  const oilNote = def.oil && left <= 0 ? ' 🫗 Oljen er brukt opp. Legg en ny flaske i råvarefeltet.' : '';
+  if (!right) {
+    event(market, s.owner_id, t, `🫠 Feil batch! ${def.name} fikk ikke riktige ingredienser til ${prog.name.toLowerCase()}. Alt ble til en mislykket klump.${oilNote}`);
+    return;
+  }
+  const made = Object.entries(prog.outputs)
+    .map(([id, n]) => `${n} ${ITEM_TYPES[id].emoji} ${ITEM_TYPES[id].name.toLowerCase()}`)
+    .join(', ');
+  event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig: ${made}${outputWhere(spots)}.${oilNote}`);
+}
+
+/**
+ * Glaserer smultringer med en glasurfarge: så mange som glasuren rekker til (én boks: GLAZE_PER_BOX),
+ * høyst `max`. Smultringen blir en ny vare (samme sted, og hjemmelaget følger med). Gir hvor mange.
+ */
+export function glazeDoughnuts(player: PlayerRow, glazeId: string, max: number) {
+  const g = GLAZE_BY_ID[glazeId];
+  if (!g) throw new GameError('Ukjent glasur.');
+  if (!Number.isInteger(max) || max < 1) throw new GameError('Ugyldig antall.');
+  const stall = myStall(player);
+  return tx(() => {
+    const items = itemsOf(stall.id);
+    const ok = (i: Item) => !isTrashed(items, i) && !isUndelivered(items, i) && i.place !== 'transit';
+    const boxes = items.filter((i) => i.typeId === g.ingredient && ok(i)).sort((a, b) => (a.uses ?? GLAZE_PER_BOX) - (b.uses ?? GLAZE_PER_BOX));
+    if (boxes.length === 0) throw new GameError(`Du har ingen ${g.name} glasur.`);
+    const plain = items.filter((i) => i.typeId === SMULTRING && ok(i));
+    if (plain.length === 0) throw new GameError('Du har ingen smultringer uten glasur.');
+    let n = 0;
+    for (const box of boxes) {
+      let left = box.uses ?? GLAZE_PER_BOX;
+      while (left > 0 && n < plain.length && n < max) {
+        db.prepare('UPDATE items SET type_id = ? WHERE id = ?').run(g.product, plain[n].id);
+        n++;
+        left--;
+      }
+      if (left <= 0) q.deleteItem.run(box.id);
+      else q.setState.run(JSON.stringify({ uses: left }), box.id);
+      if (n >= plain.length || n >= max) break;
+    }
+    return { glazed: n, name: PRODUCT_BY_ID[g.product].name };
+  });
 }
 
 // ---------- Musikk: kassettspilleren og høyttaleranlegget ----------
@@ -6638,6 +6743,13 @@ function sellSlice(market: MarketRow, slice: number) {
       const competition = competitionShare(groups.ratio, others);
       const lured = (pid === lurePid ? 1 : lure) * (p.rare ? 1 : showcase);
       const paired = pairBoost(pid, onCounter.get(s.id)!); // varepar: gløgg og pepperkaker osv.
+      // Varefamilie (smultringer med ulik glasur): familien deler én kundestrøm etter hvor mange av hver som står ute.
+      let familyShare = 1;
+      if (p.family) {
+        let fam = 0;
+        for (const [o, c] of onCounter.get(s.id)!) if (PRODUCT_BY_ID[o]?.family === p.family) fam += c.home + c.store;
+        familyShare = fam > 0 ? total / fam : 1;
+      }
       for (const homemade of [true, false]) {
         const count = homemade ? groups.home : groups.store;
         if (count === 0) continue;
@@ -6652,7 +6764,7 @@ function sellSlice(market: MarketRow, slice: number) {
         const hourCurve = evening ? EVENING_SHARE : night ? nightCurve(parts.hour) : curve;
         const wx = weatherDemand(weather, p.category);
         const shy = p.divisive ? 1 : avoid; // fansen kommer uansett; de andre varene merker lukta
-        const lambdaHour = p.baseDemand * liquorDemand(pid) * traffic * repFactor * priceFactor * hourCurve * season * competition * lured * paired * display * lit * rumour * modeFactor * wx * sound * shy * decorDemand(boost, p.category);
+        const lambdaHour = p.baseDemand * liquorDemand(pid) * traffic * repFactor * priceFactor * hourCurve * season * competition * lured * paired * display * lit * rumour * modeFactor * wx * sound * shy * familyShare * decorDemand(boost, p.category);
         // Småsnop: hver kunde tar en neve (1–3).
         const buyers = poisson(lambdaHour * share);
         let want = buyers;
@@ -6764,6 +6876,7 @@ export function tick(): number[] {
     tx(() => {
       for (let sl = last + 1; sl <= end; sl++) {
         if (sl % SALE_SLICES === 0) processHour(market, sl / SALE_SLICES);
+        fastMakersSlice(market, sl); // frityrgryta steker i runder
         sellSlice(market, sl);
       }
       db.prepare('UPDATE markets SET last_hour = ?, last_slice = ? WHERE id = ?').run(Math.floor(end / SALE_SLICES), end, market.id);

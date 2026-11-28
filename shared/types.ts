@@ -68,7 +68,8 @@ export interface Item {
   folder?: { on: boolean }; // bare posebrettere
   player?: { on: boolean; tape?: number; hours?: number; day?: number }; // kassettspilleren: av/på, og hvor lenge samme kassett har gått i dag
   strip?: { sockets: (string | null)[] }; // bare ekstra grenuttak: hva som står i de fire kontaktene
-  maker?: { on: boolean; program: string; progress: number }; // bare maskiner med programmer (timer gjort på omgangen)
+  maker?: { on: boolean; program: string; progress: number; oil?: number }; // bare maskiner med programmer (timer gjort på omgangen; oil = porsjoner olje igjen i frityrgryta)
+  uses?: number; // glasurbokser: smultringer den rekker til
   fuse?: { slots: (string | null)[]; tripped?: string[]; off?: string[] }; // sikringsboksen: hvilket apparat hver plass gir strøm til; automatsikringer som har gått / er slått av
   charge?: number; // bare batterier: kWh igjen
   coupon?: { store: string; productId: string; pct: number; from: number; to: number }; // bare rabattkuponger

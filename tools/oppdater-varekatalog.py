@@ -288,6 +288,13 @@ def main():
     if (ROOT/'GFX_assets/planlagte/hemmelige-oppskrifter/leveranse.json').exists():
         panel = (ROOT/'tools/hemmelige-varer-panel.html').read_text(encoding='utf-8')
         html = html.replace('<div class="table-wrap">', '<!-- HEMMELIGE-VARER-START -->'+panel+'<!-- HEMMELIGE-VARER-SLUTT --><div class="table-wrap">')
+    html = re.sub(r'<!-- FRITYRGRYTE-START -->[\s\S]*?<!-- FRITYRGRYTE-SLUTT -->', '', html)
+    fryerfile=ROOT/'GFX_assets/planlagte/frityrgryte/leveranse.json'
+    if fryerfile.exists():
+        entries=json.loads(fryerfile.read_text(encoding='utf-8'))['items']
+        links=''.join(f'<li><a href="{escape(item["file"], quote=True)}">{escape(item["id"])}</a> · {item["size"][0]} × {item["size"][1]} px</li>' for item in entries)
+        panel=(ROOT/'tools/frityrgryte-panel.html').read_text(encoding='utf-8').replace('<!-- FRITYRGRYTE-FILER -->',f'<details><summary>Alle 15 filer</summary><ul>{links}</ul></details>')
+        html=html.replace('<div class="table-wrap">','<!-- FRITYRGRYTE-START -->'+panel+'<!-- FRITYRGRYTE-SLUTT --><div class="table-wrap">')
     html = re.sub(r'<!-- SORTER-KNAPP-START -->[\s\S]*?<!-- SORTER-KNAPP-SLUTT -->', '', html)
     if (ROOT/'GFX_assets/planlagte/sorter-knapp/leveranse.json').exists():
         panel=(ROOT/'tools/sorter-knapp-panel.html').read_text(encoding='utf-8')

@@ -133,6 +133,9 @@ export function makerWaiting(items: Item[], m: Item): boolean {
   const def = MAKER_BY_ID[m.typeId];
   if (!def || !m.maker) return false;
   const prog = def.programs.find((p) => p.id === m.maker!.program) ?? def.programs[0];
-  const inside = items.some((i) => i.place === 'pot_in' && i.boxId === m.id);
-  return !inside || m.maker.progress >= prog.hours;
+  const oilId = def.oil?.ingredient;
+  const inside = items.filter((i) => i.place === 'pot_in' && i.boxId === m.id);
+  // Frityrgryta: venter også uten olje (verken i gryta eller en flaske i råvarefeltet).
+  if (def.oil && (m.maker.oil ?? 0) <= 0 && !inside.some((i) => i.typeId === oilId)) return true;
+  return !inside.some((i) => i.typeId !== oilId) || m.maker.progress >= prog.hours;
 }

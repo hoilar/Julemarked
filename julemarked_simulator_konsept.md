@@ -700,6 +700,20 @@ Appen har to varianter:
 - Tingene hentes med bilen eller ved å bære dem, på samme måte som mellom egne boder.
 - Avklar: kan andre snoke eller bryte seg inn i lageret? Ser Tilsynsmannen etter luguberte varer der? Hva skjer med innholdet hvis leia ikke betales?
 
+**Frityrgryte og smultringer (bestemt og bygd 28.11.2026, grafikken er bestilt)**
+
+- **Frityrgryta** er en maskin under disken (3×3) som steker **én porsjon om gangen**: 1 mel + 1 sukker gir 6 smultringer på **10 spillminutter**.
+  Den sjekkes i salgsrundene (hvert 5. minutt), ikke i timetikken, og har et ferdig-tidspunkt som nøkkelmaskinen. Framdriftslinja viser «ferdig kl. …».
+- **Olje** fylles på gryta: én flaske holder til **5 porsjoner**. Uten olje steker den ikke. Oljenivået vises i vinduet.
+- Høyt strømforbruk (forslag 2 kW).
+- **Moduler** virker som på de andre maskinene: turbo (raskere, mer strøm), strømsparing, langtid, hvile og utmating (rett under disken). Termostaten får en jobb når brannfaren lages (senere).
+- **Bygd:** `shared/fryer.ts`, gryta i `MAKERS` (`fast`, `oil`, programmet er `builtin` og står ikke i avisa), `fastMakersSlice`/`fryOne` og `glazeDoughnuts` i `server/game.ts`, familien (`Product.family`) i `sellSlice` og `leadsFor`. Råvarefeltet er 6×2 (plass til én porsjon og en oljeflaske), ferdig-feltet 6×3. Gryta koster 799 kr hos Klas Olsen. Til grafikken er klar brukes grafikkforslagene i `art/planlagt/` og emoji for glasuren.
+- **Glasur** er råvarer i matbutikkene: rød, grønn og hvit, og **gull** som sjelden vare. Trykk på smultringen og velg glasur, så blir den en ny vare
+  («Smultring med rød glasur» osv.). Én boks glaserer flere smultringer (forslag 6). Hjemmelaget følger med.
+- **Fargene deler etterspørsel:** alle smultringene trekker fra samme kundestrøm. Glasur og gull gir høyere pris, ikke flere kunder.
+- Prisforslag (kundene forventer): smultring ~25 kr, glasert ~39 kr, gull ~69 kr.
+- **Strøssel** kommer etterpå og krever glasur.
+
 ## 13. Teknisk retning (foreløpig forslag)
 
 Nettbasert flerspillerspill med én felles backend. Markedene er logiske instanser.

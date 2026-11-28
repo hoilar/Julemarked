@@ -1453,6 +1453,9 @@ body:has(.world) #toast.show { transform: translate(-50%, 0); opacity: 1; }
 
 /* Maskiner med programmer (bake-, strikke-, dekormaskin) */
 .maker-progs { display: flex; flex-wrap: wrap; gap: 0.35cqw; max-width: 34cqw; }
+.oil-row { font-size: 0.85cqw; color: #f5d9b0; margin: 0.3cqw 0; }
+.glaze-menu { margin: 8px 0; }
+.glaze-menu .glaze-btn { display: block; width: 100%; margin: 4px 0; text-align: left; }
 .maker-prog { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1cqw; padding: 0.3cqw 0.6cqw; border-radius: 0.4cqw; background: rgba(0, 0, 0, 0.3); color: #f5d9b0; border: 0.12cqw solid rgba(255, 230, 180, 0.25); cursor: pointer; font-size: max(9px, 0.75cqw); }
 .maker-prog span { opacity: 0.85; }
 .maker-prog.on { background: #e8dc9a; color: #3b2a10; box-shadow: 0 0 0.5cqw rgba(255, 230, 140, 0.6); }

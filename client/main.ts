@@ -121,6 +121,7 @@ import { RECIPES } from '../shared/recipes.ts';
 import { CATEGORIES, categoryLabel } from '../shared/categories.ts';
 import { LICENSE_BAN_DAYS, LICENSE_PRICE, LIQUOR_FROM_HOUR, isAlcohol } from '../shared/liquor.ts';
 import { COUNTER_SORTS } from '../shared/countersort.ts';
+import { GLAZES, GLAZE_PER_BOX, SMULTRING } from '../shared/fryer.ts';
 import { ACCOUNTS, CREDIT_RATE, pctText, type AccountDef, type AccountKind } from '../shared/bank.ts';
 import { BROWSE_BASE, BROWSE_BOOK, BROWSE_XP_MAX, BROWSE_XP_STEP, SALES_BOOK, browseChance, browseSkill, browseXpBonus } from '../shared/leads.ts';
 import { DEALER, DEALER_HOUR, DEALER_PICKUP_HOUR, DEALER_TIPS, isLuguber } from '../shared/dealer.ts';
@@ -2473,6 +2474,23 @@ function mailPanel(s: GameState, n: number): string {
   </div>`;
 }
 
+/** Glasurknappene på smultringen (shared/fryer.ts): én per farge du har glasur til, med hvor mange den rekker til. */
+function glazeMenu(s: GameState): string {
+  const items = s.me.items;
+  const ok = (i: Item) => !isTrashed(items, i) && !isUndelivered(items, i) && i.place !== 'transit';
+  const plain = items.filter((i) => i.typeId === SMULTRING && ok(i)).length;
+  const rows = GLAZES.map((g) => {
+    const left = items.filter((i) => i.typeId === g.ingredient && ok(i)).reduce((n, i) => n + (i.uses ?? GLAZE_PER_BOX), 0);
+    if (left <= 0) return '';
+    const n = Math.min(left, plain);
+    return `<button class="glaze-btn" data-action="glaze" data-glaze="${g.id}" ${n ? '' : 'disabled'} title="Glasuren rekker til ${left} smultringer">
+      ${g.emoji} Glaser ${n} med ${esc(g.name)} glasur</button>`;
+  }).join('');
+  return `<div class="glaze-menu"><div class="label-head">Glasur</div>${
+    rows || `<p class="muted">Kjøp glasur i matbutikkene (rød, grønn, hvit, og gull av og til), så kan du glasere smultringene. Én boks rekker til ${GLAZE_PER_BOX}. Glaserte smultringer selges dyrere, men kundene blir ikke flere.</p>`
+  }</div>`;
+}
+
 /** Maskinvinduet: råvarer inn → ferdig ut, programvalg, av/på og hvor langt den har kommet. */
 function makerPanel(s: GameState, m: Item, n: number): string {
   const def = MAKER_BY_ID[m.typeId];
@@ -2481,9 +2499,13 @@ function makerPanel(s: GameState, m: Item, n: number): string {
   const stall = myStall(s);
   const hot = makerHot(m, stall);
   const inside = itemsIn(s.me.items, 'pot_in', m.id);
-  const ready = inside.length > 0;
-  const known = def.programs.filter((p) =>
-    s.me.items.some((i) => hasRecipe(i, makerRecipeId(def.id, p.id)) && !isTrashed(s.me.items, i) && !isUndelivered(s.me.items, i)),
+  const oilId = def.oil?.ingredient;
+  const ready = inside.some((i) => i.typeId !== oilId);
+  // Frityrgryta: olje i gryta (porsjoner), eller en flaske i råvarefeltet som fylles på når den trengs.
+  const oilLeft = st.oil ?? 0;
+  const hasOil = !def.oil || oilLeft > 0 || inside.some((i) => i.typeId === oilId);
+  const known = def.programs.filter(
+    (p) => p.builtin || s.me.items.some((i) => hasRecipe(i, makerRecipeId(def.id, p.id)) && !isTrashed(s.me.items, i) && !isUndelivered(s.me.items, i)),
   );
   const knowsCurrent = known.some((p) => p.id === prog.id);
   const grid = (place: 'pot_in' | 'pot_out', size: { cols: number; rows: number }, label: string) => `
@@ -2499,23 +2521,31 @@ function makerPanel(s: GameState, m: Item, n: number): string {
         .map((p) => {
           const out = Object.keys(p.outputs)[0];
           const sel = p.id === prog.id && knowsCurrent;
-          return `<button class="maker-prog icon ${sel ? 'on' : ''}" data-action="maker-program" data-maker="${m.id}" data-program="${p.id}" aria-pressed="${sel}" title="${esc(p.name)} · ${p.hours} t">
+          return `<button class="maker-prog icon ${sel ? 'on' : ''}" data-action="maker-program" data-maker="${m.id}" data-program="${p.id}" aria-pressed="${sel}" title="${esc(p.name)} · ${def.fast ? `${Math.round(p.hours * 60)} min` : `${p.hours} t`}">
             ${icon(ITEM_TYPES[out])}</button>`;
         })
         .join('')
     : `<p class="maker-none">Du har ingen oppskrifter til ${esc(def.name.toLowerCase())}en. Se etter dem under «Fra verkstedet» i avisa, og skriv dem av med penn og papir.</p>`;
+  // Frityrgryta går i runder på 5 minutter og viser minutter; de andre hele timer.
+  const minutes = !!def.fast;
+  const doneText = (h: number) => (minutes ? `${Math.round(h * 60)}/${Math.round(prog.hours * 60)} min` : `${h}/${prog.hours} t`);
   const status = !knowsCurrent
     ? 'Velg en oppskrift'
     : !st.on
       ? 'Av'
       : (feedProblem(m, stall) ??
-        (!ready ? '⏳ Tom' : `${def.emoji} ${def.verb} · ${kwStr(machineKw(m, s.me.items))} kW · ${st.progress}/${prog.hours} t`));
+        (!ready ? '⏳ Tom' : !hasOil ? '🫗 Tom for olje' : `${def.emoji} ${def.verb} · ${kwStr(machineKw(m, s.me.items))} kW · ${doneText(st.progress)}`));
   const done = Math.min(st.progress, prog.hours);
-  const working = knowsCurrent && st.on && hot && ready && !feedProblem(m, stall) && done < prog.hours;
-  const from = hourStart() - done * HOUR;
+  const working = knowsCurrent && st.on && hot && ready && hasOil && !feedProblem(m, stall) && done < prog.hours;
+  const sliceStart = Math.floor(gameTime() / (5 * 60_000)) * 5 * 60_000;
+  const from = (minutes ? sliceStart : hourStart()) - done * HOUR;
   const bar = working
     ? workBar({ from, to: from + prog.hours * HOUR }, 0, `Ferdig ca. kl. ${hhmm(from + prog.hours * HOUR)}`)
-    : workBar(null, (done / prog.hours) * 100, done > 0 && done < prog.hours ? `${done} av ${prog.hours} t · står stille` : '');
+    : workBar(null, (done / prog.hours) * 100, done > 0 && done < prog.hours ? `${doneText(done)} · står stille` : '');
+  const oilRow = def.oil
+    ? `<div class="oil-row" title="Én flaske olje holder til ${def.oil.portions} porsjoner. Legg en flaske i råvarefeltet; den fylles på når gryta er tom.">
+        🫗 Olje: ${oilLeft > 0 ? `${oilLeft} av ${def.oil.portions} porsjoner` : inside.some((i) => i.typeId === oilId) ? 'tom – fylles fra flaska' : 'tom – legg en flaske olje i råvarefeltet'}</div>`
+    : '';
   if (!panelPos.has(m.id)) {
     const w = (def.input.cols + def.output.cols) * BOX_CELL + 6;
     const h = (def.input.rows * BOX_CELL + 21) * 1.5;
@@ -2531,7 +2561,7 @@ function makerPanel(s: GameState, m: Item, n: number): string {
       <div class="pot-arrow">${hot && ready ? def.emoji : '➜'}</div>
       ${grid('pot_out', def.output, 'Ferdig')}
     </div>
-    <div class="maker-progs">${programs}</div>
+    <div class="maker-progs">${programs}</div>${oilRow}
     <div class="slot-row">${cellView(s, m)}${moduleView(s, m)}</div>
     <div class="pot-controls">
       <button class="pot-power ${st.on ? 'on' : ''}" data-action="maker-power" data-maker="${m.id}" aria-pressed="${st.on}" title="${st.on ? 'Slå av' : 'Slå på'}">⏻</button>
@@ -4936,6 +4966,7 @@ function modalView(s: GameState): string {
       ${thisRow || (groups ? `<div class="label-head">Produsent</div><ul class="label-list">${groups}</ul>` : '')}
       ${nameRow}
       ${priceForms}
+      ${p.id === SMULTRING ? glazeMenu(s) : ''}
       ${
         isDecorGood(p.id)
           ? `<p class="muted">${
@@ -6025,6 +6056,19 @@ app.addEventListener('click', (e) => {
       try {
         const r = (await api('/api/loupe', { stallId: Number(el.dataset.stall), productId: el.dataset.product })) as { forged: number; reward: number };
         toast(r.forged ? `🔍 Falsk «Hjemmelaget»-etikett! Dusør ${kr(r.reward)}.` : '🔍 Alt ser ekte ut.');
+      } catch (err) {
+        toast((err as Error).message, true);
+      }
+      await refresh();
+    })();
+    return;
+  }
+  if (action === 'glaze') {
+    void (async () => {
+      try {
+        const r = (await api('/api/glaze', { glaze: el.dataset.glaze })) as { glazed: number; name: string };
+        toast(`🍩 Glaserte ${r.glazed}: ${r.name.toLowerCase()}.`);
+        modal = null;
       } catch (err) {
         toast((err as Error).message, true);
       }

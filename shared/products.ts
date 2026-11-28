@@ -1,4 +1,5 @@
 import { DECOR, decorOfPack, decorPackOf } from './decor.ts';
+import { FRYER_ID, OIL, OIL_PORTIONS, SMULTRING } from './fryer.ts';
 import { BALACLAVA_ICON, BALACLAVA_ID } from './balaclava.ts';
 import type { Category } from './categories.ts';
 import type { GridSize } from './grid.ts';
@@ -27,6 +28,8 @@ export interface Product {
   category: Category; // se shared/categories.ts
   shady?: { exposeChance: number; reputationHit: number; lines: string[] };
   divisive?: Divisive;
+  /** Varer i samme familie (f.eks. smultringer med ulik glasur) deler etterspørselen: flere varianter gir ikke flere kunder. */
+  family?: string;
 }
 
 /**
@@ -227,13 +230,19 @@ export interface Maker {
   kw: number; // mens den står på
   verb: string; // «Baker», «Strikker» …
   programs: MakerProgram[];
+  /** Går i salgsrundene (hvert 5. minutt) i stedet for hver time: frityrgryta (shared/fryer.ts). */
+  fast?: boolean;
+  /** Olje som fylles på: råvaren, og hvor mange porsjoner én holder til. Ligger i råvarefeltet til den trengs. */
+  oil?: { ingredient: string; portions: number };
 }
 export interface MakerProgram {
   id: string;
   name: string;
   inputs: Record<string, number>;
   outputs: Record<string, number>;
-  hours: number;
+  hours: number; // kan være en brøk (frityrgryta: 10 minutter = 1/6)
+  /** Maskinen kan den fra før: trenger ingen lapp, og står ikke i avisa. */
+  builtin?: boolean;
 }
 
 /** Oppladbart batteri (1×1). Settes i batteriplassen på en maskin, eller i ladestasjonen. */
@@ -442,6 +451,12 @@ export const INGREDIENTS: Ingredient[] = [
   { kind: 'ingredient', id: 'bladgull', name: 'Bladgull', emoji: '✨', image: '/art/ravarer/bladgull.png', price: 40, size: { w: 2, h: 2 }, rare: 0.15 },
   { kind: 'ingredient', id: 'safran', name: 'Safran', emoji: '🌼', image: '/art/ravarer/safran.png', price: 35, size: { w: 2, h: 2 }, rare: 0.2 },
   { kind: 'ingredient', id: 'alpakkagarn', name: 'Alpakkagarn', emoji: '🦙', image: '/art/ravarer/alpakkagarn.png', price: 60, size: { w: 2, h: 2 }, rare: 0.15 },
+  // Frityrgryta (shared/fryer.ts): olje fylles på gryta, glasur strykes på smultringene. Grafikken er bestilt (GRAFIKK.md).
+  { kind: 'ingredient', id: 'olje', name: 'Matolje', emoji: '🫗', image: '/art/planlagt/olje.png', price: 29, size: { w: 2, h: 2 } },
+  { kind: 'ingredient', id: 'glasur_rod', name: 'Rød glasur', emoji: '🔴', price: 19, size: { w: 2, h: 2 } },
+  { kind: 'ingredient', id: 'glasur_gronn', name: 'Grønn glasur', emoji: '🟢', price: 19, size: { w: 2, h: 2 } },
+  { kind: 'ingredient', id: 'glasur_hvit', name: 'Hvit glasur', emoji: '⚪', price: 15, size: { w: 2, h: 2 } },
+  { kind: 'ingredient', id: 'glasur_gull', name: 'Gullglasur', emoji: '🟡', price: 59, size: { w: 2, h: 2 }, rare: 0.15 },
   { kind: 'ingredient', id: 'gjaer', name: 'Gjær', emoji: '🧫', image: '/art/ravarer/gjaer.png', price: 6, size: { w: 2, h: 2 } },
   { kind: 'ingredient', id: 'falsk_logo', name: 'Falsk logo', emoji: '🏷️', image: '/art/ravarer/falsk-logo.png', price: 45, size: { w: 2, h: 2 }, dealerOnly: true },
   { kind: 'ingredient', id: 'mikroplast', name: 'Mikroplast', emoji: '🫧', image: '/art/ravarer/mikroplast.png', price: 0, size: { w: 2, h: 2 } },
@@ -582,6 +597,24 @@ export const MAKERS: Maker[] = [
       { id: 'tretog', name: 'Tretog', inputs: { treemne: 3, maling: 1 }, outputs: { tretog: 1 }, hours: 3 },
       { id: 'julekrans', name: 'Julekrans', inputs: { granbar: 2, kongler: 1 }, outputs: { julekrans: 1 }, hours: 2 },
     ],
+  },
+  {
+    // Steker én porsjon om gangen (shared/fryer.ts). Midlertidig bilde fra grafikkforslaget til grafikken er klar.
+    kind: 'maker',
+    id: FRYER_ID,
+    name: 'Frityrgryte',
+    emoji: '🍩',
+    image: '/art/planlagt/frityrgryte.png',
+    imageOn: '/art/planlagt/frityrgryte.png',
+    size: { w: 3, h: 3 },
+    input: { cols: 6, rows: 2 }, // én porsjon: mel, sukker og en flaske olje
+    output: { cols: 6, rows: 3 },
+    sprite: 3,
+    kw: 2,
+    verb: 'Steker',
+    fast: true,
+    oil: { ingredient: OIL, portions: OIL_PORTIONS },
+    programs: [{ id: 'smultringer', name: 'Smultringer', inputs: { mel: 1, sukker: 1 }, outputs: { [SMULTRING]: 6 }, hours: 1 / 6, builtin: true }],
   },
 ];
 export const BATTERIES: Battery[] = [
@@ -1032,6 +1065,12 @@ export const PRODUCTS: Product[] = [
     ...shady(['Logoen på «merkevottene» fra {stall} er sydd på opp-ned.'], 0.05, 4),
   }),
   vare('eplemost_varm', 'Varm eplemost', '🍵', 1, 1, 4, 35, 1.6, 'Hjemmelaget', 'drikke', crafted),
+  // Smultringer fra frityrgryta (shared/fryer.ts). Alle hører til samme familie og deler etterspørselen; glasuren gir høyere pris.
+  vare(SMULTRING, 'Smultring', '🍩', 1, 1, 4, 25, 1.8, 'Hjemmelaget', 'kaker', { ...crafted, family: SMULTRING, image: '/art/planlagt/smultringer.png', sprite: 1 }),
+  vare('smultring_rod', 'Smultring med rød glasur', '🍩', 1, 1, 6, 39, 1.8, 'Hjemmelaget', 'kaker', { ...crafted, family: SMULTRING, sprite: 1 }),
+  vare('smultring_gronn', 'Smultring med grønn glasur', '🍩', 1, 1, 6, 39, 1.8, 'Hjemmelaget', 'kaker', { ...crafted, family: SMULTRING, sprite: 1 }),
+  vare('smultring_hvit', 'Smultring med hvit glasur', '🍩', 1, 1, 6, 39, 1.8, 'Hjemmelaget', 'kaker', { ...crafted, family: SMULTRING, sprite: 1 }),
+  vare('smultring_gull', 'Smultring med gullglasur', '🍩', 1, 1, 14, 69, 1.8, 'Hjemmelaget', 'kaker', { ...crafted, family: SMULTRING, sprite: 1 }),
   // Hemmelige oppskrifter fra historiene (shared/stories.ts): bare den som har lappen, kan lage dem.
   // Grafikk: GFX_assets/planlagte/hemmelige-oppskrifter/LEVERANSE.md.
   vare('fattigmann', 'Fru Kvists fattigmann', '🥨', 1, 1, 5, 39, 1.6, 'Hjemmelaget', 'kaker', crafted),
@@ -1153,7 +1192,7 @@ export const DEVICES: Device[] = [
     id: m.id,
     name: m.name,
     emoji: m.emoji,
-    price: [699, 899, 549][n],
+    price: [699, 899, 549, 799][n],
     kw: m.kw,
     effect: m.programs.map((p) => p.name).join(', ') + ' – hjemmelaget',
     item: m.id,
