@@ -80,6 +80,7 @@ export interface Tool {
   decor?: string; // innpakket pynt fra Dekoringen (shared/decor.ts): trykk for å henge den opp på fronten
   recipes?: string[]; // oppskriftshefte: oppskriftene (BOOK-id) som står i heftet, som om du hadde lapp på hver
   tabs?: { title: string; recipes: string[] }[]; // oppskriftshefte: fanene når du blar i heftet
+  fromDay?: number; // selges hos Klas Olsen først fra denne datoen (måned × 100 + dag), f.eks. Juleheftet
 }
 
 /** Et ark du har laget selv: avskrevet oppskrift eller utklipt etterlysning (1×1). */
@@ -353,6 +354,22 @@ export const TOOLS: Tool[] = [
     blurb: 'Oppskriftshefte med de seks slagene: pepperkaker, sandkaker, serinakaker, berlinerkranser, krumkaker og sirupssnipper.',
     tabs: JULEBAKST_TABS,
     recipes: JULEBAKST_TABS.flatMap((t) => t.recipes),
+  },
+  // Juleheftet: alle oppskriftene historiene trenger (shared/julehefte.ts, STORY_RECIPES). Selges fra 15. desember,
+  // for dem som ble med sent eller ikke rakk å skrive dem av fra avisa. Lista må stemme med STORY_RECIPES
+  // (julehefte.ts sjekker det; den kan ikke importeres hit uten en importsirkel).
+  {
+    kind: 'tool',
+    id: 'julehefte',
+    name: 'Juleheftet',
+    emoji: '📗',
+    image: '/art/verktoy/julehefte.png',
+    price: 799,
+    size: { w: 2, h: 2 },
+    blurb: 'Klas Olsens eget julehefte. Alt kundene dine kommer til å spørre etter før jul, fra syv slag til pepperkakehus.',
+    tabs: [...JULEBAKST_TABS, { title: 'Pepperkakehus', recipes: ['bakemaskin:pepperkakehus'] }],
+    recipes: [...JULEBAKST_TABS.flatMap((t) => t.recipes), 'bakemaskin:pepperkakehus'],
+    fromDay: 1215,
   },
   // Kundesalgsboka: ligger den i boden, selger du lettere til dem som «bare kikker», og du lærer av hver kunde (shared/leads.ts).
   {

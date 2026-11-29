@@ -20,6 +20,26 @@ på nytt når kartet endres. Husene på kartet har fått roller (`BUILDINGS` i `
 butikkene under, juletreet, kirka, inngangen og åtte historiehus (der stamkundene med historier bor).
 Garasjene venter.
 
+## Juleheftet fra Klas Olsen – grafikk klar (29.11.2026)
+
+Levert: `client/public/art/verktoy/julehefte.png`, transparent PNG i 128 × 128.
+Original, beskrivelse, metadata og kontrollark ligger i `GFX_assets/planlagte/julehefte/`.
+Kontrollert i 128 og 64 px mot Julebakst og Kundesalgsboka. Grønt omslag og pepperkakehus
+skiller heftet tydelig fra det røde Julebakst-heftet. Varelisten er oppdatert og
+`tools/spillbilder.py` er kjørt. Produktets `image`-felt og spillkoblingen er ikke endret.
+
+Nytt oppskriftshefte hos Klas Olsen (`julehefte` i `shared/products.ts`, 799 kr, 2×2). Det kommer i butikken
+15. desember og har alle oppskriftene historiene trenger: de sju småkakene til syv slag og pepperkakehuset
+(`shared/julehefte.ts`). Det er for dem som ble med sent eller ikke rakk å skrive dem av fra avisa. Grafikken er nå klar for senere innkobling; foreløpig vises emojien 📗. Legg originaler og kontrollark i `GFX_assets/planlagte/julehefte/`.
+
+| # | Fil | Størrelse | Motiv | Brukes |
+|---|---|---|---|---|
+| J1 | `client/public/art/verktoy/julehefte.png` | 128×128 | Et tynt, stiftet oppskriftshefte med grønt omslag og rød ryggstripe. På forsiden et lite pepperkakehus med hvit glasur og en kvist med to røde bær. Et hjørne er litt bøyd, og et rødt bokmerkebånd stikker ut nederst | Under disken, hos Klas Olsen og når heftet åpnes |
+
+Samme stil som `julebakst.png`: varm pikselstil, mørk kontur, lys fra øvre venstre, ingen lesbar tekst.
+Det må skilles tydelig fra Julebakst-heftet (som er rødt) i 64 px. Ved senere innkobling settes `image` på verktøyet.
+Spillstørrelsene er allerede oppdatert med `py tools/spillbilder.py`.
+
 ## Frityrgryte, smultringer og glasur – grafikk klar (28.11.2026)
 
 Alle 15 PNG-filer er levert til stiene under i de bestilte størrelsene. Originaler, beskrivelser,

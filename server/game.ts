@@ -1614,7 +1614,7 @@ interface KlasUnit {
 }
 
 /** Sjekker handlekurven hos Klas Olsen og gjør den om til det som skal sendes. */
-function klasUnits(stall: StallRow, lines: KlasLine[]): KlasUnit[] {
+function klasUnits(stall: StallRow, lines: KlasLine[], now: number): KlasUnit[] {
   const items = itemsOf(stall.id);
   const p = powerOf(stall);
   // Lyslenker og alarmer som er bestilt, men ikke hengt opp ennå (på vei, ved boden eller under disken).
@@ -1644,6 +1644,8 @@ function klasUnits(stall: StallRow, lines: KlasLine[]): KlasUnit[] {
     // Varer og råvarer kjøpes i nettbutikkene; her (Klas Olsen) er det esker, verktøy og elektrisk.
     if (t.kind === 'tool' && t.dealerOnly) throw new GameError('Det har ikke Klas Olsen. Spør heller Fyren bak containeren.');
     if (t.kind === 'tool' && t.decor) throw new GameError('Pynt kjøper du i Dekoringen.');
+    if (t.kind === 'tool' && t.fromDay && currentEdition(now).key % 10000 < t.fromDay)
+      throw new GameError(`${t.name} kommer i butikken ${t.fromDay % 100}. desember.`);
     if (t.kind === 'container' && t.car) throw new GameError('Biler kjøper du i Bilbutikken på telefonen.');
     if (t.kind === 'electric' && t.dealerOnly) throw new GameError('Det har ikke Klas Olsen. Spør heller Fyren bak containeren.');
     if (t.kind === 'electric' && t.hangs) throw new GameError('Ukjent vare.'); // bestilles som apparat (device:<id>)
@@ -1677,7 +1679,7 @@ export function placeKlasOrder(player: PlayerRow, lines: unknown, mode: 'standar
   const t = nowFor(market);
   return tx(() => {
     const stall = myStall(player);
-    const units = klasUnits(stall, clean);
+    const units = klasUnits(stall, clean, t);
     const goods = units.reduce((n, u) => n + u.price, 0);
     const trip = mode === 'car' ? planKlasTrip(market, stall, itemsOf(stall.id), units, t) : null;
     const { shipping, coupon } = trip ? { shipping: 0, coupon: null } : shippingFor(player, itemsOf(stall.id), mode === 'express' ? 'express' : 'standard', t, useShipCoupon);

@@ -611,6 +611,10 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
 
 **Åpne spørsmål:** Skal stamkundene huske hvordan du har behandlet dem (et forhold per bod)? ~~Skal historiene følge kalenderen (samme for alle) eller hver bod for seg?~~ Avklart: hver bod for seg.
 
+**Oppskriftene historiene trenger (bygd 29.11.2026, `shared/julehefte.ts`).** Maskinoppskriftene til varene stamkundene bestiller eller kjøper i historiene er i dag de sju småkakene til syv slag og pepperkakehuset. Lista regnes ut fra historiene.
+- **Avisa:** hver av dem står garantert i Markedsposten minst én gang mellom 30. november og 15. desember. Dagen er fast, men spredd tilfeldig per marked. Utenom det kommer de tilfeldig som før.
+- **Juleheftet:** fra 15. desember selger Klas Olsen Juleheftet (799 kr) med alle sammen, for dem som ble med sent eller ikke rakk å skrive dem av. Før det står det «Kommer 15. desember» i butikken. Grafikk er bestilt (GRAFIKK.md).
+
 **Bestemor Gunn – oppskriftsbyttet (idé, 29.11.2026).** En one-shot: én figur, ett besøk, ett valg.
 
 - **Hvem:** Bestemor Gunn (82) har mistet den gamle pepperkakeoppskriften sin. Hun kommer innom én gang per bod per sesong.

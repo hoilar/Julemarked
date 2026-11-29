@@ -288,6 +288,10 @@ def main():
     if (ROOT/'GFX_assets/planlagte/hemmelige-oppskrifter/leveranse.json').exists():
         panel = (ROOT/'tools/hemmelige-varer-panel.html').read_text(encoding='utf-8')
         html = html.replace('<div class="table-wrap">', '<!-- HEMMELIGE-VARER-START -->'+panel+'<!-- HEMMELIGE-VARER-SLUTT --><div class="table-wrap">')
+    html = re.sub(r'<!-- JULEHEFTE-START -->[\s\S]*?<!-- JULEHEFTE-SLUTT -->', '', html)
+    if (ROOT/'GFX_assets/planlagte/julehefte/leveranse.json').exists():
+        panel=(ROOT/'tools/julehefte-panel.html').read_text(encoding='utf-8')
+        html=html.replace('<div class="table-wrap">','<!-- JULEHEFTE-START -->'+panel+'<!-- JULEHEFTE-SLUTT --><div class="table-wrap">')
     html = re.sub(r'<!-- FRITYRGRYTE-START -->[\s\S]*?<!-- FRITYRGRYTE-SLUTT -->', '', html)
     fryerfile=ROOT/'GFX_assets/planlagte/frityrgryte/leveranse.json'
     if fryerfile.exists():

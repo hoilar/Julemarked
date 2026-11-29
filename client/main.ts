@@ -3748,9 +3748,14 @@ function klasView(s: GameState): string {
   const boxes = CONTAINERS.filter((c) => !c.shopBag && !c.car).map((c) =>
     klasCard({ name: c.name, image: c.image, emoji: c.emoji, size: c.size, price: c.price, sub: `Rommer ${c.inner.cols}×${c.inner.rows} (${c.inner.cols * c.inner.rows} ruter)`, have: has(c.id), buy: qty(c.id, 5), incart: !!cart[c.id] }),
   );
-  const tools = TOOLS.filter((t) => t.id !== PHONE && !t.dealerOnly).map((t) =>
-    klasCard({ name: t.name, image: t.image, emoji: t.emoji, size: t.size, price: t.price, sub: esc(t.blurb), have: has(t.id), buy: qty(t.id, 5), incart: !!cart[t.id] }),
-  );
+  // Dagen i spillet (avisdagen skifter kl. 07, som på serveren): Juleheftet kommer først 15. desember.
+  const day = osloParts(s.clock.gameTime - 7 * 3600_000);
+  const today = day.month * 100 + day.day;
+  const tools = TOOLS.filter((t) => t.id !== PHONE && !t.dealerOnly).map((t) => {
+    const later = !!t.fromDay && today < t.fromDay;
+    const buy = later ? `<span class="pill">Kommer ${t.fromDay! % 100}. desember</span>` : qty(t.id, 5);
+    return klasCard({ name: t.name, image: t.image, emoji: t.emoji, size: t.size, price: t.price, sub: esc(t.blurb), have: has(t.id), buy, incart: !!cart[t.id] });
+  });
   // Maskiner er gjenstander (man kan ha flere); lyslenka og alarmen henger på boden (bare én). Alt kommer i pappkartonger.
   const devices = (machines: boolean) =>
     DEVICES.filter((d) => !!d.item === machines).map((d) => {

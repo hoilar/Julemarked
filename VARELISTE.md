@@ -214,7 +214,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🚙 Toyota HighAss 2014 | `bil_highass` | 4×4 | 0 kr | rommer 12×6 · 15 min per tur, bensin | Bilbutikken | `biler/bil-highass.png`<br>`biler/bil-highass-apen.png` |
 | 🚘 ID Fuzz | `bil_fuzz` | 4×4 | 0 kr | rommer 12×6 · 12 min per tur, batteri | Bilbutikken | `biler/bil-fuzz.png`<br>`biler/bil-fuzz-apen.png` |
 
-## Verktøy (49)
+## Verktøy (50)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -227,6 +227,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | ✂️ Saks | `saks` | 2×2 | 79 kr | Skarp. Pass på fingrene. | Klas Olsen | `verktoy/saks.png` |
 | 🧱 Boksinndeler | `boksinndeler` | 2×1 | 249 kr | Skillevegg i hard plast med etikettholder. Passer i plastkassa med lokk. | Klas Olsen | `boksinndeler.png` ↓ |
 | 📕 Julebakst – seks slag | `julebakst` | 2×2 | 499 kr | Oppskriftshefte med de seks slagene: pepperkaker, sandkaker, serinakaker, berlinerkranser, krumkaker og sirupssnipper. | Klas Olsen | `verktoy/julebakst.png` |
+| 📗 Juleheftet | `julehefte` | 2×2 | 799 kr | Klas Olsens eget julehefte. Alt kundene dine kommer til å spørre etter før jul, fra syv slag til pepperkakehus. | Klas Olsen | `verktoy/julehefte.png` |
 | 📘 Kundesalgsboka | `kundesalgsboka` | 2×2 | 499 kr | «Se kunden, still spørsmål, pek på varen.» Med boka i boden blir du flinkere for hver kunde som bare kikker. | Klas Olsen | `verktoy/kundesalgsboka.png` |
 | 🧼 Såpestykke | `sapestykke` | 2×2 | 19 kr | Myk, hvit såpe i en blokk. Lukter rent. | Klas Olsen | `verktoy/sapestykke.png` |
 | 🛠️ Nøkkelmaskin | `nokkelmaskin` | 3×3 | 900 kr | Fil, klemme og sveiv. Lager en nøkkel etter et avtrykk. | Fyren bak containeren | `verktoy/nokkelmaskin.png` ↓ |

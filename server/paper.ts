@@ -11,6 +11,7 @@ import { hash01 } from '../shared/hash.ts';
 import { forecastFor, weatherFor } from '../shared/weather.ts';
 import { addDays } from '../shared/deals.ts';
 import { ITEM_TYPES } from '../shared/products.ts';
+import { STORY_RECIPES, STORY_RECIPE_WINDOW } from '../shared/julehefte.ts';
 
 export const PAPER_HOUR = 7;
 
@@ -31,6 +32,22 @@ export function currentEdition(t: number): { key: number; time: number } {
   const b = osloParts(p.hour >= PAPER_HOUR ? t : t - 24 * HOUR);
   const key = b.year * 10000 + b.month * 100 + b.day;
   return { key, time: editionTime(key) };
+}
+
+/**
+ * Historieoppskriften avisa har garantert denne dagen, om noen. Hver oppskrift historiene trenger (julehefte.ts)
+ * får én fast dag i vinduet 30.11–15.12, spredd tilfeldig per marked. Etter det selger Klas Olsen Juleheftet.
+ */
+export function storyRecipeOn(marketId: number, key: number): string | undefined {
+  const year = Math.floor(key / 10000) * 10000;
+  const from = year + STORY_RECIPE_WINDOW.from;
+  const to = year + STORY_RECIPE_WINDOW.to;
+  if (key < from || key > to) return undefined;
+  const days: number[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  days.sort((a, b) => hash('historieoppskrift', marketId, a) - hash('historieoppskrift', marketId, b));
+  const i = days.indexOf(key);
+  return i < STORY_RECIPES.length ? STORY_RECIPES[i] : undefined;
 }
 
 /** Strømprisen (kr/kWh) for en dag. Stort sett 0,6–2,8 kr, men av og til helt vill. */
@@ -169,7 +186,8 @@ export function buildPaper(
       quote: pick(EIVBLAA, hash('eivblaa', marketId, ed.key)),
     },
     machineRecipe: (() => {
-      const m = pick(MACHINE_BOOK.filter((x) => legal(x.outputs)), hash('maskinoppskrift', marketId, ed.key));
+      const story = storyRecipeOn(marketId, ed.key);
+      const m = (story && MACHINE_BOOK.find((x) => x.id === story)) || pick(MACHINE_BOOK.filter((x) => legal(x.outputs)), hash('maskinoppskrift', marketId, ed.key));
       return { id: m.id, name: m.name, machine: m.machine!, machineName: MAKER_BY_ID[m.machine!].name, inputs: list(m.inputs), outputs: list(m.outputs), hours: m.hours };
     })(),
     crime: { thefts, log: pick(POLICE_LOG, hash('politi', marketId, ed.key)) },
