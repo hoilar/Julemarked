@@ -213,6 +213,32 @@ export const ACCESSORIES: Record<AccessoryId, { name: string; head: boolean; svg
   <path d="M232 312 L 258 309" stroke="#${shade(color, 0.6)}" stroke-width="3" transform="rotate(-8 245 313)"/>
 </g>`,
   },
+  harknute: {
+    name: 'Hårknute',
+    head: true,
+    svg: ({ color = 'e8e8e8' }) => `<g>
+  <ellipse cx="190" cy="40" rx="44" ry="36" fill="#${color}" ${LINE}/>
+  <path d="M160 34 C 176 20, 204 20, 220 34 M164 52 C 180 40, 202 40, 216 52" fill="none" stroke="#${shade(color, 0.78)}" stroke-width="4"/>
+  <path d="M206 14 L 236 -8 M214 20 L 246 4" stroke="#6b4224" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="238" cy="-10" r="5" fill="#c9a227" stroke="#000" stroke-width="2"/>
+</g>`,
+  },
+  heklesjal: {
+    name: 'Heklet sjal',
+    head: false,
+    svg: ({ color = 'b3262d', color2 = 'f6f1e7' }) => {
+      const holes = [96, 126, 156, 186, 216, 246, 276]
+        .map((x, i) => `<circle cx="${x}" cy="${300 + Math.abs(186 - x) / 6 + (i % 2) * 8}" r="7" fill="#${color2}" stroke="#000" stroke-width="2"/>`)
+        .join('');
+      return `<g>
+  <path d="M70 290 Q 186 250 302 290 L 312 360 L 60 360 Z" fill="#${color}" ${LINE}/>
+  <path d="M120 300 L 186 360 L 252 300" fill="none" stroke="#${shade(color, 0.7)}" stroke-width="5"/>
+  ${holes}
+  <path d="M84 330 Q 186 300 288 330" fill="none" stroke="#${color2}" stroke-width="4" stroke-dasharray="8 7"/>
+  <circle cx="186" cy="318" r="10" fill="#c9a227" stroke="#000" stroke-width="3"/>
+</g>`;
+    },
+  },
   formannskjede: {
     name: 'Formannskjede',
     head: false,

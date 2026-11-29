@@ -306,6 +306,8 @@ export interface GameState {
       ask?: { productId: string; qty: number; price: number; deposit: number; dueDay: number };
       /** Hen er her for å hente bestillingen. */
       pickup?: { orderId: number; productId: string; qty: number; price: number; deposit: number };
+      /** Bestemor Gunn (shared/gunn.ts): oppskriftslappen hun vil ha (BOOK-id). */
+      gunn?: { recipe: string };
     } | null;
     /** Åpne bestillinger fra kunder, og de som ble avgjort de siste dagene. */
     orders: CustomerOrder[];

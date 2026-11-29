@@ -21,6 +21,7 @@ export const RECIPES: Recipe[] = [
   { id: 'bergs_knekk', name: 'Bergs nøtteknekk', inputs: { mandler: 1, sukker: 1, smor: 1 }, outputs: { bergs_knekk: 4 }, level: 3, secret: 'berg-pepperkakehus' },
   { id: 'rolfs_kakao', name: 'Rolfs pendlerkakao', inputs: { kakaopulver: 1, melk: 1, sirup: 1 }, outputs: { rolfs_kakao: 5 }, level: 2, secret: 'rask-julebord' },
   { id: 'direktorpunsj', name: 'Direktørens julepunsj', inputs: { rodvin: 1, vodka: 1, epler: 1 }, outputs: { direktorpunsj: 8 }, level: 2, secret: 'direktor-kvalitet' },
+  { id: 'hostesaft', name: 'Bestemors hostesaft', inputs: { hjemmebrent: 1, smuglersigaretter: 1, sirup: 1 }, outputs: { hostesaft: 4 }, level: 3, secret: 'bestemor-gunn' },
   { id: 'noras_snaps', name: 'Noras nattsnaps', inputs: { baer: 1, sukker: 1, gjaer: 1 }, outputs: { noras_snaps: 3 }, level: 4, secret: 'nora-kinaputter' },
   // Gløggene står før den vanlige: samme flaske pluss alkohol, så den mest spesifikke vinner.
   { id: 'koseglogg', name: 'Kosegløgg', inputs: { gloggflaske: 1, rodvin: 1 }, outputs: { koseglogg: 6 }, level: 1 },

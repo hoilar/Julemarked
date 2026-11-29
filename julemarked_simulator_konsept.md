@@ -624,7 +624,20 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
 - **Avisa:** hver av dem står garantert i Markedsposten minst én gang mellom 30. november og 15. desember. Dagen er fast, men spredd tilfeldig per marked. Utenom det kommer de tilfeldig som før.
 - **Juleheftet:** fra 15. desember selger Klas Olsen Juleheftet (599 kr) med pepperkakehus, kransekake og lussekatter, for dem som ble med sent eller ikke rakk å skrive dem av. Småkakene til syv slag står i Julebakst (499 kr), så heftene overlapper ikke, og en sen spiller kjøper begge for å ha alt. Før 15.12 står det «Kommer 15. desember» i butikken. Grafikken er levert.
 
-**Bestemor Gunn – oppskriftsbyttet (idé, 29.11.2026).** En one-shot: én figur, ett besøk, ett valg.
+**Bestemor Gunn – oppskriftsbyttet (✅ bygd 29.11.2026, `shared/gunn.ts`).** En one-shot: én figur, ett besøk, ett valg.
+
+- **Slik det ble bygd:**
+  - **Besøket:** Gunn kommer én dag mellom 3. og 18. desember. Dagen er den samme for hele markedet, og avisa varsler dagen før. Hun står ved hver bod i 2 timer mellom kl. 10 og 15.
+  - **Hva hun vil ha:** en tilfeldig løs oppskriftslapp. Heftene er trygge, og hun kommer ikke hvis du ikke har noen lapp.
+  - **Ja:** lappen går videre til en tilfeldig annen bod med en hilsen fra Gunn.
+    - Med 75 % sjanse får du «Bestemors hostesaft». Sjansen er fast per bod, så den kan ikke prøves på nytt.
+    - Ellers får du trøstepremien: tre gullkuponger på 25 % på smør, mandler og safran, gyldige til julaften.
+  - **Nei:** hun takker og går. Uansett svar kommer hun ikke igjen samme år.
+  - **Hostesafta** (kjelen, styrke 3) lages av hjemmebrent, smuglersigaretter og sirup.
+    - Hostesafta selges som en luguber vare om natta. Tilsynsmannen tar den ikke, og ingen sladrer om den.
+    - **Ulempe:** står den på bordet om dagen, kjøper noen den som vanlig hostesaft, med 15 % av den vanlige etterspørselen. Hvert slikt salg koster 80 i omdømme og gir en offentlig hendelse («En mor kjøpte «hostesaft» … Legevakta har spørsmål.»).
+  - **Portrettet** er tegnet i koden: hårknute med strikkepinner og heklet sjal.
+- Under står idéen slik den ble skrevet først.
 
 - **Hvem:** Bestemor Gunn (82) har mistet den gamle pepperkakeoppskriften sin. Hun kommer innom én gang per bod per sesong.
 - **Hva hun vil ha:** én bestemt oppskriftslapp du har løs i boden. Helst en du har brukt den siste uka, ellers en tilfeldig løs lapp. Har du ingen løse lapper, kommer hun ikke. Oppskriftene i heftet er trygge, så heftet blir en forsikring.
@@ -661,16 +674,13 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
   - hostesafta, som en hemmelig lugubert oppskrift (`secret`), med et unntak for tilsyn og tysting;
   - trøstepremien;
   - flyttingen av lappen til en annen bod.
-- **Åpent:**
-  - Hvilken ulempe hostesafta skal ha.
-  - Hva den skal lages av, og om den lages i kjelen.
-  - Hvilken trøstepremie Gunn skal gi.
+- **Avklart (29.11.2026):** ulempen er salg på dagtid (se over). Hostesafta lages i kjelen av hjemmebrent, smuglersigaretter og sirup. Trøstepremien er gullkuponger.
 
 **Nye historiefigurer (idé, 29.11.2026).** Neste runde etter de åtte første historiene. Rekkefølgen er forslaget til hva som bygges først. Grafikken er bestilt i GRAFIKK.md («Historiepynt og vare til nye historiefigurer»). Portrettene lages som før med DiceBear i `shared/characters.ts`, med tilbehør oppå.
 
 *Først (går med trinnene som finnes i dag):*
 
-- **Bestemor Gunn – oppskriftsbyttet.** Se over. Trenger byttetrinnet «gi en oppskrift». Belønningen er en oppskrift, ikke pynt, men hostesafta trenger en vareillustrasjon (`goods/hostesaft.png`).
+- ✅ Bygd 29.11.2026: **Bestemor Gunn – oppskriftsbyttet.** Se over.
 - ✅ Bygd 29.11.2026: **Brudeparet Sara og Jonas – «Den store dagen».** Et ungt par som skal gifte seg midt i julestria («på lørdag», altså om tre dager når de bestiller). De kommer etter jobb, oftest fredag og lørdag, og kjøper bare hjemmelaget. Portrettet viser dem begge, med eget tilbehør (slør, blomsterkrans, sløyfe, bukett). Kransekaka er dermed en historieoppskrift: den får en fast dag i avisa før 15. desember og står i Juleheftet.
   - *Trinn 1 (kjop):* selg dem noe hjemmelaget. De smaker og vurderer deg: «Hvis dette er godt, er kransekaka i gode hender.»
   - *Trinn 2 (levert):* de bestiller én kransekake med 30 % forskudd og navnene deres på (penn, som Familien Berg). Godt påslag, rundt 40 %.

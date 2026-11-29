@@ -27,6 +27,12 @@ export interface Product {
   brand: string; // produsenten på etiketten når varen er kjøpt i butikk
   category: Category; // se shared/categories.ts
   shady?: { exposeChance: number; reputationHit: number; lines: string[] };
+  /**
+   * Kamuflert luguber vare (Bestemors hostesaft): Tilsynsmannen ser bare en uskyldig flaske og tar den ikke, og
+   * ingen sladrer om den. Men står den på bordet om dagen, kjøper noen den som vanlig hostesaft (`dayShare` av
+   * etterspørselen), og hvert slikt salg koster `repHit` omdømme og en offentlig hendelse.
+   */
+  disguise?: { dayShare: number; repHit: number; lines: string[] };
   divisive?: Divisive;
   /** Varer i samme familie (f.eks. smultringer med ulik glasur) deler etterspørselen: flere varianter gir ikke flere kunder. */
   family?: string;
@@ -1104,6 +1110,19 @@ export const PRODUCTS: Product[] = [
   vare('bergs_knekk', 'Bergs nøtteknekk', '🥜', 1, 1, 8, 49, 1.4, 'Hjemmelaget', 'godteri', crafted),
   vare('rolfs_kakao', 'Rolfs pendlerkakao', '☕', 2, 2, 6, 55, 1.8, 'Hjemmelaget', 'drikke', crafted),
   vare('direktorpunsj', 'Direktørens julepunsj', '🥃', 2, 2, 40, 169, 1.0, 'Hjemmelaget', 'alkohol', crafted),
+  // Bestemor Gunns hemmelige oppskrift (shared/gunn.ts). Hjemmebrent i medisinflaske: «Den er god for halsen, vennen.»
+  vare('hostesaft', 'Bestemors hostesaft', '🧴', 1, 2, 60, 329, 0.8, 'Hjemmelaget', 'lugubert', {
+    ...crafted,
+    disguise: {
+      dayShare: 0.15,
+      repHit: 80,
+      lines: [
+        'En mor kjøpte «hostesaft» hos {stall} til en hostende sjuåring. Legevakta har spørsmål.',
+        'En bestefar tok en skje «hostesaft» fra {stall} og sang hele «Glade jul» i bussen. Tre ganger.',
+        'Hostesafta fra {stall} kurerte ingen hoste, men en hel barnehagetur ble avlyst.',
+      ],
+    },
+  }),
   vare('noras_snaps', 'Noras nattsnaps', '🌙', 1, 2, 30, 349, 0.5, 'Hjemmelaget', 'lugubert', {
     ...crafted,
     ...shady(['Noen våknet med hodepine etter «bærsaften» fra {stall}.'], 0.04, 40),

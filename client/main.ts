@@ -4550,6 +4550,7 @@ function regularView(s: GameState, visitId: string, charId: string): string {
     (c.dislikes ?? []).map((d) => `<span class="cust-tag dislike">${esc(d)}</span>`).join('');
   const here = s.me.regular?.visitId === visitId ? s.me.regular : null;
   if (here?.pickup) return regularHead(c, tags, c.order?.ask ?? c.quote) + pickupView(s, c, here.pickup);
+  if (here?.gunn) return regularHead(c, '', c.quote) + gunnView(here.gunn.recipe);
   let deal = '';
   if (here?.ask && c.order) {
     const a = here.ask;
@@ -4584,6 +4585,15 @@ function regularView(s: GameState, visitId: string, charId: string): string {
       <p class="cust-hint">Prosenten er sjansen for ja. Fornøyde stamkunder gir omdømme, og mer jo rausere du er. Én sjanse per besøk.</p></div>`;
   }
   return regularHead(c, tags, here?.ask && c.order ? c.order.ask : c.quote) + deal + storyAtCounter(s, c);
+}
+
+/** Bestemor Gunn vil ha en oppskriftslapp. Hun sier ikke hva hun gir tilbake, bare «jeg tror …». */
+function gunnView(recipe: string): string {
+  const r = BOOK_BY_ID[recipe];
+  return `<div class="cust-section order-ask"><div class="cust-kicker">Vil ha oppskriften din</div>
+      <div class="cust-item">${icon(ITEM_TYPES[RECIPE_NOTE])}<div><b>${esc(r?.name ?? 'En oppskriftslapp')}</b><small>Lappen du har løs i boden</small></div></div>
+      <div class="order-buttons"><button class="primary" data-action="gunn-yes">📜 Ja, ta den</button><button data-action="gunn-no">Nei, beklager</button></div>
+      <p class="cust-hint">Gir du den, er lappen borte, og du kan ikke lage ${esc((r?.name ?? 'den').toLowerCase())} før du får tak i oppskriften igjen (i avisa, et hefte eller fra en annen bod). Hun har noe til deg, tror hun. Hun kommer bare én gang.</p></div>`;
 }
 
 /**
@@ -5986,6 +5996,15 @@ app.addEventListener('click', (e) => {
             if (r.accepted) toast(`📝 Bestilt${r.deposit ? ` – ${kr(r.deposit)} i forskudd` : ''}. ${r.line}`);
           });
     req.catch((err) => toast((err as Error).message, true)).finally(refresh);
+    return;
+  }
+  if ((action === 'gunn-yes' || action === 'gunn-no') && modal?.kind === 'regular') {
+    const { visitId } = modal;
+    modal = null;
+    api<{ accepted: boolean; lucky: boolean; line: string }>('/api/gunn', { visitId, accept: action === 'gunn-yes' })
+      .then((r) => toast(`👵 ${r.line}${r.accepted ? (r.lucky ? ' 📜 Ny oppskrift ved boden!' : ' 🎟️ Kuponger ved boden.') : ''}`))
+      .catch((err) => toast((err as Error).message, true))
+      .finally(refresh);
     return;
   }
   if (action === 'regular-sell' && modal?.kind === 'regular') {

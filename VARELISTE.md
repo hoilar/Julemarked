@@ -4,7 +4,7 @@
 
 Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/`. ⚠️ = bildefila mangler (emoji brukes). ↓ = har nedskalert kopi i `art/spill/` (`py tools/spillbilder.py`).
 
-## Salgsvarer (82)
+## Salgsvarer (83)
 
 ### 🎄 Dekor (11)
 
@@ -120,7 +120,7 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🔥 Styrkegløgg | `styrkeglogg` | 2×2 | 40 kr | 119 kr | 1.3 | Hjemmelaget | Lages: Kokeplate med kjele (Styrkegløgg, 8 stk) | kan bare lages | `goods/styrkeglogg.png` |
 | 🥃 Direktørens julepunsj | `direktorpunsj` | 2×2 | 40 kr | 169 kr | 1 | Hjemmelaget | Lages: Kokeplate med kjele (Direktørens julepunsj, 8 stk) | kan bare lages | `goods/direktorpunsj.png` |
 
-### 🕶️ Lugubert (8)
+### 🕶️ Lugubert (9)
 
 | Vare | id | Str. | Innkjøp | Kundepris | Ettersp. | Produsent | Skaffes | Merknad | Bilde |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -131,6 +131,7 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🎟️ «Billetter til julekonserten» | `konsertbillett` | 1×1 | 0 kr | 149 kr | 0.7 | Hjemmelaget | Lages: Penn + papirblokk (1 ark, 2 stk) | kan bare lages, kan avsløres | `goods/konsertbillett.png` ↓ |
 | 🫙 Hjemmebrent | `hjemmebrent` | 2×3 | 20 kr | 299 kr | 0.5 | Hjemmelaget | Lages: Kokeplate med kjele (Hjemmebrent, 2 stk) | kan bare lages, kan avsløres | `goods/hjemmebrent.png` ↓ |
 | 🧤 «Merkevotter» | `merkevotter` | 2×2 | 80 kr | 799 kr | 0.2 | Hjemmelaget | Lages: Strikkemaskin («Merkevotter», 1 stk) | kan bare lages, kan avsløres | `goods/merkevotter.png` ↓ |
+| 🧴 Bestemors hostesaft | `hostesaft` | 1×2 | 60 kr | 329 kr | 0.8 | Hjemmelaget | Lages: Kokeplate med kjele (Bestemors hostesaft, 4 stk) | kan bare lages | `goods/hostesaft.png` ↓ |
 | 🌙 Noras nattsnaps | `noras_snaps` | 1×2 | 30 kr | 349 kr | 0.5 | Hjemmelaget | Lages: Kokeplate med kjele (Noras nattsnaps, 3 stk) | kan bare lages, kan avsløres | `goods/noras-snaps.png` ↓ |
 
 ## Råvarer (35)

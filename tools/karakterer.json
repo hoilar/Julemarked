@@ -359,6 +359,34 @@
       "path": "client/public/art/figurer/fru-lund.svg"
     },
     {
+      "id": "bestemor-gunn",
+      "name": "Bestemor Gunn (82)",
+      "title": "Har mistet den gamle julebaksten sin",
+      "role": "Stamkunder",
+      "inGame": null,
+      "personality": "Har bakt til hele bygda i seksti år, men nå er den gamle oppskriftsboka borte. Kommer én gang, ser på lappene dine og spør pent om å få en. Hun har noe å gi tilbake, tror hun. «Den er god for halsen, vennen.»",
+      "quote": "«Kan jeg få den? Jeg tror jeg har en gammel oppskrift til deg et sted …»",
+      "likes": [
+        "Kaker"
+      ],
+      "dislikes": [
+        "oppskrifter i bok («de er ikke ekte»)"
+      ],
+      "budget": null,
+      "haggle": null,
+      "visits": "Én gang i desember, mellom kl. 10 og 15. Avisa varsler dagen før.",
+      "story": [
+        "Vil ha én bestemt oppskriftslapp du har løs i boden. Heftene er trygge.",
+        "Ja: lappen er borte (den havner hos en annen bod), og hun gir deg oftest sin hemmelige hostesaft-oppskrift. Ellers gullkuponger på bakevarer.",
+        "Nei: hun takker og går."
+      ],
+      "accessories": [
+        "Hårknute",
+        "Heklet sjal"
+      ],
+      "path": "client/public/art/figurer/bestemor-gunn.svg"
+    },
+    {
       "id": "tyttebaerpolitiet",
       "name": "Betjent Tore Tyttebær",
       "title": "Tyttebærpolitiet",

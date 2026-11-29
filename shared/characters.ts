@@ -24,7 +24,9 @@ export type AccessoryId =
   | 'brudebukett'
   | 'refleksvest'
   | 'lysekrone'
-  | 'formannskjede';
+  | 'formannskjede'
+  | 'harknute'
+  | 'heklesjal';
 
 export interface Accessory {
   id: AccessoryId;
@@ -709,6 +711,44 @@ export const CHARACTERS: Character[] = [
     story: [
       'Avisa 14. desember: Velforeningen søker kransekake til julebordet 20. desember.',
       'De tre første bodene i markedet som leverer en hjemmelaget kransekake før 19. desember kl. 18, får dobbel pris og diplom. Den første får vandrepokalen.',
+    ],
+  },
+
+  {
+    id: 'bestemor-gunn',
+    name: 'Bestemor Gunn (82)',
+    title: 'Har mistet den gamle julebaksten sin',
+    role: 'stamkunde',
+    personality:
+      'Har bakt til hele bygda i seksti år, men nå er den gamle oppskriftsboka borte. Kommer én gang, ser på lappene dine og spør pent om å få en. Hun har noe å gi tilbake, tror hun. «Den er god for halsen, vennen.»',
+    micah: {
+      ...base,
+      seed: 'Bestemor Gunn',
+      hair: ['pixie'],
+      hairColor: ['e8e8e8'],
+      baseColor: ['f9c9b6'],
+      glasses: ['round'],
+      glassesProbability: 100,
+      glassesColor: ['6b4224'],
+      shirt: ['collared'],
+      shirtColor: ['6b8f71'],
+      mouth: ['smile'],
+      eyes: ['smiling'],
+      eyebrows: ['eyelashesDown'],
+      nose: ['curve'],
+    },
+    accessories: [
+      { id: 'harknute', color: 'e8e8e8' },
+      { id: 'heklesjal', color: 'b3262d', color2: 'f6f1e7' },
+    ],
+    likes: ['kaker'],
+    dislikes: ['oppskrifter i bok («de er ikke ekte»)'],
+    visits: 'Én gang i desember, mellom kl. 10 og 15. Avisa varsler dagen før.',
+    quote: '«Kan jeg få den? Jeg tror jeg har en gammel oppskrift til deg et sted …»',
+    story: [
+      'Vil ha én bestemt oppskriftslapp du har løs i boden. Heftene er trygge.',
+      'Ja: lappen er borte (den havner hos en annen bod), og hun gir deg oftest sin hemmelige hostesaft-oppskrift. Ellers gullkuponger på bakevarer.',
+      'Nei: hun takker og går.',
     ],
   },
 

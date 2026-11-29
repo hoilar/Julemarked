@@ -153,7 +153,7 @@ import {
 } from '../shared/crime.ts';
 import { RECIPES } from '../shared/recipes.ts';
 import { BOOK_BY_ID, FAILED_BATCH, makerRecipeId } from '../shared/cookbook.ts';
-import { GIFT_HOURS, addDays, GIFT_SELLERS, couponValid, couponsFor, dayRange, giftCardId, giftOffer, giftVisit } from '../shared/deals.ts';
+import { GIFT_HOURS, addDays, seasonEnd, GIFT_SELLERS, couponValid, couponsFor, dayRange, giftCardId, giftOffer, giftVisit } from '../shared/deals.ts';
 import {
   BIPPS_DAILY,
   CASH_SHARE,
@@ -270,6 +270,7 @@ import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neig
 import { DECOR_BY_ID, DECOR_SLOTS, DEKORINGEN, decorBoost, decorDemand, decorOfPack, decorPackOf, decorPrice, isDarkHour } from '../shared/decor.ts';
 import { STORIES, STORY_BY_ID, STORY_OF_CHAR, STORY_RETRY_DAYS, stepNeed, storyStep, type StoryView } from '../shared/stories.ts';
 import { KOMITE, komiteOpen, type KomiteView } from '../shared/komite.ts';
+import { GUNN, gunnDay, gunnHour, gunnLucky } from '../shared/gunn.ts';
 import { cleanLook, type Look } from '../shared/look.ts';
 import { BALACLAVA_CROWD, BALACLAVA_ID, BALACLAVA_RISK } from '../shared/balaclava.ts';
 import { DECOR_THEFT_CATCH, DECOR_THEFT_CATCH_ALARM, DECOR_THEFT_FINE, DUMP_FINE } from '../shared/crime.ts';
@@ -4781,6 +4782,8 @@ function paperFor(market: MarketRow, player: PlayerRow, key: number, myStallId: 
   }
   const paper = buildPaper(market.id, key, yesterday, player.paper_read, nightThefts(market, time, myStallId), wantedFor(market, key));
   paper.praise = [...praiseFor(market, time, myStallId), ...komitePraise(market, time, myStallId)];
+  if (addDays(key, 1) === gunnDay(market.id, Math.floor(key / 10000)))
+    paper.notices.unshift('👵 Bestemor Gunn (82) leter etter den gamle julebaksten sin. «Jeg kommer innom markedet i morgen. Kanskje noen har en lapp til meg?»');
   const kn = komiteNotice(market, key);
   if (kn) paper.notices.unshift(kn);
   paper.dumps = dumpsFor(market, time, myStallId);
@@ -5024,6 +5027,8 @@ function regularAt(market: MarketRow, s: StallRow, t: number): RegularHere | nul
     if (hour >= from && hour < to)
       return { id: c.id, visitId: `bestilling:${o.id}`, pickup: { orderId: o.id, productId: o.product_id, qty: o.qty, price: o.price, deposit: o.deposit } };
   }
+  const gunn = gunnAt(market, s, t);
+  if (gunn) return gunn;
   // Den som henter en bestilling i dag, kommer ikke i tillegg på vanlig besøk.
   const v = regularVisits(market.id, day, s.id).find((x) => x.hour === hour && !due.some((o) => o.char_id === x.id));
   if (!v) return null;
@@ -5032,6 +5037,88 @@ function regularAt(market: MarketRow, s: StallRow, t: number): RegularHere | nul
   const ask = orderAsk(s, v.id, v.visitId, day);
   if (ask) out.ask = ask;
   return out;
+}
+
+/** Løse oppskriftslapper i boden som Gunn kan be om (ikke hennes egen hostesaft, ikke heftene). */
+function gunnNotes(items: Item[]): Item[] {
+  return items
+    .filter((i) => i.typeId === RECIPE_NOTE && i.recipe && i.recipe !== GUNN.recipe && !isTrashed(items, i) && !isUndelivered(items, i))
+    .sort((a, b) => a.id - b.id);
+}
+
+/** Lappen Gunn vil ha i dag (fast per bod og dag, så den ikke bytter mens hun står der). */
+function gunnWants(stallId: number, day: number): Item | null {
+  const notes = gunnNotes(itemsOf(stallId));
+  return notes.length ? notes[Math.floor(hash01('gunn-lapp', stallId, day) * notes.length)] : null;
+}
+
+/** Står Bestemor Gunn ved disken nå? Én gang per bod og sesong, bare når du har løse oppskriftslapper. */
+function gunnAt(market: MarketRow, s: StallRow, t: number): RegularHere | null {
+  const day = currentEdition(t).key;
+  if (day !== gunnDay(market.id, Math.floor(day / 10000))) return null;
+  const hour = osloParts(t).hour;
+  const from = gunnHour(market.id, day, s.id);
+  if (hour < from || hour >= from + GUNN.stay) return null;
+  if (one(db.prepare('SELECT 1 FROM leads_used WHERE stall_id = ? AND lead = ?'), s.id, `gunn:${Math.floor(day / 10000)}`)) return null;
+  const note = gunnWants(s.id, day);
+  if (!note?.recipe) return null;
+  return { id: GUNN.charId, visitId: `gunn:${day}`, gunn: { recipe: note.recipe } };
+}
+
+/**
+ * Svar til Bestemor Gunn. Ja: lappen hun vil ha, går til henne (og havner hos en annen bod), og hun gir deg
+ * oftest hostesaft-oppskriften, ellers gullkuponger på bakevarer. Nei: hun takker og går. Uansett: hun kommer ikke igjen i år.
+ */
+export function answerGunn(player: PlayerRow, visitId: string, accept: boolean) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const stall = myStall(player);
+    const here = regularHere(market, stall, t, visitId);
+    if (!here.gunn) throw new GameError('Bestemor Gunn er ikke her.');
+    const day = currentEdition(t).key;
+    const year = Math.floor(day / 10000);
+    db.prepare('INSERT INTO leads_used (stall_id, lead) VALUES (?, ?)').run(stall.id, `gunn:${year}`);
+    const c = CHARACTER_BY_ID[GUNN.charId];
+    if (!accept) {
+      event(market, player.id, t, `👵 ${c.name}: «Nei, det forstår jeg godt. Den er for god til å gi bort.» Hun takket og gikk videre.`);
+      return { accepted: false, lucky: false, line: '«Nei, det forstår jeg godt. Den er for god til å gi bort.»' };
+    }
+    const note = gunnWants(stall.id, day);
+    if (!note?.recipe || note.recipe !== here.gunn.recipe) throw new GameError('Lappen hun ville ha, er ikke i boden lenger.');
+    const given = BOOK_BY_ID[note.recipe];
+    q.deleteItem.run(note.id);
+    // Oppskriften går videre: den havner hos en tilfeldig annen bod i markedet.
+    const others = all<StallRow>(db.prepare('SELECT * FROM stalls WHERE market_id = ? AND owner_id IS NOT NULL AND id <> ?'), market.id, stall.id);
+    if (others.length) {
+      const to = others[Math.floor(hash01('gunn-videre', stall.id, day) * others.length)];
+      const copy = Number(q.insertItem.run(to.id, RECIPE_NOTE, 'ground', null, 0, 0, null).lastInsertRowid);
+      q.setState.run(JSON.stringify({ recipe: note.recipe }), copy);
+      event(market, to.owner_id, t, `👵 Bestemor Gunn kom innom med en lapp: «Jeg fikk denne av en snill bod, men jeg har den i hodet nå.» 📜 Oppskriften på «${given?.name ?? 'noe godt'}» ligger ved boden.`);
+    }
+    const lucky = gunnLucky(market.id, stall.id, year);
+    if (lucky) {
+      const has = itemsOf(stall.id).some((i) => i.typeId === RECIPE_NOTE && i.recipe === GUNN.recipe);
+      if (!has) {
+        const id = Number(q.insertItem.run(stall.id, RECIPE_NOTE, 'ground', null, 0, 0, null).lastInsertRowid);
+        q.setState.run(JSON.stringify({ recipe: GUNN.recipe }), id);
+      }
+      const line = '«Her! Den gamle hostesafta til mannen min, Gud bevare ham. Den er god for halsen, vennen. Men bare om kvelden, altså.»';
+      event(market, player.id, t, `👵 Du ga Bestemor Gunn oppskriften på «${given?.name ?? 'noe'}». ${line} 📜 Den hemmelige oppskriften på «Bestemors hostesaft» ligger ved boden.`);
+      return { accepted: true, lucky: true, line };
+    }
+    // Trøstepremien: gullkuponger på bakevarer, gyldige til julaften.
+    const end = seasonEnd(day);
+    for (const [k, productId] of GUNN.coupons.entries()) {
+      const store = STORES[Math.floor(hash01('gunn-kupong', stall.id, year, k) * STORES.length)].id;
+      const id = Number(q.insertItem.run(stall.id, COUPON, 'ground', null, 0, 0, null).lastInsertRowid);
+      q.setState.run(JSON.stringify({ store, productId, pct: GUNN.couponPct, from: day, to: end }), id);
+    }
+    const line = '«Å nei, jeg finner den ikke! Men ta disse kupongene, da. Jeg klipper alltid for mange.»';
+    const what = GUNN.coupons.map((id) => ITEM_TYPES[id]?.name.toLowerCase() ?? id).join(', ');
+    event(market, player.id, t, `👵 Du ga Bestemor Gunn oppskriften på «${given?.name ?? 'noe'}». ${line} 🎟️ ${GUNN.coupons.length} gullkuponger (${GUNN.couponPct} % på ${what}, gyldige til julaften) ligger ved boden.`);
+    return { accepted: true, lucky: false, line };
+  });
 }
 
 /**
@@ -6336,7 +6423,8 @@ function inspect(market: MarketRow, t: number, s: StallRow, hour: number) {
     }
     return false;
   };
-  const shadyFound = everything.filter((i) => isLuguber(i.typeId) && i.place !== 'transit' && !isUndelivered(everything, i) && !inLockedSafe(i));
+  // Kamuflerte varer (hostesafta) ser uskyldige ut: Tilsynsmannen lar dem stå.
+  const shadyFound = everything.filter((i) => isLuguber(i.typeId) && !PRODUCT_BY_ID[i.typeId]?.disguise && i.place !== 'transit' && !isUndelivered(everything, i) && !inLockedSafe(i));
   const liquorIllegal = liquor.length > 0 && !licensed;
   const liquorEarly = liquor.length > 0 && licensed && hour < LIQUOR_FROM_HOUR;
   const tampered = fresh.meter_tamper > 0.01;
@@ -6733,8 +6821,10 @@ function sellSlice(market: MarketRow, slice: number) {
 
   // Luguberte varer om natta, alt annet om dagen. Kveldstrafikk: litt drikke og mat de første nattetimene.
   const eveningOf = (pid: string) => night && !isLuguber(pid) && eveningSale(PRODUCT_BY_ID[pid].category, parts.hour);
+  // Kamuflert (hostesafta): selges også om dagen, til folk som tror det er vanlig hostesaft (se disguise i products.ts).
+  const disguisedDay = (pid: string) => !night && !!PRODUCT_BY_ID[pid]?.disguise;
   const sellable = (pid: string, serving: Serving) =>
-    (isLuguber(pid) === night || eveningOf(pid)) && !(serving === 'self' && isDecorGood(pid)); // pynt selges bare når noen står bak disken
+    (isLuguber(pid) === night || eveningOf(pid) || disguisedDay(pid)) && !(serving === 'self' && isDecorGood(pid)); // pynt selges bare når noen står bak disken
 
   // Kundene kjøper bare det som står på bordet. Per bod og vare: hvor mange som står ute med
   // «hjemmelaget»-etikett og hvor mange butikkjøpte. Bare boder som selger nå, og varer som selges nå.
@@ -6870,7 +6960,7 @@ function sellSlice(market: MarketRow, slice: number) {
         const repFactor = reputationCrowd(reputation);
         // Et fullt bord trekker litt flere kunder enn én ensom vare. Etterspørselen deles på etikettene.
         const display = Math.min(1.25, 0.85 + total * 0.04) * (count / total);
-        const hourCurve = evening ? EVENING_SHARE : night ? nightCurve(parts.hour) : curve;
+        const hourCurve = evening ? EVENING_SHARE : night ? nightCurve(parts.hour) : curve * (p.disguise ? p.disguise.dayShare : 1);
         const wx = weatherDemand(weather, p.category);
         const shy = p.divisive ? 1 : avoid; // fansen kommer uansett; de andre varene merker lukta
         const lambdaHour = p.baseDemand * liquorDemand(pid) * traffic * repFactor * priceFactor * hourCurve * season * competition * lured * paired * display * lit * rumour * modeFactor * wx * sound * shy * familyShare * decorDemand(boost, p.category);
@@ -6888,6 +6978,12 @@ function sellSlice(market: MarketRow, slice: number) {
         revenue += units * price;
         sold.set(p.emoji, (sold.get(p.emoji) ?? 0) + units);
         q.insertTx.run(market.id, t, 'npc_sale', s.id, null, pid, units, units * price);
+        // Hostesafta solgt om dagen: noen trodde det var vanlig hostesaft.
+        if (!night && p.disguise) {
+          reputation -= p.disguise.repHit * units;
+          event(market, null, t, `${p.emoji} ${pickLine(p.disguise.lines).replace('{stall}', `«${s.name}»`)}`);
+          event(market, s.owner_id, t, `😱 Noen kjøpte ${units > 1 ? `${units} flasker` : 'en flaske'} ${p.name.toLowerCase()} på dagtid og trodde det var vanlig hostesaft. Omdømme −${p.disguise.repHit * units}. Sett den bare fram om natta.`);
+        }
         // Selvbetjent: noen «glemmer» å betale.
         if (serving === 'self') {
           let gone = 0;
