@@ -95,7 +95,16 @@ Spilleren har en begrenset startkapital og må prioritere mellom:
 - **Emballasje:** Billige, brukte handleposer kan spare penger, men skade premiumfølelsen.
 - **Betaling:** Parodi på kjent norsk mobilbetaling, med små gebyrer, praktiske fordeler og morsomme begrensninger.
 - **Avfall:** Søppel bygger seg opp, krever håndtering og kan ramme naboene.
-- **Omdømme:** Kundetillit og rykte påvirker etterspørselen.
+- **Omdømme:** Kundetillit og rykte påvirker etterspørselen. **Skala 0–1000 fra 29.11.2026** (`withRep` i `shared/mood.ts`). Før var det 0–100, og tre boder nådde taket på fire dager, så en god start ga en varig fordel.
+  - Alle starter på 500. Virkningen er den samme som før: ved 0, 500 og 1000 gir det 0,5×, 1× og 1,5× kunder, og 0,85×, 1× og 1,15× prisforventning. Alle straffer og belønninger er ganget med 10.
+  - **Gevinster krymper over 500:** full gevinst opp til 500, 36 % ved 700, 16 % ved 800 og 4 % ved 900. Straffer trekkes fullt.
+  - **Tak på timesalget:** +3 per vare solgt til grei pris, men høyst +8 i timen, uansett hvor mange varer som står ute.
+  - **Glemsel hver natt (kl. 04):** omdømmet siger 1 % av avstanden mot 500.
+  - Utregnet:
+    - En aktiv bod går fra 500 til rundt 760 på fem dager og nærmer seg 900 etter tre uker.
+    - En bod på 218 tar igjen de andre og når rundt 800 på ti dager.
+    - En dag borte koster rundt 3 poeng.
+  - Omregning av de eksisterende bodene, én gang: `500 + (gammelt − 50) × 6`. Da ble 100 til 800 og 3 til 218 (`migrations` i `server/db.ts`).
 - **Risiko:** Tvilsomme valg kan gi bedre fortjeneste, men også kontroller, bøter, returer og sosiale konsekvenser.
 
 ### Eksempelprodukter
@@ -677,12 +686,13 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
 
 *Deretter (trenger en ny regel):*
 
-- **Kransekakekomiteen i Velforeningen – «Velforeningens julebord».** Gir den som ligger bakpå en sjanse, i tråd med at en god start ikke skal gjøre deg trygg.
-  - Komiteen (tre damer, ledet av fru Lund) melder i avisa 14. desember: «Velforeningen søker kransekake til julebordet 20. desember.»
-  - Ny regel: **én bestilling for hele markedet.** Bodene som vil være med, svarer i telefonen. De tre første som leverer en kransekake innen 19. desember kl. 18, får godt betalt (rundt 2 × prisen) og et diplom.
-  - *Belønning:* historiepynt H12, diplomet fra Velforeningen, og omtale i avisa. Den første som leverer, får i tillegg vandrepokalen (H12b), som går videre til vinneren neste sesong.
-  - En sen spiller kan vinne med Juleheftet (fra 15. desember), så heftet blir verdt noe for dem som ble med sent.
-  - Vinnersjansen er lik for alle, uavhengig av omsetning. Det er poenget.
+- ✅ Bygd 29.11.2026: **Kransekakekomiteen i Velforeningen – «Velforeningens julebord»** (`shared/komite.ts`). Gir den som ligger bakpå en sjanse, i tråd med at en god start ikke skal gjøre deg trygg.
+  - Fru Lund (formannskjede i portrettet) kommer aldri til disken. Avisa lyser ut oppdraget 14. desember, og minner om fristen hver dag til 19. desember med hvor mange plasser som er igjen.
+  - Ny regel: **én bestilling for hele markedet.** Du leverer en hjemmelaget kransekake med en knapp i Historier-appen. Det er ikke noe eget «være med»-steg, så den som har kaka først, vinner. Fristen er 19. desember kl. 18.
+  - De tre første bodene i markedet får **900 kr** (2 × prisen), +5 omdømme, diplomet (H12) og en takk i avisa dagen etter. Den første får også **vandrepokalen** (H12b). Den fjerde blir avvist: «Kanskje neste år!»
+  - Diplomet: +12 % pris på kaker og +6 % kunder. Pokalen: +10 % kunder og +10 % salg av kaker.
+  - En sen spiller kan vinne med Juleheftet (fra 15. desember). Vinnersjansen er lik for alle, uansett omsetning.
+  - Ikke bygd ennå: at pokalen går videre til vinneren neste sesong.
 
 *Idébank (ikke prioritert):*
 

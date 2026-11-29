@@ -84,19 +84,19 @@ export const INSPECTOR = { name: 'Tilsynsmannen', office: 'Markedstilsynet' };
 export const INSPECTOR_CHANCE = 0.3; // sjanse per bod per dag
 export const INSPECTOR_FINE = 200; // fast bot ved juks …
 export const INSPECTOR_FINE_PER_ITEM = 50; // … pluss per falsk vare
-export const INSPECTOR_REP_HIT = 15; // omdømme ved juks …
-export const INSPECTOR_REP_PER_ITEM = 2; // … pluss per falsk vare
-export const INSPECTOR_REP_MAX = 35;
-export const INSPECTOR_REP_CLEAN = 2; // ryddig bord: litt bedre omdømme
+export const INSPECTOR_REP_HIT = 150; // omdømme ved juks …
+export const INSPECTOR_REP_PER_ITEM = 20; // … pluss per falsk vare
+export const INSPECTOR_REP_MAX = 350;
+export const INSPECTOR_REP_CLEAN = 20; // ryddig bord: litt bedre omdømme
 // Strømmåleren: skrudd tilbake siden forrige besøk? Han ser det ikke alltid.
 export const METER_CATCH_CHANCE = 0.4;
 /** Forbikoblet sikringsboks: sjansen for at Tilsynsmannen ser den når han er innom, og straffen (pluss per kWh som ikke er målt). */
 export const BYPASS_CATCH_CHANCE = 0.35;
 export const BYPASS_FINE = 1500;
-export const BYPASS_REP_HIT = 20;
+export const BYPASS_REP_HIT = 200;
 export const METER_FINE = 250; // fast bot …
 export const METER_FINE_PER_KWH = 12; // … pluss per kWh skrudd tilbake
-export const METER_REP_HIT = 10;
+export const METER_REP_HIT = 100;
 
 /** Timen Tilsynsmannen står ved boden (10–17), eller null hvis han ikke kommer i dag. */
 export function inspectorHour(marketId: number, dayKey: number, stallId: number): number | null {

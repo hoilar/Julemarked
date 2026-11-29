@@ -114,6 +114,7 @@ import { INSURANCES, INSURANCE_BY_KIND, INSURER, INSURER_VISITS, insurerVisit } 
 import { BAG_PRICE, EXPRESS_MINUTES, KLAS, SHIPPING, SHIP_COUPON, STORES, STORE_BY_ID, arrivesAt, expressPrice, isRare, lineCost, packBags } from '../shared/shop.ts';
 import { DECOR_BY_ID, DECOR_CAP, DECOR_FOR_SALE, DECOR_SLOTS, DECOR_SLOT_BY_ID, DEKORINGEN, SPOT_LABEL, TORCH_FLAME, boostLines, decorBoost, decorBox, decorPrice, decorSize, decorOfPack, decorPackOf, effectText, isDarkHour, type Decor, type DecorBoost, type DecorSpot } from '../shared/decor.ts';
 import { STORIES, STORY_OF_CHAR, stepNeed, storyStep, type Story, type StoryView } from '../shared/stories.ts';
+import { KOMITE, komiteOpen } from '../shared/komite.ts';
 import type { Category } from '../shared/categories.ts';
 import { expectedPrice, moodFor, reputationCrowd, reputationPrice, type Mood } from '../shared/mood.ts';
 import { DUMP_FINE, INSPECTOR, THIEF_REWARD, WRONG_TIP_FACTOR } from '../shared/crime.ts';
@@ -694,7 +695,7 @@ function passwordView(s: GameState): string {
 /** Hva omdømmet betyr akkurat nå (vises når man holder over stjerna). */
 function reputationTitle(rep: number): string {
   const pct = (n: number) => `${n >= 1 ? '+' : '−'}${Math.abs(Math.round((n - 1) * 100))} %`;
-  return `Omdømme ${rep} av 100. Kundestrøm ${pct(reputationCrowd(rep))}, prisene kundene forventer ${pct(reputationPrice(rep))}.`;
+  return `Omdømme ${rep} av 1000. Kundestrøm ${pct(reputationCrowd(rep))}, prisene kundene forventer ${pct(reputationPrice(rep))}.`;
 }
 
 /** Telefonen nede i høyre hjørne av skjermen, likt bak disken, forfra og på kartet. */
@@ -801,11 +802,26 @@ function storyRow(s: GameState, st: Story, v: StoryView | undefined): string {
   return `<li class="story ${v?.done ? 'done' : v?.paused ? 'paused' : ''}">
     <img src="${c ? characterUrl(c) : ''}" alt="">
     <span><b>${esc(st.title)}</b><small class="story-who">${esc(c?.name ?? '')}</small>
-      <small>${status}</small>${ordLine}
+      <small>${status}</small>${ordLine}${st.id === KOMITE.storyId ? komiteLine(s) : ''}
       <small class="decor-fx">${decorIcon(d)} ${esc(d.name)}: ${esc(decorFxText(d))}</small>
       ${st.recipe ? `<small class="story-recipe">📜 Hemmelig oppskrift: ${esc(BOOK_BY_ID[st.recipe]?.name ?? '')}${v?.done ? '' : ' (står ikke i avisa)'}</small>` : ''}
 </span>
   </li>`;
+}
+
+/** Kransekakekomiteen: plassene som er igjen, din plass, og knappen for å levere mens fristen gjelder. */
+function komiteLine(s: GameState): string {
+  const k = s.me.komite;
+  if (!k) return '';
+  if (k.rank) return `<small class="story-order">🎂 Du leverte kransekake nr. ${k.rank} av ${KOMITE.slots}.${k.rank === 1 ? ' 🏆 Vandrepokalen er din!' : ''}</small>`;
+  const day = osloParts(s.clock.gameTime - 7 * 3600_000);
+  const key = day.year * 10000 + day.month * 100 + day.day;
+  if (!komiteOpen(key, osloParts(s.clock.gameTime).hour))
+    return key % 10000 < KOMITE.from ? '<small class="story-order">🎂 Utlysningen kommer i avisa 14. desember.</small>' : '';
+  if (k.left <= 0) return `<small class="story-order">🎂 Alle ${KOMITE.slots} plassene er tatt.</small>`;
+  const has = s.me.items.some((i) => i.typeId === KOMITE.productId && isHomemade(i.label) && !isTrashed(s.me.items, i) && !isUndelivered(s.me.items, i));
+  return `<small class="story-order">🎂 ${k.left} av ${KOMITE.slots} plasser igjen i markedet.</small>
+      <button data-action="komite-deliver" ${has ? '' : 'disabled title="Du trenger en hjemmelaget kransekake i boden."'}>🎂 Lever kransekake til Velforeningen</button>`;
 }
 
 function storiesPage(s: GameState): string {
@@ -5847,6 +5863,10 @@ app.addEventListener('click', (e) => {
   if (action === 'lotto-quick') {
     const n = Number(el.dataset.n);
     void act('/api/lotto/buy', { quick: n }, n === 1 ? '🎲 Kvikkloddet er kjøpt. Lykke til!' : `🎲 ${n} kvikklodd er kjøpt. Lykke til!`);
+    return;
+  }
+  if (action === 'komite-deliver') {
+    void act('/api/komite', {}, '🎂 Kransekaka er levert til Velforeningen!');
     return;
   }
   if (action === 'story-pause') {

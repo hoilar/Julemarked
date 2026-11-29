@@ -252,7 +252,7 @@ import {
   stageForDaysOverdue,
   type BillKind,
 } from '../shared/bills.ts';
-import { START_REPUTATION, buyShare, expectedPrice, lureBoost, priceAppeal, competitionShare, reputationCrowd } from '../shared/mood.ts';
+import { REP_DRIFT, REP_SALE, REP_SALES_HOUR_CAP, START_REPUTATION, buyShare, expectedPrice, lureBoost, priceAppeal, competitionShare, reputationCrowd, withRep } from '../shared/mood.ts';
 import { planCounterSort, type CounterSort } from '../shared/countersort.ts';
 import { COLLECTOR_MAX_RATIO, IMPULSE_CHANCE, IMPULSE_FROM, collectorAt, isSnack, pairBoost, showpieceBoost, snackBasket } from '../shared/basket.ts';
 import { DEALER, DEALER_BUYS, DEALER_HOUR, DEALER_PICKUP_HOUR, DEALER_SELL_MAX, LUGUBER_FINE_FACTOR, LUGUBER_REP_HIT, dealerOffer, eveningSale, EVENING_SHARE, isLuguber, nightCurve } from '../shared/dealer.ts';
@@ -269,6 +269,7 @@ import { ACCOUNTS, ACCOUNT_BY_KIND, CREDIT_RATE, SAVINGS_RATE, XMAS_PAYOUT_DAY, 
 import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neighbourSlots, npcCounter, slotCode } from '../shared/marketmap.ts';
 import { DECOR_BY_ID, DECOR_SLOTS, DEKORINGEN, decorBoost, decorDemand, decorOfPack, decorPackOf, decorPrice, isDarkHour } from '../shared/decor.ts';
 import { STORIES, STORY_BY_ID, STORY_OF_CHAR, STORY_RETRY_DAYS, stepNeed, storyStep, type StoryView } from '../shared/stories.ts';
+import { KOMITE, komiteOpen, type KomiteView } from '../shared/komite.ts';
 import { cleanLook, type Look } from '../shared/look.ts';
 import { BALACLAVA_CROWD, BALACLAVA_ID, BALACLAVA_RISK } from '../shared/balaclava.ts';
 import { DECOR_THEFT_CATCH, DECOR_THEFT_CATCH_ALARM, DECOR_THEFT_FINE, DUMP_FINE } from '../shared/crime.ts';
@@ -454,6 +455,7 @@ const q = {
   setCash: db.prepare('UPDATE stalls SET cash = ? WHERE owner_id = (SELECT owner_id FROM stalls WHERE id = ?)'),
   addCash: db.prepare('UPDATE stalls SET cash = cash + ? WHERE owner_id = (SELECT owner_id FROM stalls WHERE id = ?)'),
   setReputation: db.prepare('UPDATE stalls SET reputation = ? WHERE id = ?'),
+  stallReputation: db.prepare('SELECT reputation FROM stalls WHERE id = ?'),
   insertEvent: db.prepare('INSERT INTO events (market_id, player_id, game_time, text) VALUES (?, ?, ?, ?)'),
   insertTx: db.prepare(
     `INSERT INTO transactions (market_id, game_time, kind, from_stall, to_stall, product_id, qty, amount)
@@ -485,6 +487,12 @@ const q = {
 
 const one = <T>(stmt: StatementSync, ...args: SQLInputValue[]) => stmt.get(...args) as T | undefined;
 const all = <T>(stmt: StatementSync, ...args: SQLInputValue[]) => stmt.all(...args) as T[];
+
+/** Endrer omdømmet til boden (gevinster krymper mot toppen, se withRep). Leser verdien på nytt, så flere endringer i samme handling teller. */
+function addRep(stallId: number, delta: number) {
+  const cur = (q.stallReputation.get(stallId) as { reputation: number } | undefined)?.reputation ?? START_REPUTATION;
+  q.setReputation.run(withRep(cur, delta), stallId);
+}
 
 function clockOf(m: MarketRow): ClockConfig {
   return { realStart: m.real_start, gameStart: m.game_start, speed: m.speed };
@@ -1404,7 +1412,7 @@ export function sellLead(player: PlayerRow, leadId: string, pct = 0) {
     const amount = hagglePrice(price, pct);
     if (Math.random() >= chance) {
       const rep = haggleReputation(pct, false);
-      if (rep) q.setReputation.run(Math.max(0, stall.reputation + rep), stall.id);
+      if (rep) addRep(stall.id, rep);
       event(market, player.id, t, pct > 0 ? `😤 ${type.name}en syntes ${amount} kr for ${p.name.toLowerCase()} var for drøyt, og gikk.` : `🤷 ${type.name}en takket nei til ${p.name.toLowerCase()} likevel.`);
       return { sold: false, amount: 0, txId: 0, productId: p.id };
     }
@@ -1415,7 +1423,7 @@ export function sellLead(player: PlayerRow, leadId: string, pct = 0) {
     q.addCash.run(amount - fee, stall.id);
     const res = q.insertTx.run(market.id, t, 'npc_sale', stall.id, null, p.id, 1, amount);
     const rep = haggleReputation(pct, true);
-    if (rep) q.setReputation.run(Math.max(0, Math.min(100, stall.reputation + rep)), stall.id);
+    if (rep) addRep(stall.id, rep);
     const how = cash ? 'kontant' : `Bipps, gebyr ${fee} kr`;
     const deal = pct < 0 ? ` med ${-pct} % avslag` : pct > 0 ? ` med ${pct} % påslag` : '';
     event(market, player.id, t, `${pct > 0 ? '🤩' : '🤝'} Solgte ${p.emoji} ${p.name.toLowerCase()} til en ${type.name.toLowerCase()} for ${amount} kr${deal} (${how}).`);
@@ -2142,7 +2150,7 @@ export function useLoupe(player: PlayerRow, stallId: number, productId: string):
       const value = fake.reduce((n, i) => n + itemValue(i.typeId, other.reputation), 0);
       const fine = Math.round(value * FORGED_FINE_FACTOR);
       const hit = Math.min(INSPECTOR_REP_MAX, INSPECTOR_REP_HIT + fake.length * INSPECTOR_REP_PER_ITEM);
-      q.setReputation.run(Math.max(0, other.reputation - hit), other.id);
+      addRep(other.id, -hit);
       issueBill(market, other, t, 'bot', currentEdition(t).key, fine);
       const reward = FINDER_REWARD[LAYOUT[other.slot_index].street];
       q.addCash.run(reward, mine.id);
@@ -2160,7 +2168,7 @@ export function useLoupe(player: PlayerRow, stallId: number, productId: string):
     const value = forged.reduce((n) => n + expectedPrice(p.basePrice, other.reputation, true), 0);
     const fine = Math.round(value * FORGED_FINE_FACTOR);
     const hit = Math.min(INSPECTOR_REP_MAX, INSPECTOR_REP_HIT + forged.length * INSPECTOR_REP_PER_ITEM);
-    q.setReputation.run(Math.max(0, other.reputation - hit), other.id);
+    addRep(other.id, -hit);
     issueBill(market, other, t, 'bot', currentEdition(t).key, fine);
     const reward = FINDER_REWARD[LAYOUT[other.slot_index].street];
     q.addCash.run(reward, mine.id);
@@ -2310,7 +2318,7 @@ function undoTampering(owner: StallRow, snooperId: number): number {
 function punishSnooper(market: MarketRow, snooper: StallRow, t: number, value: number): { fine: number } {
   const fine = Math.max(SNOOP_FINE_MIN, Math.round(value * SNOOP_FINE_FACTOR));
   issueBill(market, snooper, t, 'bot', currentEdition(t).key, fine);
-  q.setReputation.run(Math.max(0, snooper.reputation - SNOOP_REP_HIT), snooper.id);
+  addRep(snooper.id, -SNOOP_REP_HIT);
   return { fine };
 }
 
@@ -3126,6 +3134,7 @@ export function getState(player: PlayerRow): GameState {
       regular: mine ? regularAt(market, mine, t) : null,
       orders: mine ? ordersOf(mine.id, currentEdition(t).key) : [],
       stories: mine ? storiesOf(mine, currentEdition(t).key) : [],
+      komite: mine ? komiteOf(market, mine, t) : null,
       freeExpressUntil: (() => {
         const until = freeExpressUntil(player.id);
         return until !== null && t < until ? until : null;
@@ -4771,10 +4780,40 @@ function paperFor(market: MarketRow, player: PlayerRow, key: number, myStallId: 
     };
   }
   const paper = buildPaper(market.id, key, yesterday, player.paper_read, nightThefts(market, time, myStallId), wantedFor(market, key));
-  paper.praise = praiseFor(market, time, myStallId);
+  paper.praise = [...praiseFor(market, time, myStallId), ...komitePraise(market, time, myStallId)];
+  const kn = komiteNotice(market, key);
+  if (kn) paper.notices.unshift(kn);
   paper.dumps = dumpsFor(market, time, myStallId);
   paper.lotto = lottoForPaper(market, key, time, player.id);
   return paper;
+}
+
+/** Utlysningen fra Kransekakekomiteen i avisa 14.–19. desember (med plassene som var igjen da avisa kom). */
+function komiteNotice(market: MarketRow, key: number): string | null {
+  const md = key % 10000;
+  if (md < KOMITE.from || md > KOMITE.to) return null;
+  const left = KOMITE.slots - komiteCount(market.id, Math.floor(key / 10000));
+  if (left <= 0) return null;
+  const p = PRODUCT_BY_ID[KOMITE.productId];
+  const pay = Math.round((p.basePrice * KOMITE.payFactor) / 10) * 10;
+  return md === KOMITE.from
+    ? `🎂 VELFORENINGEN SØKER KRANSEKAKE til julebordet 20. desember. De ${KOMITE.slots} første bodene som leverer en hjemmelaget kransekake innen 19. desember kl. 18, får ${pay} kr og diplom. Den første får vandrepokalen. Lever i Historier-appen. – Fru Lund, Kransekakekomiteen`
+    : `🎂 Kransekakekomiteen minner om fristen 19. desember kl. 18. ${left === KOMITE.slots ? 'Ingen har levert ennå!' : `${left} ${left === 1 ? 'plass' : 'plasser'} igjen.`} Lever i Historier-appen.`;
+}
+
+/** Takken i avisa til bodene som leverte kransekake til komiteen døgnet før utgaven. */
+function komitePraise(market: MarketRow, time: number, myStallId: number | null): NonNullable<Paper['praise']> {
+  const rows = all<{ stall_id: number; rank: number; name: string }>(
+    db.prepare('SELECT k.stall_id, k.rank, s.name FROM komite_deliveries k JOIN stalls s ON s.id = k.stall_id WHERE k.market_id = ? AND k.at >= ? AND k.at < ? ORDER BY k.rank'),
+    market.id,
+    time - 24 * HOUR,
+    time,
+  );
+  return rows.map((r) => ({
+    stall: r.name,
+    mine: r.stall_id === myStallId,
+    text: r.rank === 1 ? `Kransekakekomiteen takker ${r.name}, som var først med kransekake til julebordet og får vandrepokalen.` : `Kransekakekomiteen takker ${r.name} for kransekake nr. ${r.rank} til julebordet.`,
+  }));
 }
 
 /** Ros i avisa fra kunder som fikk bestillingen sin levert døgnet før utgaven (bare figurer med en avistekst). */
@@ -5100,7 +5139,7 @@ export function deliverOrder(player: PlayerRow, visitId: string) {
     if (Math.random() < catchChance(c, forged.length)) {
       for (const i of forged) q.setLabel.run(null, i.id); // riktig produsent igjen
       db.prepare("UPDATE customer_orders SET status = 'failed', caught = 1, done_at = ? WHERE id = ?").run(t, pk.orderId);
-      q.setReputation.run(Math.max(0, stall.reputation + ORDER_REP_CAUGHT), stall.id);
+      addRep(stall.id, ORDER_REP_CAUGHT);
       if (pk.deposit > 0) q.addCash.run(-pk.deposit, stall.id);
       const line = c.order.caught ?? c.order.sad;
       event(market, player.id, t, `🔍 ${c.name} så under etiketten: ${line}${pk.deposit ? ` Du betalte tilbake ${pk.deposit} kr i forskudd.` : ''} Omdømmet stuper.`);
@@ -5111,7 +5150,7 @@ export function deliverOrder(player: PlayerRow, visitId: string) {
     const rest = pk.price - pk.deposit; // forskuddet er allerede betalt
     q.addCash.run(rest, stall.id); // kontant, i konvolutt
     const res = q.insertTx.run(market.id, t, 'npc_sale', stall.id, null, p.id, pk.qty, pk.price);
-    q.setReputation.run(Math.max(0, Math.min(100, stall.reputation + ORDER_REP_DONE)), stall.id);
+    addRep(stall.id, ORDER_REP_DONE);
     db.prepare("UPDATE customer_orders SET status = 'done', done_at = ? WHERE id = ?").run(t, pk.orderId);
     event(market, player.id, t, `🎁 ${c.name} hentet ${what} og betalte ${rest} kr${pk.deposit ? ` (pluss ${pk.deposit} kr i forskudd)` : ''}. ${c.order.happy}`);
     storyProgress(market, stall, c.id, { kind: 'levert' }, t);
@@ -5132,7 +5171,7 @@ function expireOrders(market: MarketRow, t: number) {
     const c = CHARACTER_BY_ID[o.char_id];
     if (o.due_day === day && c && hour < pickupHours(c)[1]) continue; // hen venter fortsatt
     db.prepare("UPDATE customer_orders SET status = 'failed', done_at = ? WHERE id = ?").run(t, o.id);
-    q.setReputation.run(Math.max(0, o.reputation + ORDER_REP_FAILED), o.stall_id);
+    addRep(o.stall_id, ORDER_REP_FAILED);
     if (o.deposit > 0) q.addCash.run(-o.deposit, o.stall_id); // hen krever forskuddet tilbake
     event(
       market,
@@ -5180,7 +5219,7 @@ export function sellToRegular(player: PlayerRow, visitId: string, productId: str
     }
     db.prepare('INSERT INTO leads_used (stall_id, lead) VALUES (?, ?)').run(stall.id, here.visitId);
     if (Math.random() >= chance) {
-      if (c.buy?.noDiscount && pct < 0) q.setReputation.run(Math.max(0, stall.reputation - 0.5), stall.id);
+      if (c.buy?.noDiscount && pct < 0) addRep(stall.id, -5);
       event(market, player.id, t, `🙅 ${c.name}: ${c.lines?.no ?? '«Nei takk.»'}`);
       return { sold: false, amount: 0, txId: 0, line: c.lines?.no ?? '' };
     }
@@ -5192,7 +5231,7 @@ export function sellToRegular(player: PlayerRow, visitId: string, productId: str
     q.addCash.run(amount - fee, stall.id);
     const res = q.insertTx.run(market.id, t, 'npc_sale', stall.id, null, p.id, 1, amount);
     const rep = regularReputation(price, amount) + (pct > 0 ? haggleReputation(pct, true) : 0);
-    q.setReputation.run(Math.max(0, Math.min(100, stall.reputation + rep)), stall.id);
+    addRep(stall.id, rep);
     event(market, player.id, t, `😊 ${c.name} kjøpte ${p.emoji} ${p.name.toLowerCase()} for ${amount} kr. ${c.lines?.yes ?? ''}`);
     storyProgress(market, stall, c.id, { kind: 'kjop', productId: p.id, raus: amount < price }, t);
     return { sold: true, amount, txId: Number(res.lastInsertRowid), line: c.lines?.yes ?? '' };
@@ -5347,7 +5386,7 @@ export function restartAfterBankruptcy(player: PlayerRow) {
   return tx(() => {
     const stalls = all<StallRow>(q.stallsByOwner, player.id);
     for (const st of stalls) {
-      for (const table of ['inventory', 'counter', 'items', 'prices', 'costs', 'bills', 'dealer_sales', 'dealer_orders', 'customer_orders', 'leads_used', 'story_progress'])
+      for (const table of ['inventory', 'counter', 'items', 'prices', 'costs', 'bills', 'dealer_sales', 'dealer_orders', 'customer_orders', 'leads_used', 'story_progress', 'komite_deliveries'])
         db.prepare(`DELETE FROM ${table} WHERE stall_id = ?`).run(st.id);
       db.prepare('DELETE FROM snoop_traces WHERE stall_id = ? OR snooper_stall_id = ?').run(st.id, st.id);
       db.prepare('DELETE FROM stalls WHERE id = ?').run(st.id);
@@ -5445,7 +5484,7 @@ function storyAtOrder(s: StallRow, charId: string, day: number): boolean {
   return storyStep(story, r.step, day % 10000)?.on.kind === 'levert';
 }
 
-type StoryHit = { kind: 'kjop'; productId: string; raus: boolean } | { kind: 'levert' };
+type StoryHit = { kind: 'kjop'; productId: string; raus: boolean } | { kind: 'levert' } | { kind: 'komite' };
 
 /** Noe skjedde med figuren ved disken: teller det for trinnet du er på? Siste trinn gir historiepynten. */
 function storyProgress(market: MarketRow, s: StallRow, charId: string, hit: StoryHit, t: number) {
@@ -5535,6 +5574,56 @@ export function pauseStory(player: PlayerRow, storyId: string, paused: boolean) 
     r.paused = paused ? 1 : 0;
     saveStory(r);
     return { paused };
+  });
+}
+
+// ---------- Kransekakekomiteen (shared/komite.ts) ----------
+
+/** Hvor mange kransekaker komiteen har fått i markedet i år. */
+function komiteCount(marketId: number, year: number): number {
+  return one<{ n: number }>(db.prepare('SELECT COUNT(*) AS n FROM komite_deliveries WHERE market_id = ? AND year = ?'), marketId, year)?.n ?? 0;
+}
+
+/** Komiteen slik telefonen ser den. */
+function komiteOf(market: MarketRow, s: StallRow, t: number): KomiteView {
+  const year = Math.floor(currentEdition(t).key / 10000);
+  const mine = one<{ rank: number }>(db.prepare('SELECT rank FROM komite_deliveries WHERE stall_id = ? AND year = ?'), s.id, year);
+  return { left: Math.max(0, KOMITE.slots - komiteCount(market.id, year)), rank: mine?.rank ?? null };
+}
+
+/** Leverer en hjemmelaget kransekake til Velforeningen. De tre første i markedet får betalt; den første får pokalen. */
+export function deliverKomite(player: PlayerRow) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const stall = myStall(player);
+    const day = currentEdition(t).key;
+    const year = Math.floor(day / 10000);
+    if (!komiteOpen(day, osloParts(t).hour))
+      throw new GameError(day % 10000 < KOMITE.from ? 'Velforeningen tar imot kransekaker fra 14. desember.' : 'Fristen er ute. Komiteen har lukket protokollen for i år.');
+    if (one(db.prepare('SELECT 1 FROM komite_deliveries WHERE stall_id = ? AND year = ?'), stall.id, year)) throw new GameError('Du har alt levert kransekake til Velforeningen.');
+    const rank = komiteCount(market.id, year) + 1;
+    if (rank > KOMITE.slots) throw new GameError(`Velforeningen har fått ${KOMITE.slots} kransekaker allerede. Kanskje neste år!`);
+    const p = PRODUCT_BY_ID[KOMITE.productId];
+    const items = itemsOf(stall.id);
+    const cake = items.find((i) => i.typeId === p.id && !isTrashed(items, i) && !isUndelivered(items, i) && isHomemade(i.label));
+    if (!cake) throw new GameError(`Du trenger en hjemmelaget ${p.name.toLowerCase()} i boden.`);
+    q.deleteItem.run(cake.id);
+    const pay = Math.round((p.basePrice * KOMITE.payFactor) / 10) * 10;
+    q.addCash.run(pay, stall.id); // kontant, i konvolutt fra kassereren
+    q.insertTx.run(market.id, t, 'npc_sale', stall.id, null, p.id, 1, pay);
+    addRep(stall.id, KOMITE.rep);
+    db.prepare('INSERT INTO komite_deliveries (market_id, stall_id, year, rank, at) VALUES (?, ?, ?, ?, ?)').run(market.id, stall.id, year, rank, t);
+    const trophy = rank === 1 && !hasStoryDecor(stall, KOMITE.trophy);
+    if (trophy) q.insertItem.run(stall.id, decorPackOf(KOMITE.trophy), 'ground', null, 0, 0, null);
+    event(
+      market,
+      player.id,
+      t,
+      `🎂 Velforeningen tok imot kransekake nr. ${rank} av ${KOMITE.slots} fra boden din og betalte ${pay} kr.${trophy ? ' Du var først: 🏆 vandrepokalen står innpakket ved boden!' : ''}`,
+    );
+    storyProgress(market, stall, KOMITE.charId, { kind: 'komite' }, t);
+    return { rank, pay };
   });
 }
 
@@ -6278,7 +6367,7 @@ function inspect(market: MarketRow, t: number, s: StallRow, hour: number) {
     event(market, s.owner_id, t, `📋 ${INSPECTOR.name} kjente igjen skurringen fra en piratkassett og tok den med. Bot ${PIRATE_FINE} kr og omdømme −${PIRATE_REP_HIT}.`);
   }
   if (forged.length === 0 && !meterCaught && !bypassCaught && plastic === 0 && !liquorIllegal && !liquorEarly && shadyFound.length === 0 && !playing?.tape.pirate) {
-    q.setReputation.run(Math.min(100, rep + INSPECTOR_REP_CLEAN), s.id);
+    q.setReputation.run(withRep(rep, INSPECTOR_REP_CLEAN), s.id);
     event(market, s.owner_id, t, `📋 ${INSPECTOR.name} nikket fornøyd og gikk. Omdømme +${INSPECTOR_REP_CLEAN}.`);
     return;
   }
@@ -6448,6 +6537,9 @@ function processHour(market: MarketRow, hour: number) {
   for (const s of all<StallRow>(db.prepare('SELECT * FROM stalls WHERE market_id = ? AND car_trip IS NOT NULL'), market.id)) finishTrip(market, s, t);
   for (const s of all<StallRow>(db.prepare("SELECT DISTINCT s.* FROM stalls s JOIN items i ON i.stall_id = s.id WHERE s.market_id = ? AND i.type_id = 'nokkelmaskin' AND i.state LIKE '%\"job\"%'"), market.id))
     finishKeyJobs(market, s, t);
+  // Kl. 04 hver natt: omdømmet siger litt tilbake mot startnivået (REP_DRIFT). Toppen må holdes ved like.
+  if (parts.hour === 4)
+    db.prepare('UPDATE stalls SET reputation = reputation + (? - reputation) * ? WHERE market_id = ? AND owner_id IS NOT NULL').run(START_REPUTATION, REP_DRIFT, market.id);
   let stalls = all<StallRow>(db.prepare('SELECT * FROM stalls WHERE market_id = ?'), market.id);
 
   // Dagens strømbrudd (om noe): én gate er uten strøm noen timer.
@@ -6709,6 +6801,7 @@ function sellSlice(market: MarketRow, slice: number) {
     const traffic = LAYOUT[s.slot_index].traffic;
     const prices = pricesOf(s.id);
     let reputation = s.reputation;
+    let salesRep = 0; // omdømme fra grei pris denne runden (med tak per time, se REP_SALES_HOUR_CAP)
     let revenue = 0;
     let shrink = 0;
     const sold = new Map<string, number>();
@@ -6808,13 +6901,13 @@ function sellSlice(market: MarketRow, slice: number) {
 
         // Omdømme for prisen: samme snitt per time som da salget gikk én gang i timen (se sliceRepFactor).
         const repScale = sliceRepFactor(lambdaHour);
-        if (price <= expected * 1.15) reputation += 0.3 * repScale;
-        if (price > expected * 1.6) reputation -= 0.4 * repScale;
+        if (price <= expected * 1.15) salesRep += REP_SALE * repScale;
+        if (price > expected * 1.6) reputation -= 4 * repScale;
 
         if (p.divisive) {
           for (let i = 0; i < units; i++) {
             if (Math.random() < p.divisive.loveChance) {
-              reputation += p.divisive.rep;
+              reputation = withRep(reputation, p.divisive.rep);
               event(market, null, t, `${p.emoji} ${pickLine(p.divisive.love).replace('{stall}', `«${s.name}»`)}`);
               break;
             }
@@ -6865,7 +6958,7 @@ function sellSlice(market: MarketRow, slice: number) {
       event(market, s.owner_id, t, `🧐 En samler kom innom og kjøpte ${p.name.toLowerCase()} for ${price} kr uten å blunke.`);
     }
 
-    reputation = Math.max(0, Math.min(100, reputation));
+    reputation = withRep(reputation, Math.min(salesRep, REP_SALES_HOUR_CAP / SALE_SLICES));
     if (reputation !== s.reputation) q.setReputation.run(reputation, s.id);
     if (revenue > 0) {
       // Betjent: noen betaler kontant (uten gebyr). Selvbetjent: alt går gjennom Bipps.

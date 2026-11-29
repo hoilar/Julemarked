@@ -9,13 +9,13 @@ export const STORED_ACCOUNTS: StoredAccount[] = ['regning', 'spare', 'kreditt', 
 export const SAVINGS_RATE = 0.005; // sparekonto: rente per dag (kl. 08)
 export const CREDIT_RATE = 0.05; // kassekreditt: rente per dag på det du skylder, som regning kl. 08
 export const CREDIT_BASE = 5000; // lånetaket ved omdømme 0 …
-export const CREDIT_PER_REP = 100; // … pluss så mye per omdømmepoeng (10 000 kr ved 50, 15 000 kr ved 100)
+export const CREDIT_PER_REP = 10; // … pluss så mye per omdømmepoeng (10 000 kr ved 500, 15 000 kr ved 1000)
 export const XMAS_RATE = 0.01; // julesparing: rente per dag til julaften
 export const XMAS_PAYOUT_DAY = 24; // julesparingen utbetales 24. desember kl. 08 …
 export const XMAS_LAST_DEPOSIT_DAY = 23; // … og du kan sette inn til og med 23. desember
 
 /** Hvor mye du kan låne på kassekreditten med dette omdømmet. */
-export const creditLimit = (reputation: number) => Math.round(CREDIT_BASE + CREDIT_PER_REP * Math.max(0, Math.min(100, reputation)));
+export const creditLimit = (reputation: number) => Math.round(CREDIT_BASE + CREDIT_PER_REP * Math.max(0, Math.min(1000, reputation)));
 
 export interface AccountDef {
   kind: AccountKind;

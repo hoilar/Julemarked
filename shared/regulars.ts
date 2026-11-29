@@ -67,12 +67,12 @@ export function regularChance(c: Character, pct: number, amount: number, reputat
   if (amount > max) return 0;
   const buy = c.buy ?? { base: 0.8, slope: 1.2 };
   if (buy.noDiscount && pct < 0) return 0.05; // fornærmet
-  const ch = buy.base - (buy.slope * pct) / 100 + (reputation - 50) / 300;
+  const ch = buy.base - (buy.slope * pct) / 100 + (reputation - 500) / 3000;
   return Math.max(0.02, Math.min(0.98, ch));
 }
 
 /** Omdømme for å selge til en stamkunde: litt for å gjøre en stamkunde fornøyd, mer for å gi den bort billig. */
 export function regularReputation(price: number, amount: number): number {
   const gift = price > 0 ? Math.max(0, (price - amount) / price) : 0;
-  return 0.5 + Math.min(3, gift * 4);
+  return 5 + Math.min(30, gift * 40);
 }

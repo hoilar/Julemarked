@@ -331,6 +331,34 @@
       "path": "client/public/art/figurer/styrer-turid.svg"
     },
     {
+      "id": "fru-lund",
+      "name": "Fru Lund",
+      "title": "Leder av Kransekakekomiteen i Velforeningen",
+      "role": "Stamkunder",
+      "inGame": null,
+      "personality": "Har ledet Kransekakekomiteen i Velforeningen siden 1987 og bærer formannskjedet til alle anledninger. Skriver protokoll over alt, også over hvem som leverte kransekake i fjor. Kommer ikke til disken: komiteen lyser ut oppdraget i avisa.",
+      "quote": "«Komiteen har bestemt: tre kransekaker, og ikke én mer.»",
+      "likes": [
+        "Kaker"
+      ],
+      "dislikes": [
+        "butikkjøpt",
+        "for sent levert"
+      ],
+      "budget": null,
+      "haggle": null,
+      "visits": "Aldri ved disken: oppdraget står i avisa fra 14. desember",
+      "story": [
+        "Avisa 14. desember: Velforeningen søker kransekake til julebordet 20. desember.",
+        "De tre første bodene i markedet som leverer en hjemmelaget kransekake før 19. desember kl. 18, får dobbel pris og diplom. Den første får vandrepokalen."
+      ],
+      "accessories": [
+        "Hatt med bånd",
+        "Formannskjede"
+      ],
+      "path": "client/public/art/figurer/fru-lund.svg"
+    },
+    {
       "id": "tyttebaerpolitiet",
       "name": "Betjent Tore Tyttebær",
       "title": "Tyttebærpolitiet",

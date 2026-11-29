@@ -150,6 +150,8 @@ export const DECOR: Decor[] = [
   d('vibe_ringlys', 'Ringlys fra @vildevibe', '💡', 0, 'stolpe', 'h08-vibe-ringlys.png', 90, 120, [1, 2], 'Hun lot det stå igjen. Boden din ser fin ut på alle story-er.', [kunder(10), kunder(10, 'mork')], { story: 'vilde-vibe', glow: 'h08b-vibe-ringlys-glod.png' }),
   d('brudepar_kort', 'Takkekort fra brudeparet', '💌', 0, 'panel', 'h10-brudepar-kort.png', 180, 140, [2, 2], 'Bryllupsbildet med kransekaka di. Alle som skal feste, vil vite hvor du holder til.', [pris('kaker', 15), kunder(8)], { story: 'brudeparet' }),
   d('lucia_krans', 'Luciakrans fra barnehagen', '🕯️', 0, 'bakke', 'h11-lucia-krans.png', 80, 110, [1, 2], 'Laget av barna i Tyttebærhaugen. Fire lys som trekker folk til boden når det er mørkt.', [kunder(12, 'mork'), salg('kaker', 10)], { story: 'styrer-turid', glow: 'h11b-lucia-krans-glod.png' }),
+  d('vel_diplom', 'Diplom fra Velforeningen', '📜', 0, 'panel', 'h12-vel-diplom.png', 180, 150, [2, 2], 'Kransekaka di sto på julebordet til Velforeningen. Det sier noe om en bod.', [pris('kaker', 12), kunder(6)], { story: 'fru-lund' }),
+  d('vel_pokal', 'Vandrepokalen', '🏆', 0, 'stolpe', 'h12b-vel-pokal.png', 90, 120, [1, 2], 'Først med kransekake til Velforeningen. Alle vil se pokalen.', [kunder(10), salg('kaker', 10)], { story: 'fru-lund' }),
 ];
 export const DECOR_BY_ID: Record<string, Decor> = Object.fromEntries(DECOR.map((x) => [x.id, x]));
 

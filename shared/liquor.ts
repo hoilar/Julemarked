@@ -10,8 +10,8 @@ export const LICENSE_PRICE = 1500; // kr, én gang
 export const LIQUOR_FROM_HOUR = 15; // lov å selge alkohol fra kl. 15
 export const LICENSE_BAN_DAYS = 2; // inndratt: så mange døgn før du kan kjøpe ny
 export const LIQUOR_FINE_FACTOR = 2; // bot = 2 × varens verdi (det kundene forventer å betale)
-export const LIQUOR_REP_HIT = 15; // omdømme ved salg uten bevilling
-export const LICENSE_REVOKE_REP_HIT = 15; // omdømme når bevillingen inndras
+export const LIQUOR_REP_HIT = 150; // omdømme ved salg uten bevilling
+export const LICENSE_REVOKE_REP_HIT = 150; // omdømme når bevillingen inndras
 /**
  * Flere kunder vil ha alkohol enn varens grunnetterspørsel tilsier (julebord-stemning etter jobb). Veier opp for at
  * den bare kan selges noen timer om dagen og krever bevilling. Prisene folk forventer, er også satt høyere.

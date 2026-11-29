@@ -39,7 +39,7 @@ export function disguisesFor(typeId: string): string[] {
 
 export const SNOOP_FINE_MIN = 300; // minste bot når du blir tatt eller sporet ditt blir funnet …
 export const SNOOP_FINE_FACTOR = 2; // … ellers 2 × verdien av det du tok
-export const SNOOP_REP_HIT = 15;
+export const SNOOP_REP_HIT = 150;
 export const SNOOP_BAN_HOURS = 12; // tatt av Tyttebærpolitiet: kan ikke snoke i den boden på en stund
 
 export const TRACE_HOURS = 24; // sporet forsvinner etter et døgn

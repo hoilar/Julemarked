@@ -213,6 +213,26 @@ export const ACCESSORIES: Record<AccessoryId, { name: string; head: boolean; svg
   <path d="M232 312 L 258 309" stroke="#${shade(color, 0.6)}" stroke-width="3" transform="rotate(-8 245 313)"/>
 </g>`,
   },
+  formannskjede: {
+    name: 'Formannskjede',
+    head: false,
+    svg: ({ color = 'c9a227' }) => {
+      let links = '';
+      for (let i = 0; i < 11; i++) {
+        const t = i / 10;
+        const x = (1 - t) ** 2 * 128 + 2 * (1 - t) * t * 186 + t ** 2 * 246;
+        const y = (1 - t) ** 2 * 292 + 2 * (1 - t) * t * 340 + t ** 2 * 292;
+        links += `<rect x="${(x - 7).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="14" height="10" rx="3" fill="#${color}" stroke="#000" stroke-width="3" transform="rotate(${((t - 0.5) * 70).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+      }
+      return `<g>
+  ${links}
+  <circle cx="186" cy="342" r="22" fill="#${color}" stroke="#000" stroke-width="4"/>
+  <circle cx="186" cy="342" r="15" fill="#${shade(color, 0.8)}" stroke="#000" stroke-width="2"/>
+  ${[0, 1, 2, 3].map((k) => `<rect x="${178 + k}" y="${350 - k * 5}" width="${16 - 2 * k}" height="4" rx="2" fill="#f6f1e7" stroke="#000" stroke-width="1.5"/>`).join('')}
+  <path d="M178 334 L 194 334" stroke="#c8102e" stroke-width="3"/>
+</g>`;
+    },
+  },
   lysekrone: {
     name: 'Luciakrone med lys',
     head: true,

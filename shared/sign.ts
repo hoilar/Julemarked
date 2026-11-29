@@ -15,7 +15,7 @@ export const SERVICE_BOOST = 1.1; // betjent: litt flere kjøp med et smil bak d
 export const SELF_CROWD = 0.8; // selvbetjent: noen kunder liker det ikke
 export const SELF_SHRINK = 0.05; // selvbetjent: sjanse per solgt vare for at én til forsvinner ubetalt
 export const BIPPS_DAILY = 25; // kr per dag for Bipps-terminalen (regning i postkassa)
-export const EMPTY_REP_HIT = 0.4; // omdømme per time når en åpen bod har (nesten) tomt bord
+export const EMPTY_REP_HIT = 4; // omdømme per time når en åpen bod har (nesten) tomt bord
 export const EMPTY_LIMIT = 1; // så få varer eller færre på bordet regnes som tomt
 
 /** Neste skilt når du trykker: Åpent → Selvbetjent (hvis terminal) → Stengt → Åpent. */

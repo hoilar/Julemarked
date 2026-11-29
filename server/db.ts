@@ -201,6 +201,16 @@ db.exec('CREATE TABLE IF NOT EXISTS thieves (market_id INTEGER NOT NULL, start_d
 db.exec('CREATE TABLE IF NOT EXISTS dumpings (id INTEGER PRIMARY KEY, market_id INTEGER NOT NULL, item_id INTEGER NOT NULL, type_id TEXT NOT NULL, by_stall INTEGER NOT NULL, by_name TEXT NOT NULL, to_stall INTEGER NOT NULL, at INTEGER NOT NULL, reported_at INTEGER)');
 // Historiene (shared/stories.ts): trinnet per bod. paused = utsatt av spilleren; retry_day = ny sjanse fra denne avisdagen etter en feil.
 db.exec('CREATE TABLE IF NOT EXISTS story_progress (stall_id INTEGER NOT NULL, story_id TEXT NOT NULL, step INTEGER NOT NULL DEFAULT 0, count INTEGER NOT NULL DEFAULT 0, paused INTEGER NOT NULL DEFAULT 0, retry_day INTEGER, done_day INTEGER, PRIMARY KEY (stall_id, story_id))');
+// Engangsendringer i dataene (navn = gjort).
+db.exec('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, at INTEGER NOT NULL)');
+// Omdømmet gikk fra 0–100 (start 50) til 0–1000 (start 500), 29.11.2026. Rekkefølgen beholdes, men toppen er ikke låst:
+// 100 → 800, 69 → 614, 3 → 218.
+if (!db.prepare("SELECT 1 FROM migrations WHERE name = 'omdomme-1000'").get()) {
+  db.exec('UPDATE stalls SET reputation = MAX(0, MIN(1000, 500 + (reputation - 50) * 6))');
+  db.prepare("INSERT INTO migrations (name, at) VALUES ('omdomme-1000', ?)").run(Date.now());
+}
+// Kransekakekomiteen (shared/komite.ts): hvem som leverte kransekake til Velforeningen, i hvilken rekkefølge, per år.
+db.exec('CREATE TABLE IF NOT EXISTS komite_deliveries (market_id INTEGER NOT NULL, stall_id INTEGER NOT NULL, year INTEGER NOT NULL, rank INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (stall_id, year))');
 // Kundebestillinger (konseptet 12.4): figuren henter varen på due_day (ÅÅÅÅMMDD). status: open, done eller failed.
 db.exec("CREATE TABLE IF NOT EXISTS customer_orders (id INTEGER PRIMARY KEY, stall_id INTEGER NOT NULL, char_id TEXT NOT NULL, product_id TEXT NOT NULL, price INTEGER NOT NULL, ordered_day INTEGER NOT NULL, due_day INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL)");
 if (!hasColumn('customer_orders', 'qty')) {

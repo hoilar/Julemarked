@@ -34,7 +34,7 @@ export function sellsNow(productId: string, night: boolean, hour: number): boole
 export const NIGHT_CUSTOMERS_MAX = 2;
 
 export const LUGUBER_FINE_FACTOR = 2; // bot = 2 × det kundene forventer å betale
-export const LUGUBER_REP_HIT = 20; // omdømme når Tilsynsmannen finner luguberte varer
+export const LUGUBER_REP_HIT = 200; // omdømme når Tilsynsmannen finner luguberte varer
 
 export const isLuguber = (typeId: string) => PRODUCT_BY_ID[typeId]?.category === 'lugubert';
 

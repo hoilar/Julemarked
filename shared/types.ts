@@ -319,6 +319,8 @@ export interface GameState {
     bankrupt: { debt: number; revenue: number; days: number } | null;
     /** Historiene til stamkundene (shared/stories.ts): trinnet, pauser og om de er fullført. */
     stories: StoryView[];
+    /** Kransekakekomiteen (shared/komite.ts): plassene som er igjen i markedet, og din plass. */
+    komite: import('./komite.ts').KomiteView | null;
     /** Andelen kunder i dag etter feil tips til politiet i går (1 = som vanlig). */
     crowd: number;
     /** Strømmåleren (vises i sikringsboksen). kwh = målerstanden, sinceBill/cost = siden forrige regning. */

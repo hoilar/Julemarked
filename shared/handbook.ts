@@ -13,7 +13,7 @@ import { INSURER, INSURANCES } from './insurance.ts';
 import { LICENSE_BAN_DAYS, LICENSE_PRICE, LIQUOR_DEMAND, LIQUOR_FROM_HOUR } from './liquor.ts';
 import { LOTTO_CHARITY, LOTTO_PRICE, LOTTO_SECOND } from './lottery.ts';
 import { EXTRA_BACKSTREET_PRICE } from './marketmap.ts';
-import { START_REPUTATION } from './mood.ts';
+import { REP_DRIFT, REP_MAX, START_REPUTATION } from './mood.ts';
 import { ORDER_REP_DONE, ORDER_REP_FAILED } from './orders.ts';
 import { STORY_DECOR_PRICE } from './products.ts';
 import { BIPPS_DAILY, SELF_CROWD } from './sign.ts';
@@ -356,7 +356,8 @@ export const HANDBOOK: HandbookPage[] = [
     title: 'Omdømme, toppliste og vinneren',
     emoji: '🏆',
     body: [
-      `Omdømmet starter på ${START_REPUTATION} og går fra 0 til 100. Høyt omdømme gir flere kunder, og de betaler mer.`,
+      `Omdømmet starter på ${START_REPUTATION} og går fra 0 til ${REP_MAX}. Høyt omdømme gir flere kunder, og de betaler mer. Det er lett å komme over ${START_REPUTATION}, men jo høyere du kommer, jo mindre gir hvert salg: 900 krever lang innsats, og ${REP_MAX} nås nesten aldri.`,
+      `Hver natt siger omdømmet litt tilbake mot ${START_REPUTATION} (${Math.round(REP_DRIFT * 100)} % av avstanden). Toppen må holdes ved like, og den som ligger lavt, kommer seg sakte opp igjen.`,
       '- **Opp:** rimelige priser, levert bestilling, ryddig bord når tilsynet kommer, fornøyde prutekunder.',
       '- **Ned:** ågerpriser, tomt bord, juks som blir oppdaget, bestillinger du ikke leverer.',
       '- Hver bod har sitt eget omdømme.',

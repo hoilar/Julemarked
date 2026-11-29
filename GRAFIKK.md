@@ -9,9 +9,9 @@ fire lyspunkter justert til flammetuppene på samme 80 × 110-lerret som kransen
 kontrollert i 40 px. Varelisten er oppdatert. `tools/spillbilder.py` er kjørt (200 kopier,
 79 allerede små nok, 0 mangler). Nye historier og dekor-/produktkoblinger er ikke bygd i denne leveransen.
 
-**Lagt inn i spillet 29.11.2026:** H10 (`brudepar_kort` i `shared/decor.ts`) sammen med historien til brudeparet, og H11 med lyslaget H11b (`lucia_krans`) sammen med Lucia-toget. H12–H12b og hostesafta venter på at Kransekakekomiteen og Bestemor Gunn bygges.
+**Lagt inn i spillet 29.11.2026:** H10 (`brudepar_kort` i `shared/decor.ts`) sammen med historien til brudeparet, og H11 med lyslaget H11b (`lucia_krans`) sammen med Lucia-toget, og H12 og H12b (`vel_diplom`, `vel_pokal`) sammen med Kransekakekomiteen. Hostesafta venter på Bestemor Gunn.
 
-**Portrettet av brudeparet** er tegnet i koden i samme stil som DiceBear-figurene: to personer i ett portrett (`partner` i `shared/characters.ts`) og fire nye tilbehør i `shared/portrait.ts` (brudeslør med blomsterkrans, sløyfe, blomst på jakkeslaget og brudebukett). **Styrer Turid** (Lucia-toget) er tegnet på samme måte: refleksvest med navneskilt, og et mindre lucia-barn med lyskrone foran henne (`partner.scale`).
+**Portrettet av brudeparet** er tegnet i koden i samme stil som DiceBear-figurene: to personer i ett portrett (`partner` i `shared/characters.ts`) og fire nye tilbehør i `shared/portrait.ts` (brudeslør med blomsterkrans, sløyfe, blomst på jakkeslaget og brudebukett). **Styrer Turid** (Lucia-toget) er tegnet på samme måte: refleksvest med navneskilt, og et mindre lucia-barn med lyskrone foran henne (`partner.scale`). **Fru Lund** (Kransekakekomiteen) har fått et formannskjede i gull med en kransekake i medaljongen.
 
 Fire nye historier er planlagt (konseptet 12.8, «Nye historiefigurer»): Bestemor Gunn, brudeparet, Lucia-toget og
 Kransekakekomiteen. Portrettene lages med DiceBear i koden og trenger ingen bestilling. Det som trengs, er

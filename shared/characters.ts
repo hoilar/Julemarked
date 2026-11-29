@@ -23,7 +23,8 @@ export type AccessoryId =
   | 'butonniere'
   | 'brudebukett'
   | 'refleksvest'
-  | 'lysekrone';
+  | 'lysekrone'
+  | 'formannskjede';
 
 export interface Accessory {
   id: AccessoryId;
@@ -669,6 +670,45 @@ export const CHARACTERS: Character[] = [
       'Kommer innom på morgenen på vei til barnehagen. Liker hun det du selger, spør hun om luciadagen.',
       'Bestiller tjuefire hjemmelagede lussekatter til 13. desember, hentes kl. 7–9. Fast dato.',
       'Går dagen tapt, kan du gjøre det godt igjen med lussekatter til foreldrekaffen før jul.',
+    ],
+  },
+
+  {
+    id: 'fru-lund',
+    name: 'Fru Lund',
+    title: 'Leder av Kransekakekomiteen i Velforeningen',
+    role: 'stamkunde',
+    personality:
+      'Har ledet Kransekakekomiteen i Velforeningen siden 1987 og bærer formannskjedet til alle anledninger. Skriver protokoll over alt, også over hvem som leverte kransekake i fjor. Kommer ikke til disken: komiteen lyser ut oppdraget i avisa.',
+    micah: {
+      ...base,
+      seed: 'Fru Lund',
+      hair: ['pixie'],
+      hairColor: ['b8b8c8'],
+      baseColor: ['eab08e'],
+      glasses: ['square'],
+      glassesProbability: 100,
+      glassesColor: ['7a1f1f'],
+      earrings: ['stud'],
+      earringsProbability: 100,
+      earringColor: ['c9a227'],
+      shirt: ['collared'],
+      shirtColor: ['7a1f1f'],
+      mouth: ['smirk'],
+      eyes: ['eyes'],
+      eyebrows: ['down'],
+    },
+    accessories: [
+      { id: 'hatt', color: '2b2b2b', color2: 'c9a227' },
+      { id: 'formannskjede', color: 'c9a227' },
+    ],
+    likes: ['kaker'],
+    dislikes: ['butikkjøpt', 'for sent levert'],
+    visits: 'Aldri ved disken: oppdraget står i avisa fra 14. desember',
+    quote: '«Komiteen har bestemt: tre kransekaker, og ikke én mer.»',
+    story: [
+      'Avisa 14. desember: Velforeningen søker kransekake til julebordet 20. desember.',
+      'De tre første bodene i markedet som leverer en hjemmelaget kransekake før 19. desember kl. 18, får dobbel pris og diplom. Den første får vandrepokalen.',
     ],
   },
 

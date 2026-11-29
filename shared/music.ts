@@ -17,7 +17,7 @@ export const FATIGUE = { fresh: 4, zero: 8, worst: -0.5 };
 export const NEIGHBOUR_HIT = 0.06;
 /** Tilsynsmannen hører en piratkassett i spilleren: beslag, bot og omdømme. */
 export const PIRATE_FINE = 250;
-export const PIRATE_REP_HIT = 3;
+export const PIRATE_REP_HIT = 30;
 
 /** Kassetten i kassettspilleren (kassettplassen er inn-feltet, 1×1). */
 export function tapeIn(items: Item[], playerId: number): { item: Item; tape: Tape } | null {

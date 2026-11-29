@@ -21,17 +21,36 @@ export function moodFor(ratio: number, tolerance: number): Mood {
 }
 
 // ---------- Omdømme og «hjemmelaget» ----------
-// Omdømmet (0–100, alle starter på 50) styrer både hvor mange som kommer og hva de forventer å betale.
+// Omdømmet (0–1000, alle starter på 500) styrer både hvor mange som kommer og hva de forventer å betale.
 
-export const START_REPUTATION = 50;
+export const START_REPUTATION = 500;
+/** Øverste omdømme. Gevinstene krymper mot toppen (withRep), så 900+ krever lang innsats og 1000 nås nesten aldri. */
+export const REP_MAX = 1000;
+/** Hver natt (kl. 04) siger omdømmet så stor andel av avstanden tilbake mot START_REPUTATION. */
+export const REP_DRIFT = 0.01;
+/** Timesalget: omdømme per vare solgt til grei pris, og taket per time uansett hvor mange varer som står ute. */
+export const REP_SALE = 3;
+export const REP_SALES_HOUR_CAP = 8;
 /** «Hjemmelaget» på etiketten: kundene forventer så mye mer. */
 export const HOMEMADE_BONUS = 1.3;
 
-const clampRep = (rep: number) => Math.max(0, Math.min(100, rep));
-/** Kundestrømmen: 0,5× ved omdømme 0, 1× ved 50, 1,5× ved 100. */
-export const reputationCrowd = (rep: number) => 0.5 + clampRep(rep) / 100;
-/** Prisforventningen: 0,85× ved omdømme 0, 1× ved 50, 1,15× ved 100. */
-export const reputationPrice = (rep: number) => 0.85 + (0.3 * clampRep(rep)) / 100;
+const clampRep = (rep: number) => Math.max(0, Math.min(REP_MAX, rep));
+/** Omdømmet som andel av taket (0–1). */
+const repShare = (rep: number) => clampRep(rep) / REP_MAX;
+/** Kundestrømmen: 0,5× ved omdømme 0, 1× ved 500, 1,5× ved 1000. */
+export const reputationCrowd = (rep: number) => 0.5 + repShare(rep);
+/** Prisforventningen: 0,85× ved omdømme 0, 1× ved 500, 1,15× ved 1000. */
+export const reputationPrice = (rep: number) => 0.85 + 0.3 * repShare(rep);
+
+/**
+ * Nytt omdømme etter en endring. Straffer trekkes fullt. Gevinster over startnivået krymper mot toppen:
+ * full gevinst opp til 500, 36 % ved 700, 16 % ved 800, 4 % ved 900 og nesten ingenting nær 1000.
+ */
+export function withRep(rep: number, delta: number): number {
+  if (delta <= 0) return clampRep(rep + delta);
+  const room = rep <= START_REPUTATION ? 1 : Math.max(0, (REP_MAX - rep) / (REP_MAX - START_REPUTATION)) ** 2;
+  return clampRep(rep + delta * room);
+}
 
 /** Prisen kundene forventer for en vare, ut fra omdømmet og hva etiketten sier. */
 export function expectedPrice(basePrice: number, reputation: number, homemade: boolean): number {

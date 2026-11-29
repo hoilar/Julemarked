@@ -7,6 +7,7 @@
 import { CHARACTER_BY_ID } from './characters.ts';
 import { MACHINE_BOOK } from './cookbook.ts';
 import { COOKIE_BOX_FULL, COOKIE_SORTS, ITEM_TYPES } from './products.ts';
+import { KOMITE } from './komite.ts';
 import { STORIES } from './stories.ts';
 
 export const JULEHEFTE = 'julehefte';
@@ -18,7 +19,10 @@ function storyProducts(): Set<string> {
   for (const s of STORIES) {
     const order = CHARACTER_BY_ID[s.charId]?.order;
     if (order && s.steps.some((st) => st.on.kind === 'levert')) out.add(order.productId);
-    for (const st of [...s.steps, ...(s.late ? [s.late.step] : [])]) if (st.on.kind === 'kjop' && st.on.productId) out.add(st.on.productId);
+    for (const st of [...s.steps, ...(s.late ? [s.late.step] : [])]) {
+      if (st.on.kind === 'kjop' && st.on.productId) out.add(st.on.productId);
+      if (st.on.kind === 'komite') out.add(KOMITE.productId);
+    }
   }
   // Kakeboksen med syv slag lages av de sju småkakene.
   if (out.has(COOKIE_BOX_FULL)) for (const c of COOKIE_SORTS) out.add(c);

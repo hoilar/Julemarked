@@ -37,7 +37,7 @@ const SLOPE: Record<HaggleKind, number> = { eager: 1.0, curious: 1.4 }; // hvor 
 
 /** Sjansen (0–1) for at kunden sier ja til prisen din justert med `pct` prosent. */
 export function haggleChance(kind: HaggleKind, pct: number, reputation: number, liked: boolean): number {
-  const c = BASE[kind] - (SLOPE[kind] * pct) / 100 + (reputation - 50) / 300 + (liked ? 0.08 : 0);
+  const c = BASE[kind] - (SLOPE[kind] * pct) / 100 + (reputation - 500) / 3000 + (liked ? 0.08 : 0);
   return Math.max(0.02, Math.min(0.98, c));
 }
 
@@ -46,8 +46,8 @@ export const hagglePrice = (price: number, pct: number) => Math.max(1, Math.roun
 
 /** Endring i omdømme: avslag gjør folk glade, et frekt påslag som blir avvist, gjør dem sure. */
 export function haggleReputation(pct: number, sold: boolean): number {
-  if (sold) return pct < 0 ? Math.min(1, -pct / 30) : pct >= 50 ? -0.3 : 0;
-  return pct >= 25 ? -0.4 : 0;
+  if (sold) return pct < 0 ? Math.min(10, -pct / 3) : pct >= 50 ? -3 : 0;
+  return pct >= 25 ? -4 : 0;
 }
 
 /** Påslag og avslag kunden kan reagere på i kundevinduet (lav, middels, høy sjanse). */

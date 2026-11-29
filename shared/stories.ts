@@ -17,7 +17,9 @@ export type StoryTrigger =
   /** Selg til figuren ved disken (count ganger). raus = for mindre enn prisen din (avslag eller «det hen har»). */
   | { kind: 'kjop'; count?: number; productId?: string; raus?: boolean }
   /** Lever bestillingen figuren har lagt inn (uten at jukset blir avslørt). */
-  | { kind: 'levert' };
+  | { kind: 'levert' }
+  /** Lever kransekake til Velforeningen før plassene er tatt (shared/komite.ts, hele markedet). */
+  | { kind: 'komite' };
 
 export interface StoryStep {
   /** Hint til spilleren: hva du skal gjøre. */
@@ -248,6 +250,21 @@ export const STORIES: Story[] = [
     reward: 'lucia_krans',
     finale: '«Barna laget denne til deg etter luciatoget. De sa du skulle ha lys i boden.»',
     retry: '«Vi får synge uten lussekatter i år, da. Men kom gjerne innom foreldrekaffen.»',
+  },
+  {
+    id: 'vel-julebord',
+    charId: 'fru-lund',
+    title: 'Velforeningens julebord',
+    steps: [
+      {
+        hint: 'Fra 14. desember søker Velforeningen kransekake til julebordet. Lever en hjemmelaget kransekake her i appen innen 19. desember kl. 18. Bare de tre første bodene i markedet kommer med, og den første får vandrepokalen.',
+        on: { kind: 'komite' },
+        line: '«Komiteen takker. Kransekaka er notert i protokollen.»',
+      },
+    ],
+    reward: 'vel_diplom',
+    finale: '«På vegne av Velforeningen: diplomet ditt. Det er ikke hvem som helst som kommer med på julebordet.»',
+    retry: '',
   },
 ];
 

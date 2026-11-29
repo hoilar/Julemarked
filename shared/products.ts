@@ -962,7 +962,7 @@ const vare = (
 });
 const crafted = { craftedOnly: true } as const;
 /** Luguber vare: høy margin, men kundene sladrer av og til (se `shady` over). */
-const shady = (lines: string[], exposeChance = 0.03, reputationHit = 3) => ({ shady: { exposeChance, reputationHit, lines } });
+const shady = (lines: string[], exposeChance = 0.03, reputationHit = 30) => ({ shady: { exposeChance, reputationHit, lines } });
 /** Sjelden vare: butikkene har den bare noen dager. Kundene vet det, så basisprisen har et sjeldenhetstillegg
  *  (ca. 0,3 / sjansen, mellom 1,5× og 2,5× det en vanlig vare ville kostet), og en samler kommer hver dag (shared/basket.ts). */
 const rare = (chance: number) => ({ rare: chance });
@@ -1030,7 +1030,7 @@ export const PRODUCTS: Product[] = [
       avoid: 0.03,
       hateChance: 0.05,
       loveChance: 0.03,
-      rep: 0.5,
+      rep: 5,
       hate: ['En kunde spyttet ut en anisdrops foran {stall}: «Det smaker hostesaft!»', 'Et barn begynte å gråte av anisdropsen fra {stall}.'],
       love: ['En pensjonist kjøpte anisdrops hos {stall}: «Endelig noen som selger ordentlig godteri!»'],
     },
@@ -1049,7 +1049,7 @@ export const PRODUCTS: Product[] = [
       avoid: 0.12,
       hateChance: 0.15,
       loveChance: 0.2,
-      rep: 1,
+      rep: 10,
       hate: ['Det lukter lutefisk lang vei fra {stall}. Folk holder seg for nesen.', 'En kunde gikk en stor omvei rundt {stall}: «Lutefisk? Nei takk.»'],
       love: ['En kunde ble rørt til tårer av lutefisken hos {stall}: «Akkurat som mor lagde den!»', 'Lutefiskklubben har funnet {stall}. De kommer igjen neste år.'],
     },
@@ -1072,24 +1072,24 @@ export const PRODUCTS: Product[] = [
     ...shady(['En kunde klager: julefilmen fra {stall} stopper midt i «Tre nøtter».', 'Noen kjente igjen håndskriften på DVD-omslagene fra {stall}.']),
   }),
   vare('kinaputter', 'Kinaputter', '🧨', 1, 1, 60, 249, 0.8, 'Ukjent', 'lugubert', {
-    ...shady(['Noen smalt av kinaputter bak bodene – de var kjøpt hos {stall}.'], 0.05, 4),
+    ...shady(['Noen smalt av kinaputter bak bodene – de var kjøpt hos {stall}.'], 0.05, 40),
   }),
   vare('juletre_tyv', 'Juletre uten kvittering', '🎄', 2, 3, 120, 599, 0.25, 'Torget', 'lugubert', {
-    ...shady(['Det mangler et tre på torget. Et påfallende likt tre står hos {stall}.'], 0.08, 5),
+    ...shady(['Det mangler et tre på torget. Et påfallende likt tre står hos {stall}.'], 0.08, 50),
   }),
   // Skrives selv med penn på papirblokka (1 ark gir 2 billetter). Konserten er ekte, billettene er det ikke.
   vare('konsertbillett', '«Billetter til julekonserten»', '🎟️', 1, 1, 0, 149, 0.7, 'Hjemmelaget', 'lugubert', {
     ...crafted,
-    ...shady(['Noen ble avvist i døra på julekonserten med billetter fra {stall}.', 'Kirkevergen spør etter den som selger «billetter» ved {stall}.'], 0.06, 4),
+    ...shady(['Noen ble avvist i døra på julekonserten med billetter fra {stall}.', 'Kirkevergen spør etter den som selger «billetter» ved {stall}.'], 0.06, 40),
   }),
   vare('hjemmebrent', 'Hjemmebrent', '🫙', 2, 3, 20, 299, 0.5, 'Hjemmelaget', 'lugubert', {
     sprite: 1.15, // bildet på bordet som før
     ...crafted,
-    ...shady(['En kunde ble dårlig av «eplesaften» fra {stall}.', 'Det lukter destilleri bak {stall}.'], 0.04, 4),
+    ...shady(['En kunde ble dårlig av «eplesaften» fra {stall}.', 'Det lukter destilleri bak {stall}.'], 0.04, 40),
   }),
   vare('merkevotter', '«Merkevotter»', '🧤', 2, 2, 80, 799, 0.2, 'Hjemmelaget', 'lugubert', {
     ...crafted,
-    ...shady(['Logoen på «merkevottene» fra {stall} er sydd på opp-ned.'], 0.05, 4),
+    ...shady(['Logoen på «merkevottene» fra {stall} er sydd på opp-ned.'], 0.05, 40),
   }),
   vare('eplemost_varm', 'Varm eplemost', '🍵', 1, 1, 4, 35, 1.6, 'Hjemmelaget', 'drikke', crafted),
   // Smultringer fra frityrgryta (shared/fryer.ts). Alle hører til samme familie og deler etterspørselen; glasuren gir høyere pris.
@@ -1106,7 +1106,7 @@ export const PRODUCTS: Product[] = [
   vare('direktorpunsj', 'Direktørens julepunsj', '🥃', 2, 2, 40, 169, 1.0, 'Hjemmelaget', 'alkohol', crafted),
   vare('noras_snaps', 'Noras nattsnaps', '🌙', 1, 2, 30, 349, 0.5, 'Hjemmelaget', 'lugubert', {
     ...crafted,
-    ...shady(['Noen våknet med hodepine etter «bærsaften» fra {stall}.'], 0.04, 4),
+    ...shady(['Noen våknet med hodepine etter «bærsaften» fra {stall}.'], 0.04, 40),
   }),
   // Risikovarer: legg til `shady: { exposeChance, reputationHit, lines }` på en vare
   // (se Product over) for høy margin med fare for avsløring. Ingen varer bruker det nå.

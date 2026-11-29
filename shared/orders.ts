@@ -5,10 +5,10 @@ import type { Character } from './characters.ts';
 import { PRODUCT_BY_ID } from './products.ts';
 
 /** Omdømme når bestillingen blir levert i tide, og når den ikke er klar. */
-export const ORDER_REP_DONE = 3;
-export const ORDER_REP_FAILED = -4;
+export const ORDER_REP_DONE = 30;
+export const ORDER_REP_FAILED = -40;
 /** Omdømme når kunden avslører en omskrevet etikett i bestillingen. */
-export const ORDER_REP_CAUGHT = -8;
+export const ORDER_REP_CAUGHT = -80;
 
 /** Må varene i bestillingen være hjemmelaget? */
 export const orderHomemade = (c: Character) => !!(c.order?.homemade || c.buy?.homemadeOnly);
