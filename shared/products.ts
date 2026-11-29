@@ -333,6 +333,12 @@ const JULEBAKST_TABS = [
   { title: 'Krumkaker og snipper', recipes: ['bakemaskin:krumkaker', 'bakemaskin:snipper'] },
 ];
 
+const JULEHEFTE_TABS = [
+  { title: 'Pepperkakehus', recipes: ['bakemaskin:pepperkakehus'] },
+  { title: 'Kransekake', recipes: ['bakemaskin:kransekake'] },
+  { title: 'Lussekatter', recipes: ['bakemaskin:lussekatter'] },
+];
+
 export const TOOLS: Tool[] = [
   { kind: 'tool', id: BALACLAVA_ID, name: 'Finlandshette', emoji: '🥷', image: BALACLAVA_ICON, price: 149, size: { w: 2, h: 2 }, blurb: 'Svart strikk med én sprekk til øynene. Tas på i speilet på bilen.', dealerOnly: true },
   { kind: 'tool', id: 'penn', name: 'Penn', emoji: '🖊️', image: '/art/verktoy/penn.png', price: 29, size: { w: 2, h: 1 }, blurb: 'En helt vanlig kulepenn. Blått blekk.' },
@@ -355,20 +361,21 @@ export const TOOLS: Tool[] = [
     tabs: JULEBAKST_TABS,
     recipes: JULEBAKST_TABS.flatMap((t) => t.recipes),
   },
-  // Juleheftet: alle oppskriftene historiene trenger (shared/julehefte.ts, STORY_RECIPES). Selges fra 15. desember,
-  // for dem som ble med sent eller ikke rakk å skrive dem av fra avisa. Lista må stemme med STORY_RECIPES
-  // (julehefte.ts sjekker det; den kan ikke importeres hit uten en importsirkel).
+  // Juleheftet: det Julebakst ikke har – historieoppskriftene som ellers bare står i avisa (shared/julehefte.ts,
+  // STORY_RECIPES), pluss kransekake og lussekatter. Selges fra 15. desember, for dem som ble med sent eller ikke
+  // rakk å skrive dem av. Ingen overlapp med Julebakst; julehefte.ts sjekker at de to heftene til sammen dekker
+  // STORY_RECIPES (den kan ikke importeres hit uten en importsirkel).
   {
     kind: 'tool',
     id: 'julehefte',
     name: 'Juleheftet',
     emoji: '📗',
     image: '/art/verktoy/julehefte.png',
-    price: 799,
+    price: 599,
     size: { w: 2, h: 2 },
-    blurb: 'Klas Olsens eget julehefte. Alt kundene dine kommer til å spørre etter før jul, fra syv slag til pepperkakehus.',
-    tabs: [...JULEBAKST_TABS, { title: 'Pepperkakehus', recipes: ['bakemaskin:pepperkakehus'] }],
-    recipes: [...JULEBAKST_TABS.flatMap((t) => t.recipes), 'bakemaskin:pepperkakehus'],
+    blurb: 'Klas Olsens eget julehefte. De store julenummerne: pepperkakehus, kransekake og lussekatter. Småkakene står i Julebakst.',
+    tabs: JULEHEFTE_TABS,
+    recipes: JULEHEFTE_TABS.flatMap((t) => t.recipes),
     fromDay: 1215,
   },
   // Kundesalgsboka: ligger den i boden, selger du lettere til dem som «bare kikker», og du lærer av hver kunde (shared/leads.ts).

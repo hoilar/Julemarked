@@ -1,8 +1,8 @@
 // Oppskriftene historiene trenger (maskinoppskrifter til varene stamkundene bestiller eller vil kjøpe).
 // - Avisa: hver av dem står garantert i Markedsposten minst én gang mellom 30. november og 15. desember
 //   (server/paper.ts), i tillegg til at de kan komme tilfeldig som før.
-// - Klas Olsen: fra 15. desember selger han «Juleheftet» med alle sammen (for dem som ble med sent,
-//   eller som ikke rakk å skrive dem av).
+// - Klas Olsen: fra 15. desember selger han «Juleheftet» med dem Julebakst-heftet ikke har (pluss kransekake
+//   og lussekatter), for dem som ble med sent eller ikke rakk å skrive dem av. Heftene overlapper ikke.
 // Regnes ut fra historiene, så nye historier med nye varer kommer med av seg selv.
 import { CHARACTER_BY_ID } from './characters.ts';
 import { MACHINE_BOOK } from './cookbook.ts';
@@ -31,9 +31,11 @@ export const STORY_RECIPES: string[] = (() => {
   return MACHINE_BOOK.filter((b) => Object.keys(b.outputs).some((id) => wanted.has(id))).map((b) => b.id);
 })();
 
-// Heftet i products.ts har lista skrevet inn for hånd: si fra hvis den ikke stemmer (ny historie med ny vare).
+// Heftene i products.ts har listene skrevet inn for hånd: si fra hvis de til sammen ikke dekker historiene
+// (ny historie med ny vare).
 {
-  const inBook = new Set((ITEM_TYPES[JULEHEFTE] as { recipes?: string[] }).recipes ?? []);
+  const recipesOf = (id: string) => (ITEM_TYPES[id] as { recipes?: string[] } | undefined)?.recipes ?? [];
+  const inBook = new Set([...recipesOf(JULEHEFTE), ...recipesOf('julebakst')]);
   const missing = STORY_RECIPES.filter((id) => !inBook.has(id));
-  if (missing.length) console.warn(`Juleheftet mangler historieoppskrifter: ${missing.join(', ')} (shared/products.ts)`);
+  if (missing.length) console.warn(`Juleheftet mangler historieoppskrifter: ${missing.join(', ')} (Julebakst + Juleheftet, shared/products.ts)`);
 }

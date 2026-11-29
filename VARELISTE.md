@@ -227,7 +227,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | ✂️ Saks | `saks` | 2×2 | 79 kr | Skarp. Pass på fingrene. | Klas Olsen | `verktoy/saks.png` |
 | 🧱 Boksinndeler | `boksinndeler` | 2×1 | 249 kr | Skillevegg i hard plast med etikettholder. Passer i plastkassa med lokk. | Klas Olsen | `boksinndeler.png` ↓ |
 | 📕 Julebakst – seks slag | `julebakst` | 2×2 | 499 kr | Oppskriftshefte med de seks slagene: pepperkaker, sandkaker, serinakaker, berlinerkranser, krumkaker og sirupssnipper. | Klas Olsen | `verktoy/julebakst.png` |
-| 📗 Juleheftet | `julehefte` | 2×2 | 799 kr | Klas Olsens eget julehefte. Alt kundene dine kommer til å spørre etter før jul, fra syv slag til pepperkakehus. | Klas Olsen | `verktoy/julehefte.png` |
+| 📗 Juleheftet | `julehefte` | 2×2 | 599 kr | Klas Olsens eget julehefte. De store julenummerne: pepperkakehus, kransekake og lussekatter. Småkakene står i Julebakst. | Klas Olsen | `verktoy/julehefte.png` |
 | 📘 Kundesalgsboka | `kundesalgsboka` | 2×2 | 499 kr | «Se kunden, still spørsmål, pek på varen.» Med boka i boden blir du flinkere for hver kunde som bare kikker. | Klas Olsen | `verktoy/kundesalgsboka.png` |
 | 🧼 Såpestykke | `sapestykke` | 2×2 | 19 kr | Myk, hvit såpe i en blokk. Lukter rent. | Klas Olsen | `verktoy/sapestykke.png` |
 | 🛠️ Nøkkelmaskin | `nokkelmaskin` | 3×3 | 900 kr | Fil, klemme og sveiv. Lager en nøkkel etter et avtrykk. | Fyren bak containeren | `verktoy/nokkelmaskin.png` ↓ |

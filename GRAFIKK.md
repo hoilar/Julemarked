@@ -28,7 +28,7 @@ Kontrollert i 128 og 64 px mot Julebakst og Kundesalgsboka. Grønt omslag og pep
 skiller heftet tydelig fra det røde Julebakst-heftet. Varelisten er oppdatert og
 `tools/spillbilder.py` er kjørt. Produktets `image`-felt og spillkoblingen er ikke endret.
 
-Nytt oppskriftshefte hos Klas Olsen (`julehefte` i `shared/products.ts`, 799 kr, 2×2). Det kommer i butikken
+Nytt oppskriftshefte hos Klas Olsen (`julehefte` i `shared/products.ts`, 599 kr, 2×2). Det kommer i butikken
 15. desember og har alle oppskriftene historiene trenger: de sju småkakene til syv slag og pepperkakehuset
 (`shared/julehefte.ts`). Det er for dem som ble med sent eller ikke rakk å skrive dem av fra avisa. Grafikken er nå klar for senere innkobling; foreløpig vises emojien 📗. Legg originaler og kontrollark i `GFX_assets/planlagte/julehefte/`.
 
