@@ -159,6 +159,7 @@ import {
   CASH_SHARE,
   EMPTY_LIMIT,
   EMPTY_REP_HIT,
+  EMPTY_REP_HIT_SELF,
   PRESENCE_MS,
   SELF_CROWD,
   SELF_SHRINK,
@@ -6904,7 +6905,7 @@ function sellSlice(market: MarketRow, slice: number) {
     // Åpen bod med (nesten) tomt bord: kundene blir skuffet.
     const shown = shownAt.get(s.id) ?? 0;
     if (shown <= EMPTY_LIMIT && !night) {
-      reputation -= EMPTY_REP_HIT * share;
+      reputation -= (serving === 'self' ? EMPTY_REP_HIT_SELF : EMPTY_REP_HIT) * share;
       if (firstOfHour && parts.hour % 3 === 0)
         event(market, s.owner_id, t, `😕 Kundene går skuffet forbi – bordet ditt er ${shown === 0 ? 'tomt' : 'nesten tomt'}. Snu skiltet til Stengt mens du fyller på.`);
     }

@@ -68,7 +68,7 @@ export const HANDBOOK: HandbookPage[] = [
       '## Stengt',
       '- Ingen salg, og hengelåsen er på.',
       '## Tomt bord',
-      '- Står boden åpen med nesten ingenting på bordet, går omdømmet sakte ned.',
+      '- Står du bak disken med nesten ingenting på bordet, går omdømmet merkbart ned. Snu skiltet til Stengt mens du fyller på. Står boden på selvbetjening, koster tomt bord bare litt.',
     ],
   },
   {
