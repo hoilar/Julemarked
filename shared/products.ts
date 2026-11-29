@@ -223,6 +223,8 @@ export interface Maker {
   emoji: string;
   image: string;
   imageOn: string; // når den går
+  /** Når den faktisk lager noe (frityrgryta: smultringer i oljen). Uten: imageOn. */
+  imageBusy?: string;
   size: Size;
   input: GridSize;
   output: GridSize;
@@ -452,11 +454,11 @@ export const INGREDIENTS: Ingredient[] = [
   { kind: 'ingredient', id: 'safran', name: 'Safran', emoji: '🌼', image: '/art/ravarer/safran.png', price: 35, size: { w: 2, h: 2 }, rare: 0.2 },
   { kind: 'ingredient', id: 'alpakkagarn', name: 'Alpakkagarn', emoji: '🦙', image: '/art/ravarer/alpakkagarn.png', price: 60, size: { w: 2, h: 2 }, rare: 0.15 },
   // Frityrgryta (shared/fryer.ts): olje fylles på gryta, glasur strykes på smultringene. Grafikken er bestilt (GRAFIKK.md).
-  { kind: 'ingredient', id: 'olje', name: 'Matolje', emoji: '🫗', image: '/art/planlagt/olje.png', price: 29, size: { w: 2, h: 2 } },
-  { kind: 'ingredient', id: 'glasur_rod', name: 'Rød glasur', emoji: '🔴', price: 19, size: { w: 2, h: 2 } },
-  { kind: 'ingredient', id: 'glasur_gronn', name: 'Grønn glasur', emoji: '🟢', price: 19, size: { w: 2, h: 2 } },
-  { kind: 'ingredient', id: 'glasur_hvit', name: 'Hvit glasur', emoji: '⚪', price: 15, size: { w: 2, h: 2 } },
-  { kind: 'ingredient', id: 'glasur_gull', name: 'Gullglasur', emoji: '🟡', price: 59, size: { w: 2, h: 2 }, rare: 0.15 },
+  { kind: 'ingredient', id: 'olje', name: 'Matolje', emoji: '🫗', image: '/art/ravarer/olje.png', price: 29, size: { w: 2, h: 2 } },
+  { kind: 'ingredient', id: 'glasur_rod', image: '/art/ravarer/glasur-rod.png', name: 'Rød glasur', emoji: '🔴', price: 19, size: { w: 2, h: 2 } },
+  { kind: 'ingredient', id: 'glasur_gronn', image: '/art/ravarer/glasur-gronn.png', name: 'Grønn glasur', emoji: '🟢', price: 19, size: { w: 2, h: 2 } },
+  { kind: 'ingredient', id: 'glasur_hvit', image: '/art/ravarer/glasur-hvit.png', name: 'Hvit glasur', emoji: '⚪', price: 15, size: { w: 2, h: 2 } },
+  { kind: 'ingredient', id: 'glasur_gull', image: '/art/ravarer/glasur-gull.png', name: 'Gullglasur', emoji: '🟡', price: 59, size: { w: 2, h: 2 }, rare: 0.15 },
   { kind: 'ingredient', id: 'gjaer', name: 'Gjær', emoji: '🧫', image: '/art/ravarer/gjaer.png', price: 6, size: { w: 2, h: 2 } },
   { kind: 'ingredient', id: 'falsk_logo', name: 'Falsk logo', emoji: '🏷️', image: '/art/ravarer/falsk-logo.png', price: 45, size: { w: 2, h: 2 }, dealerOnly: true },
   { kind: 'ingredient', id: 'mikroplast', name: 'Mikroplast', emoji: '🫧', image: '/art/ravarer/mikroplast.png', price: 0, size: { w: 2, h: 2 } },
@@ -599,13 +601,14 @@ export const MAKERS: Maker[] = [
     ],
   },
   {
-    // Steker én porsjon om gangen (shared/fryer.ts). Midlertidig bilde fra grafikkforslaget til grafikken er klar.
+    // Steker én porsjon om gangen (shared/fryer.ts).
     kind: 'maker',
     id: FRYER_ID,
     name: 'Frityrgryte',
     emoji: '🍩',
-    image: '/art/planlagt/frityrgryte.png',
-    imageOn: '/art/planlagt/frityrgryte.png',
+    image: '/art/maskiner/frityrgryte.png',
+    imageOn: '/art/maskiner/frityrgryte-pa.png',
+    imageBusy: '/art/maskiner/frityrgryte-steker.png',
     size: { w: 3, h: 3 },
     input: { cols: 6, rows: 2 }, // én porsjon: mel, sukker og en flaske olje
     output: { cols: 6, rows: 3 },
@@ -1066,7 +1069,7 @@ export const PRODUCTS: Product[] = [
   }),
   vare('eplemost_varm', 'Varm eplemost', '🍵', 1, 1, 4, 35, 1.6, 'Hjemmelaget', 'drikke', crafted),
   // Smultringer fra frityrgryta (shared/fryer.ts). Alle hører til samme familie og deler etterspørselen; glasuren gir høyere pris.
-  vare(SMULTRING, 'Smultring', '🍩', 1, 1, 4, 25, 1.8, 'Hjemmelaget', 'kaker', { ...crafted, family: SMULTRING, image: '/art/planlagt/smultringer.png', sprite: 1 }),
+  vare(SMULTRING, 'Smultring', '🍩', 1, 1, 4, 25, 1.8, 'Hjemmelaget', 'kaker', { ...crafted, family: SMULTRING, image: '/art/goods/smultring.png', sprite: 1 }),
   vare('smultring_rod', 'Smultring med rød glasur', '🍩', 1, 1, 6, 39, 1.8, 'Hjemmelaget', 'kaker', { ...crafted, family: SMULTRING, sprite: 1 }),
   vare('smultring_gronn', 'Smultring med grønn glasur', '🍩', 1, 1, 6, 39, 1.8, 'Hjemmelaget', 'kaker', { ...crafted, family: SMULTRING, sprite: 1 }),
   vare('smultring_hvit', 'Smultring med hvit glasur', '🍩', 1, 1, 6, 39, 1.8, 'Hjemmelaget', 'kaker', { ...crafted, family: SMULTRING, sprite: 1 }),

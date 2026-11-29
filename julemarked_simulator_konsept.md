@@ -611,6 +611,48 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
 
 **Åpne spørsmål:** Skal stamkundene huske hvordan du har behandlet dem (et forhold per bod)? ~~Skal historiene følge kalenderen (samme for alle) eller hver bod for seg?~~ Avklart: hver bod for seg.
 
+**Bestemor Gunn – oppskriftsbyttet (idé, 29.11.2026).** En one-shot: én figur, ett besøk, ett valg.
+
+- **Hvem:** Bestemor Gunn (82) har mistet den gamle pepperkakeoppskriften sin. Hun kommer innom én gang per bod per sesong.
+- **Hva hun vil ha:** én bestemt oppskriftslapp du har løs i boden. Helst en du har brukt den siste uka, ellers en tilfeldig løs lapp. Har du ingen løse lapper, kommer hun ikke. Oppskriftene i heftet er trygge, så heftet blir en forsikring.
+- **Valget:** «Kan jeg få den? Jeg tror jeg har en gammel oppskrift til deg et sted …»
+  - **Ja:** lappen er borte, og du kan ikke lage den varen før du får tak i oppskriften igjen.
+    - En oppskrift fra avisa kommer tilfeldig tilbake, i snitt etter rundt tre uker, og kanskje ikke før jul.
+    - En hemmelig historieoppskrift får du bare tilbake ved å spille historien på nytt.
+    - Mister du en av kakene til syv slag, ryker syv slag til du har den igjen.
+  - **Nei:** hun takker og går. Kanskje skriver avisa at hun fikk den hos en annen bod.
+- **Det du får (en gamble):**
+  - **Høy sjanse, rundt 75 %:** Gunns hemmelige oppskrift på **«Bestemors hostesaft»** (se under). Den står aldri i avisa.
+  - **Ellers:** «Å nei, jeg finner den ikke!» Du får en trøstepremie, men ikke noe som veier opp for oppskriften (se under).
+  - Hun sier aldri sjansen, bare «jeg tror …».
+- **Bestemors hostesaft:** en lugubert vare, i praksis hjemmebrent i medisinflaske. «Den er god for halsen, vennen.» Den gir nattsiden mer å jobbe med.
+  - **Om natta:** selges som en lugubert vare, med god pris og høy etterspørsel hos nattkundene.
+  - **Kamuflert:** Tilsynsmannen ser bare hostesaft og beslaglegger den aldri, og den kan ikke tystes på. Den er den eneste luguberte varen som er trygg under disken.
+  - **Om dagen:** på disken selges den sakte som vanlig hostesaft, til lav pris. Ingen fare, men du kaster bort gevinsten.
+  - **Ulempe (forslag):**
+    - **Per Penn kan avsløre den:** selger du mye, kan han skrive en sak om «hostesaft med sjokkinnhold». Ingen beslag, men du mister omdømme.
+    - **Begrensede råvarer:** den trenger noe sjeldent, for eksempel tyttebær fra Fyren eller en råvare som bare finnes noen dager. Da kan den ikke masseproduseres.
+    - Mengden holdes altså nede av råvarene, ikke av straff.
+  - **Andre mulige ulemper:**
+    - **Nattkundene sladrer:** en liten sjanse per salg for at hostesafta havner i politiloggen. Mange salg gir et besøk av Tyttebærpolitiet.
+    - **Tilsynsmannen gir advarsel:** «Det lukter rart her.» En advarsel uten straff.
+- **Trøstepremien (ikke bestemt):**
+  - **En boks med Gunns kaker:** 6 hjemmelagede pepperkaker til salgs.
+  - **Et heklet grytekluteppe:** pynt med svak virkning, morsom men nesten verdiløs.
+  - **Et tips om nattsiden,** for eksempel «Fyren bak containeren har gode priser på tirsdager».
+  - **«Nei, men jeg kan få laget en kopi»:** du får oppskriften du ga, tilbake etter tre dager. Da betyr bom «nesten gratis», og veddemålet handler om å vinne eller ikke, ikke om å tape.
+- **Oppskriften går videre:** lappen du ga, dukker opp hos en tilfeldig annen bod etter et par dager: «Gunn delte oppskriften med en venninne …». Du har ikke bare mistet den, du har gitt den til markedet.
+- **Hint:** dagen før står det i avisa: «Bestemor Gunn (82) leter etter den gamle julebaksten sin.»
+- **Bygges med:**
+  - et nytt historietrinn, «gi en oppskrift», med et ja/nei-valg ved disken som viser hvilken lapp hun vil ha;
+  - hostesafta, som en hemmelig lugubert oppskrift (`secret`), med et unntak for tilsyn og tysting;
+  - trøstepremien;
+  - flyttingen av lappen til en annen bod.
+- **Åpent:**
+  - Hvilken ulempe hostesafta skal ha.
+  - Hva den skal lages av, og om den lages i kjelen.
+  - Hvilken trøstepremie Gunn skal gi.
+
 ### 12.9 Nye idéer (26.11.2026)
 
 Ingen av disse er bestemt for desembertesten ennå. Tallene er forslag.

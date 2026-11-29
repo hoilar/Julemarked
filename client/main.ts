@@ -1,5 +1,5 @@
 import { HOUR, formatClock, osloParts, phaseOf } from '../shared/clock.ts';
-import { moduleEffectText, moduleFitsText, moduleIn } from '../shared/modules.ts';
+import { makerWaiting, moduleEffectText, moduleFitsText, moduleIn } from '../shared/modules.ts';
 import { FATIGUE, fatigue, tapeIn } from '../shared/music.ts';
 import { findTrashSpot, gridOf, isTrashed, isTwoHanded, isUndelivered, itemsIn, placementError, boxTabs, planBoxToBox, planStash, tabContents, stashBoxes, stashSources, STALL_AREA, type Spot, type StashTo, type Street } from '../shared/items.ts';
 import { BACKPACK, CARRY_SLOTS, CARS, CAR_BY_ID, driveMinutes, TRADE_IN, tripFuelCost, tripPlaceName } from '../shared/car.ts';
@@ -1495,7 +1495,13 @@ function makerHot(i: Item, stall: StallPublic | null): boolean {
 /** Felles for maskiner: riktig bilde ut fra type og tilstand. */
 function machineImage(i: Item, stall: StallPublic | null): string {
   const mk = MAKER_BY_ID[i.typeId];
-  if (mk) return makerHot(i, stall) ? mk.imageOn : mk.image;
+  if (mk) {
+    if (!makerHot(i, stall)) return mk.image;
+    // Lager den noe nå? Bare for din egen bod (der vi ser innmaten).
+    const mine = state?.me.items;
+    if (mk.imageBusy && mine?.some((x) => x.id === i.id) && !makerWaiting(mine, i)) return mk.imageBusy;
+    return mk.imageOn;
+  }
   return FOLDER_BY_ID[i.typeId] ? folderImage(i, stall) : kettleImage(i, stall);
 }
 const machineHot = (i: Item, stall: StallPublic | null) =>

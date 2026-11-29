@@ -4,7 +4,7 @@
 
 Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/`. ⚠️ = bildefila mangler (emoji brukes). ↓ = har nedskalert kopi i `art/spill/` (`py tools/spillbilder.py`).
 
-## Salgsvarer (72)
+## Salgsvarer (82)
 
 ### 🎄 Dekor (11)
 
@@ -12,9 +12,9 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 🔴 Håndmalt julekule | `julekule` | 1×1 | 25 kr | 79 kr | 0.8 | Pynt Import AS | Lages: Dekormaskin (Julekuler, 2 stk)<br>Nettbutikkene |  | `goods/julekule.png` ↓ |
 | 🧦 Julestrømpe | `julestrompe` | 2×2 | 60 kr | 199 kr | 0.5 | Pynt Import AS | Lages: Strikkemaskin (Julestrømpe, 1 stk)<br>Nettbutikkene |  | `goods/julestrompe.png` ↓ |
-| 🏺 Antikk julekule | `antikk_julekule` | 1×1 | 90 kr | 249 kr | 0.25 | Loppemarkedet | Nettbutikkene, sjelden (12 % av dagene) | sjelden | `goods/antikk-julekule.png` ↓ |
-| ❄️ Snøkule med landsby | `snokule` | 2×2 | 60 kr | 179 kr | 0.35 | Pynt Import AS | Nettbutikkene, sjelden (20 % av dagene) | sjelden | `goods/snokule.png` |
-| 🎶 Musikkboks med nisse | `musikkboks` | 2×2 | 220 kr | 599 kr | 0.15 | Spilledåsen | Nettbutikkene, sjelden (8 % av dagene) | sjelden | `goods/musikkboks.png` ↓ |
+| 🏺 Antikk julekule | `antikk_julekule` | 1×1 | 90 kr | 599 kr | 0.25 | Loppemarkedet | Nettbutikkene, sjelden (12 % av dagene) | sjelden | `goods/antikk-julekule.png` ↓ |
+| ❄️ Snøkule med landsby | `snokule` | 2×2 | 60 kr | 279 kr | 0.35 | Pynt Import AS | Nettbutikkene, sjelden (20 % av dagene) | sjelden | `goods/snokule.png` |
+| 🎶 Musikkboks med nisse | `musikkboks` | 2×2 | 220 kr | 1 490 kr | 0.15 | Spilledåsen | Nettbutikkene, sjelden (8 % av dagene) | sjelden | `goods/musikkboks.png` ↓ |
 | 💖 Glasshjerte | `glasshjerte` | 1×1 | 5 kr | 49 kr | 0.9 | Hjemmelaget | Lages: Dekormaskin (Glasshjerter, 3 stk) | kan bare lages | `goods/glasshjerte.png` ↓ |
 | 🎅 Malt trenisse | `trenisse` | 1×2 | 8 kr | 69 kr | 0.7 | Hjemmelaget | Lages: Dekormaskin (Malte trenisser, 2 stk) | kan bare lages | `goods/trenisse.png` ↓ |
 | 🟡 Gullkule | `gullkule` | 1×1 | 25 kr | 199 kr | 0.35 | Hjemmelaget | Lages: Dekormaskin (Gullkuler, 2 stk) | kan bare lages | `goods/gullkule.png` ↓ |
@@ -32,7 +32,7 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🧶 Pulsvarmere | `pulsvarmere` | 1×1 | 13 kr | 99 kr | 0.6 | Hjemmelaget | Lages: Strikkemaskin (Pulsvarmere, 2 stk) | kan bare lages | `goods/pulsvarmere.png` ↓ |
 | 🦙 Alpakkaskjerf | `alpakkaskjerf` | 2×2 | 140 kr | 699 kr | 0.2 | Hjemmelaget | Lages: Strikkemaskin (Alpakkaskjerf, 1 stk) | kan bare lages | `goods/alpakkaskjerf.png` ↓ |
 | 👕 Stygg julegenser | `julegenser` | 2×2 | 150 kr | 449 kr | 0.3 | Festlig AS | Nettbutikkene |  | `goods/julegenser.png` ↓ |
-| 🧥 Lusekofte | `lusekofte` | 2×2 | 900 kr | 2 490 kr | 0.06 | Husfliden | Nettbutikkene, sjelden (8 % av dagene) | sjelden | `goods/lusekofte.png` ↓ |
+| 🧥 Lusekofte | `lusekofte` | 2×2 | 900 kr | 4 990 kr | 0.06 | Husfliden | Nettbutikkene, sjelden (8 % av dagene) | sjelden | `goods/lusekofte.png` ↓ |
 
 ### 🧸 Leketøy (5)
 
@@ -42,9 +42,9 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🚂 Tretog | `tretog` | 2×1 | 27 kr | 249 kr | 0.35 | Hjemmelaget | Lages: Dekormaskin (Tretog, 1 stk) | kan bare lages | `goods/tretog.png` ↓ |
 | 🧸 Strikket bamse | `bamse` | 2×2 | 55 kr | 229 kr | 0.45 | Hjemmelaget | Lages: Strikkemaskin (Strikket bamse, 1 stk) | kan bare lages | `goods/bamse.png` ↓ |
 | 🧩 Julepuslespill | `puslespill` | 2×2 | 55 kr | 169 kr | 0.5 | Spillfabrikken | Nettbutikkene |  | `goods/puslespill.png` ↓ |
-| 🚗 Blikkbil fra 50-tallet | `blikkbil` | 2×1 | 180 kr | 499 kr | 0.12 | Loppemarkedet | Nettbutikkene, sjelden (10 % av dagene) | sjelden | `goods/blikkbil.png` ↓ |
+| 🚗 Blikkbil fra 50-tallet | `blikkbil` | 2×1 | 180 kr | 1 290 kr | 0.12 | Loppemarkedet | Nettbutikkene, sjelden (10 % av dagene) | sjelden | `goods/blikkbil.png` ↓ |
 
-### 🍪 Kaker (13)
+### 🍪 Kaker (19)
 
 | Vare | id | Str. | Innkjøp | Kundepris | Ettersp. | Produsent | Skaffes | Merknad | Bilde |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -61,8 +61,14 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🎁 Kakeboks med syv slag | `syv_slag` | 3×3 | 120 kr | 329 kr | 0.35 | Hjemmelaget | — | kan bare lages | `goods/syv-slag.png` ↓ |
 | 🏠 Pepperkakehus | `pepperkakehus` | 3×3 | 110 kr | 449 kr | 0.25 | Hjemmelaget | Lages: Bakemaskin (Pepperkakehus, 1 stk) | kan bare lages | `goods/pepperkakehus.png` ↓ |
 | 🧱 Knust pepperkakehus | `pepperkakehus_knust` | 2×2 | 0 kr | 59 kr | 0.3 | Hjemmelaget | — | kan bare lages | `goods/pepperkakehus-knust.png` ↓ |
+| 🍩 Smultring | `smultring` | 1×1 | 4 kr | 25 kr | 1.8 | Hjemmelaget | Lages: Frityrgryte (Smultringer, 6 stk) | kan bare lages | `goods/smultring.png` ↓ |
+| 🍩 Smultring med rød glasur | `smultring_rod` | 1×1 | 6 kr | 39 kr | 1.8 | Hjemmelaget | Lages: Glaser en smultring med rød glasur (1 boks: 6 stk) | kan bare lages | `goods/smultring-rod.png` ↓ |
+| 🍩 Smultring med grønn glasur | `smultring_gronn` | 1×1 | 6 kr | 39 kr | 1.8 | Hjemmelaget | Lages: Glaser en smultring med grønn glasur (1 boks: 6 stk) | kan bare lages | `goods/smultring-gronn.png` ↓ |
+| 🍩 Smultring med hvit glasur | `smultring_hvit` | 1×1 | 6 kr | 39 kr | 1.8 | Hjemmelaget | Lages: Glaser en smultring med hvit glasur (1 boks: 6 stk) | kan bare lages | `goods/smultring-hvit.png` ↓ |
+| 🍩 Smultring med gullglasur | `smultring_gull` | 1×1 | 14 kr | 69 kr | 1.8 | Hjemmelaget | Lages: Glaser en smultring med gullglasur (1 boks: 6 stk) | kan bare lages | `goods/smultring-gull.png` ↓ |
+| 🥨 Fru Kvists fattigmann | `fattigmann` | 1×1 | 5 kr | 39 kr | 1.6 | Hjemmelaget | Lages: Kokeplate med kjele (Fru Kvists fattigmann, 6 stk) | kan bare lages | `goods/fattigmann.png` ↓ |
 
-### 🍬 Godteri (11)
+### 🍬 Godteri (12)
 
 | Vare | id | Str. | Innkjøp | Kundepris | Ettersp. | Produsent | Skaffes | Merknad | Bilde |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -77,6 +83,7 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🍎 Kandisert eple | `kandisert_eple` | 1×1 | 5 kr | 39 kr | 1.2 | Hjemmelaget | Lages: Kokeplate med kjele (Kandiserte epler, 2 stk) | kan bare lages | `goods/kandisert-eple.png` ↓ |
 | 🍬 Anisdrops | `anisdrops` | 1×1 | 4 kr | 15 kr | 1.8 | Søtt & Co | Nettbutikkene |  | `goods/anisdrops.png` ↓ |
 | 📅 Julekalender (24 luker) | `julekalender` | 2×2 | 45 kr | 129 kr | 0.5 | Kakaokompaniet | Nettbutikkene |  | `goods/julekalender.png` ↓ |
+| 🥜 Bergs nøtteknekk | `bergs_knekk` | 1×1 | 8 kr | 49 kr | 1.4 | Hjemmelaget | Lages: Kokeplate med kjele (Bergs nøtteknekk, 4 stk) | kan bare lages | `goods/bergs-knekk.png` ↓ |
 
 ### 🫙 Mat (7)
 
@@ -87,20 +94,21 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🥣 Rømmegrøt | `rommegrot` | 1×1 | 6 kr | 59 kr | 0.9 | Hjemmelaget | Lages: Kokeplate med kjele (Rømmegrøt, 3 stk) | kan bare lages | `goods/rommegrot.png` ↓ |
 | 🍚 Risengrynsgrøt | `risengrynsgrot` | 2×2 | 12 kr | 69 kr | 1.1 | Hjemmelaget | Lages: Kokeplate med kjele (Risengrynsgrøt, 3 stk) | kan bare lages | `goods/risengrynsgrot.png` ↓ |
 | 🫓 Lefse | `lefse` | 1×1 | 10 kr | 35 kr | 1.2 | Hjemmelaget | Lages: Bakemaskin (Lefser, 4 stk) | kan bare lages | `goods/lefse.png` ↓ |
-| 🍖 Fenalår | `fenalaar` | 1×3 | 300 kr | 799 kr | 0.1 | Fjellspekeriet | Nettbutikkene, sjelden (10 % av dagene) | sjelden | `goods/fenalaar.png` ↓ |
-| 🐟 Lutefisk | `lutefisk` | 1×2 | 70 kr | 189 kr | 0.25 | Fiskemottaket | Nettbutikkene, sjelden (15 % av dagene) | sjelden | `goods/lutefisk.png` ↓ |
+| 🍖 Fenalår | `fenalaar` | 1×3 | 300 kr | 1 490 kr | 0.1 | Fjellspekeriet | Nettbutikkene, sjelden (10 % av dagene) | sjelden | `goods/fenalaar.png` ↓ |
+| 🐟 Lutefisk | `lutefisk` | 1×2 | 70 kr | 349 kr | 0.25 | Fiskemottaket | Nettbutikkene, sjelden (15 % av dagene) | sjelden | `goods/lutefisk.png` ↓ |
 
-### ☕ Drikke (5)
+### ☕ Drikke (6)
 
 | Vare | id | Str. | Innkjøp | Kundepris | Ettersp. | Produsent | Skaffes | Merknad | Bilde |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 🍷 Gløgg (kopp) | `glogg` | 2×2 | 12 kr | 45 kr | 2.2 | Glødeverket | Lages: Kokeplate med kjele (Varm gløgg, 4 stk) | kan bare lages | `goods/glogg-kopp.png` |
 | 🍷 Gløgg (flaske) | `gloggflaske` | 2×3 | 50 kr | 169 kr | 0.6 | Glødeverket | Nettbutikkene |  | `goods/glogg-flaske.png` |
 | ☕ Varm kakao | `kakao` | 2×2 | 6 kr | 39 kr | 2 | Hjemmelaget | Lages: Kokeplate med kjele (Varm kakao, 4 stk) | kan bare lages | `goods/kakao.png` |
-| 🥤 Julebrus | `julebrus` | 2×3 | 12 kr | 35 kr | 1.6 | Bryggeriet | Nettbutikkene |  | `goods/julebrus.png` ↓ |
+| 🥤 Julebrus | `julebrus` | 1×2 | 12 kr | 35 kr | 1.6 | Bryggeriet | Nettbutikkene |  | `goods/julebrus.png` ↓ |
 | 🍵 Varm eplemost | `eplemost_varm` | 1×1 | 4 kr | 35 kr | 1.6 | Hjemmelaget | Lages: Kokeplate med kjele (Varm eplemost, 4 stk) | kan bare lages | `goods/eplemost-varm.png` ↓ |
+| ☕ Rolfs pendlerkakao | `rolfs_kakao` | 2×2 | 6 kr | 55 kr | 1.8 | Hjemmelaget | Lages: Kokeplate med kjele (Rolfs pendlerkakao, 5 stk) | kan bare lages | `goods/rolfs-kakao.png` |
 
-### 🍷 Alkohol (6)
+### 🍷 Alkohol (7)
 
 | Vare | id | Str. | Innkjøp | Kundepris | Ettersp. | Produsent | Skaffes | Merknad | Bilde |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -110,8 +118,9 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🍯 Varm eplecider | `varm_cider` | 1×1 | 7 kr | 65 kr | 1.4 | Hjemmelaget | Lages: Kokeplate med kjele (Varm eplecider, 4 stk) | kan bare lages | `goods/varm-cider.png` ↓ |
 | 🍷 Kosegløgg | `koseglogg` | 2×2 | 24 kr | 89 kr | 1.6 | Hjemmelaget | Lages: Kokeplate med kjele (Kosegløgg, 6 stk) | kan bare lages | `goods/koseglogg.png` |
 | 🔥 Styrkegløgg | `styrkeglogg` | 2×2 | 40 kr | 119 kr | 1.3 | Hjemmelaget | Lages: Kokeplate med kjele (Styrkegløgg, 8 stk) | kan bare lages | `goods/styrkeglogg.png` |
+| 🥃 Direktørens julepunsj | `direktorpunsj` | 2×2 | 40 kr | 169 kr | 1 | Hjemmelaget | Lages: Kokeplate med kjele (Direktørens julepunsj, 8 stk) | kan bare lages | `goods/direktorpunsj.png` |
 
-### 🕶️ Lugubert (7)
+### 🕶️ Lugubert (8)
 
 | Vare | id | Str. | Innkjøp | Kundepris | Ettersp. | Produsent | Skaffes | Merknad | Bilde |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -122,8 +131,9 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🎟️ «Billetter til julekonserten» | `konsertbillett` | 1×1 | 0 kr | 149 kr | 0.7 | Hjemmelaget | Lages: Penn + papirblokk (1 ark, 2 stk) | kan bare lages, kan avsløres | `goods/konsertbillett.png` ↓ |
 | 🫙 Hjemmebrent | `hjemmebrent` | 2×3 | 20 kr | 299 kr | 0.5 | Hjemmelaget | Lages: Kokeplate med kjele (Hjemmebrent, 2 stk) | kan bare lages, kan avsløres | `goods/hjemmebrent.png` ↓ |
 | 🧤 «Merkevotter» | `merkevotter` | 2×2 | 80 kr | 799 kr | 0.2 | Hjemmelaget | Lages: Strikkemaskin («Merkevotter», 1 stk) | kan bare lages, kan avsløres | `goods/merkevotter.png` ↓ |
+| 🌙 Noras nattsnaps | `noras_snaps` | 1×2 | 30 kr | 349 kr | 0.5 | Hjemmelaget | Lages: Kokeplate med kjele (Noras nattsnaps, 3 stk) | kan bare lages, kan avsløres | `goods/noras-snaps.png` ↓ |
 
-## Råvarer (30)
+## Råvarer (35)
 
 | Råvare | id | Str. | Pris | Skaffes | Merknad | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -152,32 +162,38 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | ✨ Bladgull | `bladgull` | 2×2 | 40 kr | Nettbutikkene, sjelden (15 % av dagene) | sjelden | `ravarer/bladgull.png` |
 | 🌼 Safran | `safran` | 2×2 | 35 kr | Nettbutikkene, sjelden (20 % av dagene) | sjelden | `ravarer/safran.png` |
 | 🦙 Alpakkagarn | `alpakkagarn` | 2×2 | 60 kr | Nettbutikkene, sjelden (15 % av dagene) | sjelden | `ravarer/alpakkagarn.png` |
+| 🫗 Matolje | `olje` | 2×2 | 29 kr | Nettbutikkene |  | `ravarer/olje.png` |
+| 🔴 Rød glasur | `glasur_rod` | 2×2 | 19 kr | Nettbutikkene |  | `ravarer/glasur-rod.png` |
+| 🟢 Grønn glasur | `glasur_gronn` | 2×2 | 19 kr | Nettbutikkene |  | `ravarer/glasur-gronn.png` |
+| ⚪ Hvit glasur | `glasur_hvit` | 2×2 | 15 kr | Nettbutikkene |  | `ravarer/glasur-hvit.png` |
+| 🟡 Gullglasur | `glasur_gull` | 2×2 | 59 kr | Nettbutikkene, sjelden (15 % av dagene) | sjelden | `ravarer/glasur-gull.png` |
 | 🧫 Gjær | `gjaer` | 2×2 | 6 kr | Nettbutikkene |  | `ravarer/gjaer.png` |
 | 🏷️ Falsk logo | `falsk_logo` | 2×2 | 45 kr | Fyren bak containeren |  | `ravarer/falsk-logo.png` |
 | 🫧 Mikroplast | `mikroplast` | 2×2 |  | — |  | `ravarer/mikroplast.png` |
 | 🫠 Mislykket batch | `feilbatch` | 2×2 |  | — |  | `ravarer/feilbatch.png` |
 | 🪨 Svidd klump | `svidd` | 2×2 |  | — |  | `ravarer/svidd.png` |
 
-## Apparater (14)
+## Apparater (15)
 
 Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 
 | Apparat | id | Pris | kW | Effekt | Gjenstand | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
-| 💡 Lyslenke, gulhvit | `lyslenke` | 249 kr | 0.4 | +30 % kunder når det er mørkt (fra kl. 15) | henger på boden | `devices/ikon-lys-standard.png`<br>`devices/lys-standard-av.png`<br>`devices/lys-standard-pa.png` |
-| ⭐ Lyslenke, stjerner | `lyslenke_stjerner` | 299 kr | 0.4 | +30 % kunder når det er mørkt (fra kl. 15). Gulhvite stjerner | henger på boden | `devices/ikon-lys-stjerner.png`<br>`devices/lys-stjerner-av.png`<br>`devices/lys-stjerner-pa.png` |
-| 🌈 Lyslenke, flerfarget | `lyslenke_farger` | 349 kr | 0.4 | +30 % kunder når det er mørkt (fra kl. 15). Rødt, grønt, blått og gult | henger på boden | `devices/ikon-lys-farger.png`<br>`devices/lys-farger-av.png`<br>`devices/lys-farger-pa.png` |
+| 💡 Lyslenke, gulhvit | `lyslenke` | 249 kr | 0.4 | +30 % kunder når det er mørkt (fra kl. 15) | henger på boden | `devices/ikon-lys-standard.png` ↓<br>`devices/lys-standard-av.png`<br>`devices/lys-standard-pa.png` |
+| ⭐ Lyslenke, stjerner | `lyslenke_stjerner` | 299 kr | 0.4 | +30 % kunder når det er mørkt (fra kl. 15). Gulhvite stjerner | henger på boden | `devices/ikon-lys-stjerner.png` ↓<br>`devices/lys-stjerner-av.png`<br>`devices/lys-stjerner-pa.png` |
+| 🌈 Lyslenke, flerfarget | `lyslenke_farger` | 349 kr | 0.4 | +30 % kunder når det er mørkt (fra kl. 15). Rødt, grønt, blått og gult | henger på boden | `devices/ikon-lys-farger.png` ↓<br>`devices/lys-farger-av.png`<br>`devices/lys-farger-pa.png` |
 | 🍲 Kokeplate med kjele | `kjele` | 399 kr | 2 | Kok gløgg, karameller, brente mandler og syltetøy (oppskrifter i avisa). 0,5 kW per styrke | `kjele` (se Maskiner) | `kjele/off.png` ↓<br>`kjele/on1.png` ↓<br>`kjele/on2.png` ↓<br>`kjele/on3.png` ↓<br>`kjele/on4.png` ↓ |
 | 🗜️ Brettemaskin | `posebretter` | 299 kr | 0.3 | Bretter sammen tomme handleposer og pappkartonger – én per time. Flatpakket papp kan ikke brettes ut igjen. | `posebretter` (se Maskiner) | `posebretter/off.png` ↓<br>`posebretter/on.png` ↓ |
 | 🧻 Makuleringsmaskin | `makulator` | 249 kr | 0.2 | Makulerer aviser, lapper og plastposer, så de ikke havner i søpla. Plast kan bli mikroplast… | `makulator` (se Maskiner) | `maskiner/makulator.png` ↓<br>`maskiner/makulator-pa.png` ↓ |
 | 🥮 Bakemaskin | `bakemaskin` | 699 kr | 1.5 | Pepperkakestjerner, Pepperkakehjerter, Pose med pepperkaker, Krumkaker, Sirupssnipper, Lussekatter, Kransekake, Lefser, Sandkaker, Serinakaker, Berlinerkranser, Pepperkakehus – hjemmelaget | `bakemaskin` (se Maskiner) | `maskiner/bakemaskin.png` ↓<br>`maskiner/bakemaskin-pa.png` ↓ |
 | 🧶 Strikkemaskin | `strikkemaskin` | 899 kr | 0.4 | Votter, Nisselue, Julestrømpe, Skjerf, Pulsvarmere, Alpakkaskjerf, Strikket bamse, «Merkevotter» – hjemmelaget | `strikkemaskin` (se Maskiner) | `maskiner/strikkemaskin.png` ↓<br>`maskiner/strikkemaskin-pa.png` ↓ |
 | 🎨 Dekormaskin | `dekormaskin` | 549 kr | 0.8 | Julekuler, Glasshjerter, Malte trenisser, Gullkuler, Toppstjerne, Snurrebasser, Tretog, Julekrans – hjemmelaget | `dekormaskin` (se Maskiner) | `maskiner/dekormaskin.png` ↓<br>`maskiner/dekormaskin-pa.png` ↓ |
+| 🍩 Frityrgryte | `frityrgryte` | 799 kr | 2 | Smultringer – hjemmelaget | `frityrgryte` (se Maskiner) | `maskiner/frityrgryte.png` ↓<br>`maskiner/frityrgryte-pa.png` ↓<br>`maskiner/frityrgryte-steker.png` ↓ |
 | 📻 Kassettspiller | `kassettspiller` | 199 kr | 0.05 | Spiller én kassett. Litt flere kunder, mest nær jul. Samme sang hele dagen blir slitsomt. Kan spise båndet | `kassettspiller` (se Maskiner) | `maskiner/kassettspiller-av.png` ↓<br>`maskiner/kassettspiller-pa.png` ↓ |
 | 🔌 Ladestasjon | `ladestasjon` | 299 kr | 2 | Lader fire batterier. Maskiner med batteri går videre når strømmen går | `ladestasjon` (se Maskiner) | `elektro/ladestasjon-0.png` ↓ |
-| 🚨 Alarmsystem | `alarm` | 349 kr | 0.1 | Skremmer bort nattetyven – men bare når det har strøm | henger på boden | `devices/ikon-alarm.png`<br>`devices/alarm-av.png`<br>`devices/alarm-pa.png` |
-| 🔊 Høyttaleranlegg | `hoyttaleranlegg` | 899 kr | 0.3 | Kobles til kassettspilleren: høy lyd og flere kunder. Naboene hører det også – og liker det ikke | henger på boden | `maskiner/hoyttaleranlegg-av.png` |
-| 🕰️ Digitalklokke | `klokke` | 149 kr | 0.01 | Viser spilltida på boden. Mister den strømmen, blinker den «00:00» til du stiller den | henger på boden | `devices/ikon-klokke.png`<br>`devices/klokke-av.png`<br>`devices/klokke-pa.png` |
+| 🚨 Alarmsystem | `alarm` | 349 kr | 0.1 | Skremmer bort nattetyven – men bare når det har strøm | henger på boden | `devices/ikon-alarm.png` ↓<br>`devices/alarm-av.png`<br>`devices/alarm-pa.png` |
+| 🔊 Høyttaleranlegg | `hoyttaleranlegg` | 899 kr | 0.3 | Kobles til kassettspilleren: høy lyd og flere kunder. Naboene hører det også – og liker det ikke | henger på boden | `maskiner/hoyttaleranlegg-av.png` ↓ |
+| 🕰️ Digitalklokke | `klokke` | 149 kr | 0.01 | Viser spilltida på boden. Mister den strømmen, blinker den «00:00» til du stiller den | henger på boden | `devices/ikon-klokke.png` ↓<br>`devices/klokke-av.png`<br>`devices/klokke-pa.png` |
 
 ## Esker, poser og biler (14)
 
@@ -193,15 +209,16 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🍪 Kakeboks | `kakeboks` | 3×3 | 59 kr | rommer 7×1 | Klas Olsen | `kakeboks.png` ↓ |
 | 🗂️ Dokumentmappe | `dokumentmappe` | 2×3 | 129 kr | rommer 10×40 | Klas Olsen | `verktoy/dokumentmappe.png` ↓ |
 | 🎒 Ryggsekk | `ryggsekk` | 3×3 | 249 kr | rommer 6×9 | Klas Olsen | `ryggsekk.png` ↓ |
-| 🚗 WV Tennis 1995 | `bil_tennis` | 4×4 | 0 kr | rommer 6×6 · 60 min per tur, bensin | Bilbutikken | `biler/bil-tennis.png`<br>`biler/bil-tennis-apen.png` |
-| 🚙 Volvo Toførr 2004 | `bil_toforr` | 4×4 | 0 kr | rommer 9×5 · 40 min per tur, bensin | Bilbutikken | `biler/bil-toforr.png`<br>`biler/bil-toforr-apen.png` |
-| 🚙 Toyota HighAss 2014 | `bil_highass` | 4×4 | 0 kr | rommer 12×6 · 60 min per tur, bensin | Bilbutikken | `biler/bil-highass.png`<br>`biler/bil-highass-apen.png` |
-| 🚘 ID Fuzz | `bil_fuzz` | 4×4 | 0 kr | rommer 12×6 · 50 min per tur, batteri | Bilbutikken | `biler/bil-fuzz.png`<br>`biler/bil-fuzz-apen.png` |
+| 🚗 WV Tennis 1995 | `bil_tennis` | 4×4 | 0 kr | rommer 6×6 · 15 min per tur, bensin | Bilbutikken | `biler/bil-tennis.png`<br>`biler/bil-tennis-apen.png` |
+| 🚙 Volvo Toførr 2004 | `bil_toforr` | 4×4 | 0 kr | rommer 9×5 · 10 min per tur, bensin | Bilbutikken | `biler/bil-toforr.png`<br>`biler/bil-toforr-apen.png` |
+| 🚙 Toyota HighAss 2014 | `bil_highass` | 4×4 | 0 kr | rommer 12×6 · 15 min per tur, bensin | Bilbutikken | `biler/bil-highass.png`<br>`biler/bil-highass-apen.png` |
+| 🚘 ID Fuzz | `bil_fuzz` | 4×4 | 0 kr | rommer 12×6 · 12 min per tur, batteri | Bilbutikken | `biler/bil-fuzz.png`<br>`biler/bil-fuzz-apen.png` |
 
-## Verktøy (38)
+## Verktøy (49)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
+| 🥷 Finlandshette | `finlandshette` | 2×2 | 149 kr | Svart strikk med én sprekk til øynene. Tas på i speilet på bilen. | Fyren bak containeren | `data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2270%2012%20226%20326%22%3E%3Cg%3E%0A%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M182%2022%20C%20110%2022%2C%2078%2078%2C%2080%20150%20C%2082%20210%2C%2096%20262%2C%20112%20300%20L%20252%20300%20C%20268%20262%2C%20284%20210%2C%20286%20150%20C%20288%2078%2C%20254%2022%2C%20182%2022%20Z%0A%20M118%20132%20C%20150%20120%2C%20214%20120%2C%20248%20132%20C%20252%20150%2C%20250%20168%2C%20246%20180%20C%20214%20190%2C%20150%20190%2C%20120%20180%20C%20116%20168%2C%20114%20150%2C%20118%20132%20Z%22%20fill%3D%22%2326262b%22%20stroke%3D%22%23000%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M100%2092%20C%20150%2070%2C%20214%2070%2C%20266%2092%20M92%20218%20C%20150%20236%2C%20214%20236%2C%20274%20218%20M100%20262%20C%20150%20278%2C%20214%20278%2C%20264%20262%22%20fill%3D%22none%22%20stroke%3D%22%233a3a42%22%20stroke-width%3D%226%22%2F%3E%0A%3Cpath%20d%3D%22M112%20300%20L%20252%20300%20L%20262%20330%20L%20102%20330%20Z%22%20fill%3D%22%231d1d22%22%20stroke%3D%22%23000%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3C%2Fg%3E%3C%2Fsvg%3E` ⚠️ |
 | 🖊️ Penn | `penn` | 2×1 | 29 kr | En helt vanlig kulepenn. Blått blekk. | Klas Olsen | `verktoy/penn.png` |
 | 📒 Papirblokk | `papirblokk` | 2×2 | 49 kr | Ti blanke ark. Linjerte. | Klas Olsen | `verktoy/papirblokk.png` |
 | 🪛 Skrutrekker | `skrutrekker` | 2×1 | 89 kr | Stjerne og flat. Passer til det meste med skruer i. | Klas Olsen | `elektro/skrutrekker.png` ↓ |
@@ -209,6 +226,8 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🔍 Forstørrelsesglass | `lupe` | 2×2 | 129 kr | Gjør små ting store. Nyttig for den som vil se nøyere etter. | Klas Olsen | `verktoy/lupe.png` |
 | ✂️ Saks | `saks` | 2×2 | 79 kr | Skarp. Pass på fingrene. | Klas Olsen | `verktoy/saks.png` |
 | 🧱 Boksinndeler | `boksinndeler` | 2×1 | 249 kr | Skillevegg i hard plast med etikettholder. Passer i plastkassa med lokk. | Klas Olsen | `boksinndeler.png` ↓ |
+| 📕 Julebakst – seks slag | `julebakst` | 2×2 | 499 kr | Oppskriftshefte med de seks slagene: pepperkaker, sandkaker, serinakaker, berlinerkranser, krumkaker og sirupssnipper. | Klas Olsen | `verktoy/julebakst.png` |
+| 📘 Kundesalgsboka | `kundesalgsboka` | 2×2 | 499 kr | «Se kunden, still spørsmål, pek på varen.» Med boka i boden blir du flinkere for hver kunde som bare kikker. | Klas Olsen | `verktoy/kundesalgsboka.png` |
 | 🧼 Såpestykke | `sapestykke` | 2×2 | 19 kr | Myk, hvit såpe i en blokk. Lukter rent. | Klas Olsen | `verktoy/sapestykke.png` |
 | 🛠️ Nøkkelmaskin | `nokkelmaskin` | 3×3 | 900 kr | Fil, klemme og sveiv. Lager en nøkkel etter et avtrykk. | Fyren bak containeren | `verktoy/nokkelmaskin.png` ↓ |
 | 🗝️ Blank nøkkel | `blank_nokkel` | 2×2 | 30 kr | Et nøkkelemne uten tagger. | Fyren bak containeren | `verktoy/blank-nokkel.png` |
@@ -219,27 +238,35 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | ✨ Liten halmstjerne | `pynt_halmstjerne_1` | 1×2 | 39 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d05-halmstjerne-1.png` |
 | ✨ Halmstjerne, mønstret | `pynt_halmstjerne_2` | 1×2 | 39 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d05-halmstjerne-2.png` |
 | ❤️ Hjerte i tre | `pynt_trehjerte` | 1×2 | 59 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d06-trehjerte.png` |
-| 🌿 Misteltein | `pynt_misteltein` | 1×2 | 79 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d07-misteltein.png` |
+| 🌿 Misteltein | `pynt_misteltein` | 1×2 | 79 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d07-misteltein.png` ↓ |
 | 🔔 Små bjeller | `pynt_bjeller` | 1×2 | 59 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d08-bjeller.png` |
 | ⭐ Adventsstjerne | `pynt_adventsstjerne` | 2×2 | 199 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d09-adventsstjerne.png` |
 | 🎄 Grankrans på stolpen | `pynt_grankrans` | 2×2 | 149 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d10-grankrans.png` |
-| 🌾 Julenek | `pynt_julenek` | 1×3 | 99 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d11-julenek.png` |
-| 🌲 Granbar rundt stolpen (v.) | `pynt_granbar_venstre` | 1×3 | 89 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d12-granbar-venstre.png` |
-| 🌲 Granbar rundt stolpen (h.) | `pynt_granbar_hoyre` | 1×3 | 89 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d12-granbar-hoyre.png` |
+| 🌾 Julenek | `pynt_julenek` | 1×3 | 99 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d11-julenek.png` ↓ |
+| 🌲 Granbar rundt stolpen (v.) | `pynt_granbar_venstre` | 1×3 | 89 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d12-granbar-venstre.png` ↓ |
+| 🌲 Granbar rundt stolpen (h.) | `pynt_granbar_hoyre` | 1×3 | 89 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d12-granbar-hoyre.png` ↓ |
 | 🎄 Stor krans med kongler | `pynt_krans_kongler` | 3×3 | 249 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d13-krans-kongler.png` |
-| 🌸 Rosemalt plate | `pynt_rosemalt_plate` | 3×2 | 229 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d14-rosemalt-plate.png` |
-| 🧶 Strikket løper | `pynt_strikket_loper` | 2×6 | 299 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d15-strikket-loper-pakke.png` |
-| 🇳🇴 Flagg i snor | `pynt_flagg` | 2×6 | 129 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d16-flagg-pakke.png` |
-| 🐑 Skinnfell | `pynt_skinnfell` | 2×2 | 199 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d17-skinnfell.png` |
-| 🎄 Juletre i bøtte | `pynt_juletre_botte` | 2×4 | 349 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d18-juletre-botte.png` |
+| 🌸 Rosemalt plate | `pynt_rosemalt_plate` | 3×2 | 229 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d14-rosemalt-plate.png` ↓ |
+| 🧶 Strikket løper | `pynt_strikket_loper` | 2×6 | 299 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d15-strikket-loper-pakke.png` ↓ |
+| 🇳🇴 Flagg i snor | `pynt_flagg` | 2×6 | 129 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d16-flagg-pakke.png` ↓ |
+| 🐑 Skinnfell | `pynt_skinnfell` | 2×2 | 199 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d17-skinnfell.png` ↓ |
+| 🎄 Juletre i bøtte | `pynt_juletre_botte` | 2×4 | 349 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d18-juletre-botte.png` ↓ |
 | 🐐 Julebukk i halm | `pynt_halmbukk` | 3×3 | 299 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d19-halmbukk.png` |
-| 🎅 Trenisse | `pynt_trenisse` | 2×3 | 279 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d20-trenisse.png` |
-| 🛷 Kjelke med pakker | `pynt_kjelke_pakker` | 3×2 | 329 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d21-kjelke-pakker.png` |
-| ⛄ Snømann | `pynt_snomann` | 2×3 | 199 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d22-snomann.png` |
-| 🥛 Melkespann med granbar | `pynt_melkespann` | 2×2 | 149 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d23-melkespann.png` |
+| 🎅 Trenisse | `pynt_trenisse` | 2×3 | 279 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d20-trenisse.png` ↓ |
+| 🛷 Kjelke med pakker | `pynt_kjelke_pakker` | 3×2 | 329 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d21-kjelke-pakker.png` ↓ |
+| ⛄ Snømann | `pynt_snomann` | 2×3 | 199 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d22-snomann.png` ↓ |
+| 🥛 Melkespann med granbar | `pynt_melkespann` | 2×2 | 149 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d23-melkespann.png` ↓ |
 | 🔥 Utefakkel | `pynt_utefakkel` | 1×3 | 129 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d24-utefakkel.png` |
-| 🏮 Lykt på bakken | `pynt_bakkelykt` | 1×2 | 179 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d25-bakkelykt.png` |
+| 🏮 Lykt på bakken | `pynt_bakkelykt` | 1×2 | 179 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d25-bakkelykt.png` ↓ |
 | 🪵 Vedstabel | `pynt_vedstabel` | 3×2 | 159 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d26-vedstabel.png` |
+| 👼 Fru Kvists heklede engel | `pynt_kvist_engel` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h01-kvist-engel.png` |
+| 🖍️ Emmas tegning | `pynt_emma_tegning` | 2×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h02-emma-tegning.png` ↓ |
+| 🏅 Messingskilt fra direktøren | `pynt_direktor_skilt` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h03-direktor-skilt.png` ↓ |
+| 💝 Ungenes pepperkakehjerte | `pynt_berg_hjerte` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h04-berg-hjerte.png` |
+| 📰 Innrammet forside | `pynt_penn_forside` | 2×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h05-penn-forside.png` ↓ |
+| 🪧 Skilt: «Rolf anbefaler» | `pynt_rask_skilt` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h06-rask-skilt.png` ↓ |
+| 🔵 Noras blå lykt | `pynt_nora_lykt` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h07-nora-lykt.png` ↓ |
+| 💡 Ringlys fra @vildevibe | `pynt_vibe_ringlys` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h08-vibe-ringlys.png` ↓ |
 
 ## Elektrisk (14)
 
@@ -252,12 +279,12 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🎛️ Sikringsboks, forbikoblet | `sikringsboks_bypass` | 3×3 | 700 kr | maks 1 · Koblet forbi både sikringene og måleren. Gratis strøm, ingenting ryker – helt til Tilsynsmannen ser den. | Fyren bak containeren | `elektro/sikringsboks-bypass.png` ↓ |
 | 💳 Bipps-terminal | `bippsterminal` | 2×2 | 199 kr | maks 1 · Kundene betaler selv med kort når du ikke er der. Gir «Selvbetjent» på skiltet. 25 kr/dag i avtale. | Klas Olsen | `elektro/bippsterminal.png` |
 | 🔩 Skrusikring | `skrusikring` | 1×1 | 29 kr | Reservesikring. Ryker en sikring, skrur du inn en ny. | Klas Olsen | `elektro/skrusikring.png` ↓ |
-| 💡 Lyslenke, gulhvit | `apparat_lyslenke` | 2×1 | 249 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-lys-standard.png` |
-| ⭐ Lyslenke, stjerner | `apparat_lyslenke_stjerner` | 2×1 | 299 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-lys-stjerner.png` |
-| 🌈 Lyslenke, flerfarget | `apparat_lyslenke_farger` | 2×1 | 349 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-lys-farger.png` |
-| 🚨 Alarmsystem | `apparat_alarm` | 1×1 | 349 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-alarm.png` |
-| 🔊 Høyttaleranlegg | `apparat_hoyttaleranlegg` | 2×2 | 899 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `maskiner/hoyttaleranlegg-av.png` |
-| 🕰️ Digitalklokke | `apparat_klokke` | 1×1 | 149 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-klokke.png` |
+| 💡 Lyslenke, gulhvit | `apparat_lyslenke` | 2×1 | 249 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-lys-standard.png` ↓ |
+| ⭐ Lyslenke, stjerner | `apparat_lyslenke_stjerner` | 2×1 | 299 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-lys-stjerner.png` ↓ |
+| 🌈 Lyslenke, flerfarget | `apparat_lyslenke_farger` | 2×1 | 349 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-lys-farger.png` ↓ |
+| 🚨 Alarmsystem | `apparat_alarm` | 1×1 | 349 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-alarm.png` ↓ |
+| 🔊 Høyttaleranlegg | `apparat_hoyttaleranlegg` | 2×2 | 899 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `maskiner/hoyttaleranlegg-av.png` ↓ |
+| 🕰️ Digitalklokke | `apparat_klokke` | 1×1 | 149 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-klokke.png` ↓ |
 | 💥 Røket sikring | `sikring_roket` | 1×1 | 0 kr | Svidd. Hører hjemme i søpla. | Klas Olsen | `elektro/sikring-roket.png` ↓ |
 
 ## Batterier (3)
@@ -321,13 +348,14 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | --- | --- | --- | --- | --- | --- | --- |
 | 🍲 Kokeplate med kjele | `kjele` | 4×4 | 399 kr | inn 8×8 · ut 6×6 | Klas Olsen | `kjele/off.png` ↓<br>`kjele/on1.png` ↓<br>`kjele/on2.png` ↓<br>`kjele/on3.png` ↓<br>`kjele/on4.png` ↓ |
 
-## Maskiner (3)
+## Maskiner (4)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
 | 🥮 Bakemaskin | `bakemaskin` | 4×3 | 699 kr | inn 8×8 · ut 6×6 · 1.5 kW | Klas Olsen | `maskiner/bakemaskin.png` ↓<br>`maskiner/bakemaskin-pa.png` ↓ |
 | 🧶 Strikkemaskin | `strikkemaskin` | 5×3 | 899 kr | inn 8×8 · ut 6×6 · 0.4 kW | Klas Olsen | `maskiner/strikkemaskin.png` ↓<br>`maskiner/strikkemaskin-pa.png` ↓ |
 | 🎨 Dekormaskin | `dekormaskin` | 3×4 | 549 kr | inn 8×8 · ut 6×6 · 0.8 kW | Klas Olsen | `maskiner/dekormaskin.png` ↓<br>`maskiner/dekormaskin-pa.png` ↓ |
+| 🍩 Frityrgryte | `frityrgryte` | 3×3 | 799 kr | inn 6×2 · ut 6×3 · 2 kW | Klas Olsen | `maskiner/frityrgryte.png` ↓<br>`maskiner/frityrgryte-pa.png` ↓<br>`maskiner/frityrgryte-steker.png` ↓ |
 
 ## Brettemaskin og makulering (2)
 
@@ -351,7 +379,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 📦 Sammenbretta REMA-pose | `remapose_brettet` | 1×1 |  |  | — | `goods/rema-pose-brettet.png` ↓ |
 | 📦 Flatpakket papp | `flatpakket_papp` | 2×1 |  |  | — | `goods/flatpakket-papp.png` ↓ |
 
-## Dokumenter og lapper (11)
+## Dokumenter og lapper (12)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -366,6 +394,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🎁 KIWI-gavekort | `gavekort_kiwi` | 2×2 |  |  | — | `verktoy/gavekort-kiwi.png` |
 | 🎁 REMA 1000-gavekort | `gavekort_rema` | 2×2 |  |  | — | `verktoy/gavekort-rema.png` |
 | 🎁 Extra-gavekort | `gavekort_extra` | 2×2 |  |  | — | `verktoy/gavekort-extra.png` |
+| 🚚 Fraktkupong (gratis levering) | `fraktkupong` | 2×2 |  |  | — | `verktoy/fraktkupong.png` |
 
 ## Forsikringer (4)
 

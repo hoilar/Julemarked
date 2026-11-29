@@ -5001,6 +5001,7 @@ function orderAsk(s: StallRow, charId: string, visitId: string, day: number): Re
   const c = CHARACTER_BY_ID[charId];
   if (!c?.order) return undefined;
   if (storyHolds(s.id, c.id, day)) return undefined; // historien er utsatt, eller figuren tar en pause etter en feil
+  if (!storyAtOrder(s, c.id, day)) return undefined; // historien er ikke kommet til bestillingen ennå (den ville ikke telt)
   if (hash01('bestilling', visitId, s.id) >= c.order.chance) return undefined;
   const dueDay = orderDueDay(c, day);
   if (dueDay === null) return undefined;
@@ -5428,6 +5429,18 @@ function storyHolds(stallId: number, charId: string, day: number): boolean {
   const r = storyRow(stallId, story.id);
   if (!r || r.done_day !== null) return false;
   return !!r.paused || (r.retry_day !== null && r.retry_day > day);
+}
+
+/**
+ * Kan figuren bestille, sett fra historien? Ja uten historie, når den er fullført, eller når trinnet du er på
+ * er en levering. Ellers ville bestillingen ikke telt (spilleren leverer, men historien står stille).
+ */
+function storyAtOrder(s: StallRow, charId: string, day: number): boolean {
+  const story = STORY_OF_CHAR[charId];
+  if (!story || !story.steps.some((st) => st.on.kind === 'levert')) return true;
+  const r = liveStory(s, story.id, day);
+  if (r.done_day !== null) return true;
+  return story.steps[r.step]?.on.kind === 'levert';
 }
 
 type StoryHit = { kind: 'kjop'; productId: string; raus: boolean } | { kind: 'levert' };

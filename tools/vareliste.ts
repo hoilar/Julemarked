@@ -7,6 +7,7 @@ import { DEALER_GOODS } from '../shared/dealer.ts';
 import { DEVICES, INGREDIENTS, ITEM_TYPES, KETTLE, MAKERS, PRODUCTS, artScale, type ItemType } from '../shared/products.ts';
 import { RECIPES } from '../shared/recipes.ts';
 import { CARS } from '../shared/car.ts';
+import { GLAZES, GLAZE_PER_BOX } from '../shared/fryer.ts';
 
 const OUT = 'VARELISTE.md';
 const PUBLIC = 'client/public';
@@ -22,7 +23,7 @@ const table = (head: string[], rows: (string | number | undefined)[][]) =>
 
 /** Bildefilene til en gjenstand, som stier under client/public/art. ⚠️ = fila mangler, ↓ = har nedskalert kopi i art/spill. */
 function images(t: Record<string, unknown>): string {
-  const paths = [t.image, t.imageOn, t.imageOpen, t.imageOff, ...((t.images as string[] | undefined) ?? [])].filter(
+  const paths = [t.image, t.imageOn, t.imageBusy, t.imageOpen, t.imageOff, ...((t.images as string[] | undefined) ?? [])].filter(
     (p): p is string => typeof p === 'string',
   );
   const layers = t.layers as { off: string; on: string } | undefined;
@@ -38,6 +39,7 @@ const made = new Map<string, string[]>();
 const addMade = (id: string, how: string) => made.set(id, [...(made.get(id) ?? []), how]);
 for (const r of RECIPES) for (const [id, n] of Object.entries(r.outputs)) addMade(id, `${KETTLE.name} (${r.name}, ${n} stk)`);
 for (const m of MAKERS) for (const p of m.programs) for (const [id, n] of Object.entries(p.outputs)) addMade(id, `${m.name} (${p.name}, ${n} stk)`);
+for (const g of GLAZES) addMade(g.product, `Glaser en smultring med ${INGREDIENTS.find((i) => i.id === g.ingredient)!.name.toLowerCase()} (1 boks: ${GLAZE_PER_BOX} stk)`); // glazeDoughnuts i server/game.ts
 addMade('konsertbillett', 'Penn + papirblokk (1 ark, 2 stk)'); // writeTickets i server/game.ts
 const fromDealer = new Set(DEALER_GOODS.map((g) => g.typeId));
 /** Maskiner (kjelen, strikkemaskinen …) er gjenstander, men prisen står på apparatet hos Klas Olsen. */
