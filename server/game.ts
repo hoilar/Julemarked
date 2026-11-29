@@ -268,7 +268,7 @@ import { hash01 } from '../shared/hash.ts';
 import { ACCOUNTS, ACCOUNT_BY_KIND, CREDIT_RATE, SAVINGS_RATE, XMAS_PAYOUT_DAY, XMAS_RATE, creditLimit, pctText, xmasOpen, type StoredAccount } from '../shared/bank.ts';
 import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neighbourSlots, npcCounter, slotCode } from '../shared/marketmap.ts';
 import { DECOR_BY_ID, DECOR_SLOTS, DEKORINGEN, decorBoost, decorDemand, decorOfPack, decorPackOf, decorPrice, isDarkHour } from '../shared/decor.ts';
-import { STORIES, STORY_BY_ID, STORY_OF_CHAR, STORY_RETRY_DAYS, stepNeed, type StoryView } from '../shared/stories.ts';
+import { STORIES, STORY_BY_ID, STORY_OF_CHAR, STORY_RETRY_DAYS, stepNeed, storyStep, type StoryView } from '../shared/stories.ts';
 import { cleanLook, type Look } from '../shared/look.ts';
 import { BALACLAVA_CROWD, BALACLAVA_ID, BALACLAVA_RISK } from '../shared/balaclava.ts';
 import { DECOR_THEFT_CATCH, DECOR_THEFT_CATCH_ALARM, DECOR_THEFT_FINE, DUMP_FINE } from '../shared/crime.ts';
@@ -5442,7 +5442,7 @@ function storyAtOrder(s: StallRow, charId: string, day: number): boolean {
   if (!story || !story.steps.some((st) => st.on.kind === 'levert')) return true;
   const r = liveStory(s, story.id, day);
   if (r.done_day !== null) return true;
-  return story.steps[r.step]?.on.kind === 'levert';
+  return storyStep(story, r.step, day % 10000)?.on.kind === 'levert';
 }
 
 type StoryHit = { kind: 'kjop'; productId: string; raus: boolean } | { kind: 'levert' };
@@ -5454,7 +5454,7 @@ function storyProgress(market: MarketRow, s: StallRow, charId: string, hit: Stor
   const day = currentEdition(t).key;
   const r = liveStory(s, story.id, day);
   if (r.done_day !== null || r.paused || r.retry_day !== null) return;
-  const step = story.steps[r.step];
+  const step = storyStep(story, r.step, day % 10000);
   if (!step || step.on.kind !== hit.kind) return;
   if (step.on.kind === 'kjop' && hit.kind === 'kjop') {
     if (step.on.productId && step.on.productId !== hit.productId) return;
@@ -5474,6 +5474,7 @@ function storyProgress(market: MarketRow, s: StallRow, charId: string, hit: Stor
     event(market, s.owner_id, t, `📖 «${story.title}», trinn ${r.step} av ${story.steps.length} klart. ${c?.name ?? ''}: ${step.line}`);
     return;
   }
+  const finale = story.late && step === story.late.step ? story.late.finale : story.finale;
   r.done_day = day;
   saveStory(r);
   const d = DECOR_BY_ID[story.reward];
@@ -5494,7 +5495,7 @@ function storyProgress(market: MarketRow, s: StallRow, charId: string, hit: Stor
     market,
     s.owner_id,
     t,
-    `🌟 Historien «${story.title}» er fullført! ${c?.name ?? ''}: ${story.finale} ${gifts.join(', og ')}. Ta ${gifts.length > 1 ? 'dem' : 'den'} inn under disken.${gaveDecor ? ' Trykk på pynten for å henge den opp.' : ''}`,
+    `🌟 Historien «${story.title}» er fullført! ${c?.name ?? ''}: ${finale} ${gifts.join(', og ')}. Ta ${gifts.length > 1 ? 'dem' : 'den'} inn under disken.${gaveDecor ? ' Trykk på pynten for å henge den opp.' : ''}`,
   );
 }
 

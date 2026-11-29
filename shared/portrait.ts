@@ -200,6 +200,39 @@ export const ACCESSORIES: Record<AccessoryId, { name: string; head: boolean; svg
 </g>`;
     },
   },
+  // Lucia-toget: styrerens refleksvest og luciakrona med lys på barnet.
+  refleksvest: {
+    name: 'Refleksvest',
+    head: false,
+    svg: ({ color = 'e6e14a', color2 = 'd8dde3' }) => `<g>
+  <path d="M84 312 Q 112 290 150 288 L 166 360 L 70 360 Z" fill="#${color}" ${LINE}/>
+  <path d="M288 312 Q 260 290 222 288 L 206 360 L 302 360 Z" fill="#${color}" ${LINE}/>
+  <path d="M78 334 L 160 330 L 162 344 L 76 348 Z M294 334 L 212 330 L 210 344 L 296 348 Z" fill="#${color2}" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M84 337 L 158 334 M288 337 L 214 334" stroke="#ffffff" stroke-width="3"/>
+  <rect x="226" y="304" width="38" height="18" rx="3" fill="#ffffff" stroke="#000" stroke-width="3" transform="rotate(-8 245 313)"/>
+  <path d="M232 312 L 258 309" stroke="#${shade(color, 0.6)}" stroke-width="3" transform="rotate(-8 245 313)"/>
+</g>`,
+  },
+  lysekrone: {
+    name: 'Luciakrone med lys',
+    head: true,
+    svg: () => {
+      const candles = [112, 148, 184, 220, 256]
+        .map((x) => {
+          const y = 84 - (x === 184 ? 10 : x === 148 || x === 220 ? 6 : 0);
+          return `<rect x="${x - 8}" y="${y - 44}" width="16" height="44" rx="3" fill="#fbf6e9" stroke="#000" stroke-width="4"/>
+  <path d="M${x} ${y - 70} C ${x + 10} ${y - 58}, ${x + 8} ${y - 48}, ${x} ${y - 46} C ${x - 8} ${y - 48}, ${x - 10} ${y - 58}, ${x} ${y - 70} Z" fill="#f6c343" stroke="#000" stroke-width="3"/>
+  <path d="M${x} ${y - 62} C ${x + 4} ${y - 56}, ${x + 3} ${y - 51}, ${x} ${y - 50} C ${x - 3} ${y - 51}, ${x - 4} ${y - 56}, ${x} ${y - 62} Z" fill="#fff4c2"/>`;
+        })
+        .join('');
+      return `<g>
+  ${candles}
+  <path d="M96 96 Q 184 64 272 96" fill="none" stroke="#2f6b3f" stroke-width="20" stroke-linecap="round"/>
+  ${[104, 132, 160, 196, 224, 252].map((x, i) => `<ellipse cx="${x}" cy="${x < 184 ? 92 - (x - 96) / 4 : 74 + (x - 184) / 4}" rx="12" ry="6" fill="#4f8f5f" stroke="#000" stroke-width="2.5" transform="rotate(${i % 2 ? 25 : -25} ${x} ${x < 184 ? 92 - (x - 96) / 4 : 74 + (x - 184) / 4})"/>`).join('')}
+  ${[120, 176, 236].map((x) => `<circle cx="${x}" cy="${x < 184 ? 90 - (x - 96) / 4 : 76 + (x - 184) / 4}" r="6" fill="#c8102e" stroke="#000" stroke-width="2.5"/>`).join('')}
+</g>`;
+    },
+  },
 };
 
 /** Ansiktsuttrykk som kan settes over de faste valgene (f.eks. sur eller glad i kundevinduet). */
@@ -221,8 +254,12 @@ export function characterSvg(c: Character, face: FaceOverride = {}): string {
   // Samme kvadratiske lerret som ellers, så portrettet passer der de andre portrettene står.
   const nest = (svg: string, x: number, y: number, size: number) =>
     svg.replace(/^<svg[^>]*>/, `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="-25 -50 410 410" overflow="visible">`);
-  const back = personSvg({ ...c.partner.micah }, c.partner.accessories, true);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-25 -50 410 410" fill="none" width="256" height="256">${nest(back, -82, -40, 370)}${nest(main, 55, -15, 375)}</svg>`;
+  const other = personSvg({ ...c.partner.micah }, c.partner.accessories, true);
+  const wrap = (inner: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-25 -50 410 410" fill="none" width="256" height="256">${inner}</svg>`;
+  // Et barn (scale < 1): mindre og foran til venstre, med den voksne bak til høyre.
+  const k = c.partner.scale ?? 1;
+  if (k < 1) return wrap(`${nest(main, 40, -45, 380)}${nest(other, -50, 360 - 330 * k, 330 * k)}`);
+  return wrap(`${nest(other, -82, -40, 370)}${nest(main, 55, -15, 375)}`);
 }
 
 /** Én person: DiceBear-figuren pluss tilbehøret. `wide` = alltid utvidet lerret (for å settes sammen med en til). */

@@ -43,7 +43,13 @@ export function orderDeposit(c: Character, price: number): number {
 
 /** Hentedagen for en bestilling gjort på avisdagen `day`, eller null hvis den havner etter lille julaften. */
 export function orderDueDay(c: Character, day: number): number | null {
-  const due = addDays(day, c.order!.days);
+  const o = c.order!;
+  if (o.fixedDue) {
+    // Fast dag (luciadagen): bare fra askFrom og fram til dagen før.
+    const year = Math.floor(day / 10000) * 10000;
+    return day >= year + (o.askFrom ?? 0) && day < year + o.fixedDue ? year + o.fixedDue : null;
+  }
+  const due = addDays(day, o.days);
   return due < seasonEnd(day) ? due : null;
 }
 

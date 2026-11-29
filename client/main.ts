@@ -113,7 +113,7 @@ import { initDevPanel, updateDevPanel } from './devpanel.ts';
 import { INSURANCES, INSURANCE_BY_KIND, INSURER, INSURER_VISITS, insurerVisit } from '../shared/insurance.ts';
 import { BAG_PRICE, EXPRESS_MINUTES, KLAS, SHIPPING, SHIP_COUPON, STORES, STORE_BY_ID, arrivesAt, expressPrice, isRare, lineCost, packBags } from '../shared/shop.ts';
 import { DECOR_BY_ID, DECOR_CAP, DECOR_FOR_SALE, DECOR_SLOTS, DECOR_SLOT_BY_ID, DEKORINGEN, SPOT_LABEL, TORCH_FLAME, boostLines, decorBoost, decorBox, decorPrice, decorSize, decorOfPack, decorPackOf, effectText, isDarkHour, type Decor, type DecorBoost, type DecorSpot } from '../shared/decor.ts';
-import { STORIES, STORY_OF_CHAR, stepNeed, type Story, type StoryView } from '../shared/stories.ts';
+import { STORIES, STORY_OF_CHAR, stepNeed, storyStep, type Story, type StoryView } from '../shared/stories.ts';
 import type { Category } from '../shared/categories.ts';
 import { expectedPrice, moodFor, reputationCrowd, reputationPrice, type Mood } from '../shared/mood.ts';
 import { DUMP_FINE, INSPECTOR, THIEF_REWARD, WRONG_TIP_FACTOR } from '../shared/crime.ts';
@@ -775,13 +775,19 @@ function toplistPage(s: GameState): string {
 
 // ---------- Historiene (telefonen) ----------
 
+/** Avisdagen som MMDD (ny avis kl. 07), for historier med fast dato. */
+function storyDay(s: GameState): number {
+  const d = osloParts(s.clock.gameTime - 7 * 3600_000);
+  return d.month * 100 + d.day;
+}
+
 /** Én historie: figuren, trinnet du er på (med hint), pynten du får, og knappen for å utsette eller ta den opp igjen. */
 function storyRow(s: GameState, st: Story, v: StoryView | undefined): string {
   const c = CHARACTER_BY_ID[st.charId];
   const d = DECOR_BY_ID[st.reward];
   const steps = st.steps.length;
   const step = v?.step ?? 0;
-  const cur = st.steps[step];
+  const cur = storyStep(st, step, storyDay(s));
   let status: string;
   if (v?.done) status = `✅ Fullført – ${decorIcon(d)} ${esc(d.name)} er din.`;
   else if (v?.paused) status = `⏸️ Utsatt. Ta den opp igjen når ${esc(c?.name ?? 'figuren')} kommer innom disken.`;
@@ -4572,7 +4578,7 @@ function storyAtCounter(s: GameState, c: Character): string {
   const st = STORY_OF_CHAR[c.id];
   const v = st && s.me.stories.find((x) => x.id === st.id);
   if (!st || !v || v.done) return '';
-  const cur = st.steps[v.step];
+  const cur = storyStep(st, v.step, storyDay(s));
   const line = v.paused
     ? `Du har utsatt historien. ${esc(c.name)} spør ikke om bestillinger, og ingenting teller før du tar den opp igjen.`
     : v.retryDay

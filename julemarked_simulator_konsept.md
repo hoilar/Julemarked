@@ -668,12 +668,12 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
   - *Belønning:* historiepynt H10, takkekortet med bryllupsbildet. Avisa skriver «Kransekaka fra {stall} sto til tolv i bryllupet».
   - *Feiler du:* et sint leserinnlegg i avisa («Bryllupet uten kransekake»), litt omdømme borte, og ny sjanse etter pausen som ellers. I fortellingen «fant de en ny anledning», så historien låser seg ikke.
   - Kransekaka finnes i Juleheftet og i avisa. Den tar 4 timer i bakemaskinen, så bestillingen tester planlegging.
-- **Lucia-toget fra Tyttebærhaugen barnehage – «Lussekatter til lussinatta».** Styrer Turid bestiller lussekatter til luciatoget.
-  - *Trinn 1 (kjop):* selg henne noe varmt eller søtt en morgen. «Barna synger hos oss den trettende. Har du ovn?»
-  - *Trinn 2 (levert):* 40 lussekatter, hentes **13. desember mellom kl. 07 og 09**. Ny regel: en bestilling med **fast hentedag** i kalenderen i stedet for «om tre dager». Hun spør tidligst 6. desember, så det er tid.
-  - *Belønning:* historiepynt H11, en luciakrans med lys (eget lyslag som gløder i mørket). Virkning: flere kunder i mørket. Avisa trykker et bilde av toget foran boden.
-  - *Feiler du:* «Barna sang for tomme fat.» Datoen er fast, så det kommer ingen ny luciadag. I stedet får du en trøsteoppgave (selg henne fem lussekatter før jul) som gir en enklere pynt. Unntaket fra «ingen historie låser seg» er bevisst: luciadagen er bare én gang.
-  - Lussekattene finnes i Juleheftet og i avisa. De trenger safran, så det gir en grunn til å handle den.
+- ✅ Bygd 29.11.2026: **Lucia-toget fra Tyttebærhaugen barnehage – «Lussekatter til luciadagen».** Styrer Turid (refleksvest, med et lucia-barn i portrettet) kommer om morgenen kl. 7–10, oftest på hverdager.
+  - *Trinn 1 (kjop):* selg henne noe. «Barna synger hos oss den trettende. Har du ovn?»
+  - *Trinn 2 (levert):* fra 6. desember spør hun om **24 hjemmelagede lussekatter** (redusert fra 40: det er 6 omganger i bakemaskinen og 24 ruter i boden). De hentes **13. desember kl. 7–9**. Ny regel: `fixedDue` og `askFrom` på bestillingen gir en fast hentedag i stedet for «om tre dager».
+  - *Belønning:* historiepynt H11, luciakransen med lyslag. +12 % kunder i mørket og +10 % salg av kaker. Avisa skriver om toget som stoppet ved boden.
+  - *Feiler du, eller rekker du det ikke:* etter 13. desember byttes bestillingstrinnet ut med en trøsteoppgave (`late` i `shared/stories.ts`): selg henne lussekatter til foreldrekaffen to ganger før jul. Da får du samme krans, med en litt annen replikk. Historien låser seg dermed ikke.
+  - Lussekattene finnes i Juleheftet og i avisa (nå en historieoppskrift med fast avisdag). De trenger safran.
 
 *Deretter (trenger en ny regel):*
 

@@ -214,7 +214,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🚙 Toyota HighAss 2014 | `bil_highass` | 4×4 | 0 kr | rommer 12×6 · 15 min per tur, bensin | Bilbutikken | `biler/bil-highass.png`<br>`biler/bil-highass-apen.png` |
 | 🚘 ID Fuzz | `bil_fuzz` | 4×4 | 0 kr | rommer 12×6 · 12 min per tur, batteri | Bilbutikken | `biler/bil-fuzz.png`<br>`biler/bil-fuzz-apen.png` |
 
-## Verktøy (51)
+## Verktøy (52)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -269,6 +269,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🔵 Noras blå lykt | `pynt_nora_lykt` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h07-nora-lykt.png` ↓ |
 | 💡 Ringlys fra @vildevibe | `pynt_vibe_ringlys` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h08-vibe-ringlys.png` ↓ |
 | 💌 Takkekort fra brudeparet | `pynt_brudepar_kort` | 2×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h10-brudepar-kort.png` ↓ |
+| 🕯️ Luciakrans fra barnehagen | `pynt_lucia_krans` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h11-lucia-krans.png` ↓ |
 
 ## Elektrisk (14)
 

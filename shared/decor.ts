@@ -149,6 +149,7 @@ export const DECOR: Decor[] = [
   d('nora_lykt', 'Noras blå lykt', '🔵', 0, 'bakke', 'h07-nora-lykt.png', 70, 110, [1, 2], 'Et tegn for dem som vet. Om natta kommer de.', [salg('lugubert', 25, 'mork')], { story: 'natt-nora', glow: 'h07b-nora-lykt-glod.png' }),
   d('vibe_ringlys', 'Ringlys fra @vildevibe', '💡', 0, 'stolpe', 'h08-vibe-ringlys.png', 90, 120, [1, 2], 'Hun lot det stå igjen. Boden din ser fin ut på alle story-er.', [kunder(10), kunder(10, 'mork')], { story: 'vilde-vibe', glow: 'h08b-vibe-ringlys-glod.png' }),
   d('brudepar_kort', 'Takkekort fra brudeparet', '💌', 0, 'panel', 'h10-brudepar-kort.png', 180, 140, [2, 2], 'Bryllupsbildet med kransekaka di. Alle som skal feste, vil vite hvor du holder til.', [pris('kaker', 15), kunder(8)], { story: 'brudeparet' }),
+  d('lucia_krans', 'Luciakrans fra barnehagen', '🕯️', 0, 'bakke', 'h11-lucia-krans.png', 80, 110, [1, 2], 'Laget av barna i Tyttebærhaugen. Fire lys som trekker folk til boden når det er mørkt.', [kunder(12, 'mork'), salg('kaker', 10)], { story: 'styrer-turid', glow: 'h11b-lucia-krans-glod.png' }),
 ];
 export const DECOR_BY_ID: Record<string, Decor> = Object.fromEntries(DECOR.map((x) => [x.id, x]));
 

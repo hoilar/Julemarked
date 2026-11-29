@@ -18,7 +18,7 @@ function storyProducts(): Set<string> {
   for (const s of STORIES) {
     const order = CHARACTER_BY_ID[s.charId]?.order;
     if (order && s.steps.some((st) => st.on.kind === 'levert')) out.add(order.productId);
-    for (const st of s.steps) if (st.on.kind === 'kjop' && st.on.productId) out.add(st.on.productId);
+    for (const st of [...s.steps, ...(s.late ? [s.late.step] : [])]) if (st.on.kind === 'kjop' && st.on.productId) out.add(st.on.productId);
   }
   // Kakeboksen med syv slag lages av de sju småkakene.
   if (out.has(COOKIE_BOX_FULL)) for (const c of COOKIE_SORTS) out.add(c);

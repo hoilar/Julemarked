@@ -21,7 +21,9 @@ export type AccessoryId =
   | 'brudeslor'
   | 'sloyfe'
   | 'butonniere'
-  | 'brudebukett';
+  | 'brudebukett'
+  | 'refleksvest'
+  | 'lysekrone';
 
 export interface Accessory {
   id: AccessoryId;
@@ -43,7 +45,7 @@ export interface Character {
   micah: Record<string, unknown>;
   accessories: Accessory[];
   /** En til i portrettet (f.eks. brudeparet): tegnes bak og til venstre for hovedfiguren. */
-  partner?: { micah: Record<string, unknown>; accessories: Accessory[] };
+  partner?: { micah: Record<string, unknown>; accessories: Accessory[]; scale?: number };
   likes?: Category[];
   dislikes?: string[]; // fritekst: «alkohol», «butikkjøpt» …
   budget?: [number, number]; // kr per besøk
@@ -87,6 +89,9 @@ export interface Character {
     news?: string;
     /** Bare hjemmelaget (også når figuren ellers kjøper butikkjøpt). */
     homemade?: boolean;
+    /** Fast hentedag (MMDD, f.eks. 1213 = luciadagen) i stedet for `days`. Hen spør tidligst `askFrom` (MMDD). */
+    fixedDue?: number;
+    askFrom?: number;
     /** Navnet som skal stå på varen (skrives med penn). Godtas når navnet inneholder siste ord, f.eks. «Berg». */
     name?: string;
     /** Sjansen per omskrevet etikett for at figuren ser jukset (forstørrelsesglass). */
@@ -591,6 +596,79 @@ export const CHARACTERS: Character[] = [
     story: [
       'Smaker seg gjennom markedet. Liker de det hjemmelagede ditt, får du bestillingen.',
       'Bestiller en kransekake med «Sara og Jonas» på (penn), med forskudd og godt påslag.',
+    ],
+  },
+
+  {
+    id: 'styrer-turid',
+    name: 'Styrer Turid',
+    title: 'Styrer i Tyttebærhaugen barnehage',
+    role: 'stamkunde',
+    personality:
+      'Har styrt Tyttebærhaugen i tjue år og har alltid refleksvesten på. Varm, praktisk og litt stresset i desember. Luciatoget er årets høydepunkt, og i år skal det være ekte lussekatter, ikke fra butikken.',
+    micah: {
+      ...base,
+      seed: 'Styrer Turid',
+      hair: ['pixie'],
+      hairColor: ['c9a227'],
+      baseColor: ['f9c9b6'],
+      glasses: ['round'],
+      glassesProbability: 100,
+      glassesColor: ['2f6b4f'],
+      shirt: ['crew'],
+      shirtColor: ['2f6b4f'],
+      mouth: ['smile'],
+      eyes: ['smiling'],
+      eyebrows: ['up'],
+    },
+    accessories: [{ id: 'refleksvest' }],
+    partner: {
+      scale: 0.72,
+      micah: {
+        ...base,
+        seed: 'Lucia',
+        hair: ['full'],
+        hairColor: ['e8dcc8'],
+        baseColor: ['eab08e'],
+        shirt: ['crew'],
+        shirtColor: ['fbf6e9'],
+        mouth: ['smirk'],
+        eyes: ['eyes'],
+        eyebrows: ['eyelashesUp'],
+      },
+      accessories: [{ id: 'lysekrone' }],
+    },
+    likes: ['kaker', 'mat', 'drikke'],
+    dislikes: ['butikkjøpt', 'nøtter («allergivennlig barnehage»)'],
+    budget: [50, 300],
+    haggle: 'litt',
+    visits: 'Morgener på hverdager, før barnehagen fylles opp',
+    favorite: 'lussekatt',
+    visit: { from: 7, to: 10, chance: 0.15, peakDays: [1, 2, 3, 4, 5], peakChance: 0.3 },
+    buy: { base: 0.7, slope: 1.4 },
+    lines: { yes: '«Den tar jeg med til personalrommet. De fortjener det.»', no: '«Barnehagebudsjettet, vet du. Kanskje neste gang.»' },
+    order: {
+      productId: 'lussekatt',
+      qty: 24,
+      chance: 0.7,
+      days: 0, // fast dag
+      fixedDue: 1213,
+      askFrom: 1206,
+      hours: [7, 9],
+      markup: 0.25,
+      deposit: 0.25,
+      homemade: true,
+      ask: '«Luciatoget vårt går den trettende, og barna skal ha lussekatter etterpå. Kan du bake tjuefire, hjemmelagede? En til hvert barn. Jeg henter dem tidlig, mellom sju og ni. Her er litt i forskudd.»',
+      thanks: '«Å, så fint! Jeg skriver det på tavla i garderoben.»',
+      happy: '«Tjuefire lussekatter! Og de lukter safran helt ut i bilen. Barna kommer til å synge ekstra høyt.»',
+      sad: '«Ingen lussekatter? Barna sang for tomme fat i dag … Forskuddet vil jeg ha tilbake.»',
+      news: 'Luciatoget fra Tyttebærhaugen barnehage stoppet ved {stall} med lussekatter til alle: «Det luktet safran over hele markedet.»',
+    },
+    quote: '«Har du noe som tåler å bli spist av tjue treåringer?»',
+    story: [
+      'Kommer innom på morgenen på vei til barnehagen. Liker hun det du selger, spør hun om luciadagen.',
+      'Bestiller tjuefire hjemmelagede lussekatter til 13. desember, hentes kl. 7–9. Fast dato.',
+      'Går dagen tapt, kan du gjøre det godt igjen med lussekatter til foreldrekaffen før jul.',
     ],
   },
 

@@ -39,6 +39,11 @@ export interface Story {
   finale: string;
   /** Det figuren sier når hen trenger en pause etter at noe gikk galt. */
   retry: string;
+  /**
+   * Fast dato (Lucia-toget): etter `after` (MMDD) er siste trinn (bestillingen til den dagen) byttet ut med `step`,
+   * en trøsteoppgave. Da låser historien seg ikke selv om dagen er passert. `finale` erstatter den vanlige replikken.
+   */
+  late?: { after: number; step: StoryStep; finale: string };
 }
 
 /** Så mange dager figuren holder seg unna (for bestillinger) etter en feil, før du får en ny sjanse. */
@@ -215,10 +220,45 @@ export const STORIES: Story[] = [
     finale: '«Vi fikk bildet fremkalt. Kransekaka di er med, så du må ha et kort.»',
     retry: '«Vi fant en annen anledning å feire. Vi kommer tilbake, altså.»',
   },
+  {
+    id: 'lucia-lussekatter',
+    charId: 'styrer-turid',
+    title: 'Lussekatter til luciadagen',
+    steps: [
+      {
+        hint: 'Selg Styrer Turid noe søtt eller varmt når hun kommer innom om morgenen (oftest på hverdager).',
+        on: { kind: 'kjop' },
+        line: '«Barna synger hos oss den trettende. Har du ovn?»',
+      },
+      {
+        hint: 'Fra 6. desember spør hun om tjuefire hjemmelagede lussekatter til luciadagen. Si ja, og ha dem klare 13. desember kl. 7–9 (oppskriften står i avisa og i Juleheftet).',
+        on: { kind: 'levert' },
+        line: '«Tjuefire lussekatter! Barna kommer til å synge ekstra høyt.»',
+      },
+    ],
+    late: {
+      after: 1213,
+      step: {
+        hint: 'Luciadagen er over. Gjør det godt igjen: selg Styrer Turid lussekatter til foreldrekaffen to ganger før jul.',
+        on: { kind: 'kjop', count: 2, productId: 'lussekatt' },
+        line: '«Foreldrekaffen er reddet. Takk!»',
+      },
+      finale: '«Barna laget denne til deg etter luciatoget, selv om lussekattene kom litt sent. De sa du skulle ha lys i boden.»',
+    },
+    reward: 'lucia_krans',
+    finale: '«Barna laget denne til deg etter luciatoget. De sa du skulle ha lys i boden.»',
+    retry: '«Vi får synge uten lussekatter i år, da. Men kom gjerne innom foreldrekaffen.»',
+  },
 ];
 
 export const STORY_BY_ID: Record<string, Story> = Object.fromEntries(STORIES.map((s) => [s.id, s]));
 export const STORY_OF_CHAR: Record<string, Story> = Object.fromEntries(STORIES.map((s) => [s.charId, s]));
+
+/** Trinn `i` i historien på avisdagen `mmdd` (måned × 100 + dag): trøsteoppgaven når den faste datoen er passert. */
+export function storyStep(story: Story, i: number, mmdd: number): StoryStep | undefined {
+  if (story.late && i === story.steps.length - 1 && mmdd > story.late.after) return story.late.step;
+  return story.steps[i];
+}
 
 /** Hvor mange ganger et trinn må gjøres. */
 export const stepNeed = (step: StoryStep) => (step.on.kind === 'kjop' ? (step.on.count ?? 1) : 1);
