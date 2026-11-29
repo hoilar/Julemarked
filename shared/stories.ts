@@ -195,6 +195,26 @@ export const STORIES: Story[] = [
     finale: '«Jeg lar ringlyset stå igjen hos deg. Boden din er så fotogen!»',
     retry: '',
   },
+  {
+    id: 'brudepar-kransekake',
+    charId: 'brudeparet',
+    title: 'Den store dagen',
+    steps: [
+      {
+        hint: 'Selg Sara og Jonas noe hjemmelaget når de kommer innom etter jobb (oftest fredag og lørdag).',
+        on: { kind: 'kjop' },
+        line: '«Hvis dette er godt, er kransekaka i gode hender.»',
+      },
+      {
+        hint: 'Bak kransekaka de bestiller (oppskriften står i avisa og i Juleheftet), og skriv «Sara og Jonas» på den med penn.',
+        on: { kind: 'levert' },
+        line: '«Sara og Jonas! Den er perfekt.»',
+      },
+    ],
+    reward: 'brudepar_kort',
+    finale: '«Vi fikk bildet fremkalt. Kransekaka di er med, så du må ha et kort.»',
+    retry: '«Vi fant en annen anledning å feire. Vi kommer tilbake, altså.»',
+  },
 ];
 
 export const STORY_BY_ID: Record<string, Story> = Object.fromEntries(STORIES.map((s) => [s.id, s]));

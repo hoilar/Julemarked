@@ -1,5 +1,51 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Historiepynt og vare til nye historiefigurer – grafikk klar (29.11.2026)
+
+Alle seks PNG-filer er levert til stiene under, med riktige størrelser og festekanter.
+Originaler, beskrivelser, metadata og kontrollark ligger i `GFX_assets/planlagte/historiepynt-2/`.
+Nye motiver er vist sammen med tidligere historiepynt på alle tre bodfrontene. Lucialyset har
+fire lyspunkter justert til flammetuppene på samme 80 × 110-lerret som kransen. Hostesafta er
+kontrollert i 40 px. Varelisten er oppdatert. `tools/spillbilder.py` er kjørt (200 kopier,
+79 allerede små nok, 0 mangler). Nye historier og dekor-/produktkoblinger er ikke bygd i denne leveransen.
+
+**Lagt inn i spillet 29.11.2026:** H10 (`brudepar_kort` i `shared/decor.ts`) sammen med historien til brudeparet. H11–H12b og hostesafta venter på at Lucia-toget, Kransekakekomiteen og Bestemor Gunn bygges.
+
+**Portrettet av brudeparet** er tegnet i koden i samme stil som DiceBear-figurene: to personer i ett portrett (`partner` i `shared/characters.ts`) og fire nye tilbehør i `shared/portrait.ts` (brudeslør med blomsterkrans, sløyfe, blomst på jakkeslaget og brudebukett).
+
+Fire nye historier er planlagt (konseptet 12.8, «Nye historiefigurer»): Bestemor Gunn, brudeparet, Lucia-toget og
+Kransekakekomiteen. Portrettene lages med DiceBear i koden og trenger ingen bestilling. Det som trengs, er
+historiepynten de gir og hostesafta til Bestemor Gunn.
+
+**Historiepynt (H10–H12b):** samme stil, regler og prompt som «Historiepynt til bodfronten» lenger ned (H1–H8):
+hjemmelaget eller personlig, liten gullstjerne eller gullbånd et sted på motivet, gjennomsiktig PNG, rett forfra,
+uten skygge på bakken og uten lesbar tekst. Bruk H1–H8 i `client/public/art/bodfront/` som stilreferanse, i tillegg til
+`d06-trehjerte.png` og `d13-krans-kongler.png`. (H9 er holdt av til en eventuell pynt fra Bestemor Gunn.)
+
+| # | Fil | Hva | Plass | Størrelse | Feste | Merknad |
+|---|---|---|---|---|---|---|
+| H10 | `h10-brudepar-kort.png` | Takkekort fra brudeparet: et lite fotografi av et brudepar foran en høy kransekake, i kremhvit kortramme med gullkant, festet med en rød tegnestift | Sidepanel | 180×140 | Midtstilt | Brudeparet er små og enkle i bildet. Kransekaka med norske flagg skal synes. Ingen tekst |
+| H11 | `h11-lucia-krans.png` | Luciakrans av grønt tyttebærlyng med fire hvite stearinlys, på en liten trefot | Bakken | 80×110 | Foten i nedre kant | Barnehagepreg: et rødt sløyfebånd og en papirstjerne festet til den |
+| H11b | `h11b-lucia-krans-glod.png` | Gult lys fra de fire flammene | (samme) | 80×110 | Samme lerret som H11 | Eget lag, vises når det er mørkt (som `d25b`) |
+| H12 | `h12-vel-diplom.png` | Innrammet diplom fra Velforeningen med rød segllakk og en tegnet kransekake øverst | Sidepanel | 180×150 | Midtstilt | Litt høytidelig og gammeldags. Ulesbare skrivestreker i stedet for tekst |
+| H12b | `h12b-vel-pokal.png` | Liten vandrepokal i messing med en kransekake på toppen og et rødt bånd rundt hanken | Stolpe | 90×120 | Hengt i båndet i øvre kant | Hjemmesnekret, ikke sportspokal. Gullstjernen kan være på foten |
+
+**Vare til Bestemor Gunn (V1):** samme stil som varene fra de hemmelige oppskriftene (se «Hemmelige oppskrifter»
+lenger ned).
+
+| # | Fil | Størrelse | Hva |
+|---|---|---|---|
+| V1 | `client/public/art/goods/hostesaft.png` | 128×128 | Brun medisinflaske med kork og håndskrevet papiretikett med et rødt kors, og en snor rundt halsen. Ser uskyldig ut, men væsken er litt for klar og gyllen. Ingen lesbar tekst |
+
+Til sammen 6 filer: 4 motiver, 1 lyslag og 1 vare.
+
+Lever originaler til `GFX_assets/planlagte/historiepynt-2/originaler/` og ferdige bilder til
+`client/public/art/bodfront/` (H10–H12b) og `client/public/art/goods/` (V1). Lag gjerne et kontrollark med de nye
+sammen med H1–H8 på en bodfront.
+
+**Senere spillarbeid:** bygg historiene (`shared/stories.ts`, `shared/characters.ts`), sett `file` og `glow`
+på historiepynten i `shared/decor.ts`, sett `image` på hostesafta og kjør `py tools/spillbilder.py`.
+
 ## Markedskart med 120 boder – valgt oppsett 1 med nye detaljer
 
 Nyeste grafikkleveranse ligger i `GFX_assets/kart-120-boder-3x3-med-detaljer-v3/`, med butikkhusene under.

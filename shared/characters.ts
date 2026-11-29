@@ -17,7 +17,11 @@ export type AccessoryId =
   | 'oreklokker'
   | 'skjerf'
   | 'perlekjede'
-  | 'slips';
+  | 'slips'
+  | 'brudeslor'
+  | 'sloyfe'
+  | 'butonniere'
+  | 'brudebukett';
 
 export interface Accessory {
   id: AccessoryId;
@@ -38,6 +42,8 @@ export interface Character {
   /** Faste DiceBear «Micah»-valg (samme navn som i biblioteket). */
   micah: Record<string, unknown>;
   accessories: Accessory[];
+  /** En til i portrettet (f.eks. brudeparet): tegnes bak og til venstre for hovedfiguren. */
+  partner?: { micah: Record<string, unknown>; accessories: Accessory[] };
   likes?: Category[];
   dislikes?: string[]; // fritekst: «alkohol», «butikkjøpt» …
   budget?: [number, number]; // kr per besøk
@@ -408,7 +414,7 @@ export const CHARACTERS: Character[] = [
     micah: {
       ...base,
       seed: 'Per Penn',
-      hair: ['dougFunny'],
+      hair: ['fonze'],
       hairColor: ['77311d'],
       baseColor: ['f9c9b6'],
       glasses: ['square'],
@@ -508,6 +514,83 @@ export const CHARACTERS: Character[] = [
     story: [
       'Kjøper luguberte varer om natta. Tipser du politiet om henne, slutter Fyren å svare på SMS.',
       'Bestiller fem pakker kinaputter med halvparten i forskudd (12.4: i spillet). Ingen avisoppslag, naturligvis.',
+    ],
+  },
+
+  {
+    id: 'brudeparet',
+    name: 'Sara og Jonas',
+    title: 'Brudeparet som gifter seg rett før jul',
+    role: 'stamkunde',
+    personality:
+      'Skal gifte seg om få dager og har alt under kontroll, bortsett fra kransekaka. Sara har lister, Jonas har magefølelse. De smaker seg gjennom markedet for å finne den som kan bake til den store dagen.',
+    micah: {
+      ...base,
+      seed: 'Sara',
+      hair: ['full'],
+      hairColor: ['77311d'],
+      baseColor: ['f9c9b6'],
+      earrings: ['stud'],
+      earringsProbability: 100,
+      earringColor: ['f6f1e7'],
+      shirt: ['open'],
+      shirtColor: ['f6f1e7'],
+      mouth: ['laughing'],
+      eyes: ['smiling'],
+      eyebrows: ['eyelashesUp'],
+      nose: ['tound'],
+    },
+    accessories: [
+      { id: 'brudeslor', color: 'f6f1e7', color2: 'e8a0b4' },
+      { id: 'brudebukett', color: 'f6f1e7', color2: 'e8a0b4' },
+    ],
+    partner: {
+      micah: {
+        ...base,
+        seed: 'Jonas',
+        hair: ['fonze'],
+        hairColor: ['362c47'],
+        baseColor: ['eab08e'],
+        facialHair: ['scruff'],
+        facialHairProbability: 100,
+        facialHairColor: ['362c47'],
+        shirt: ['collared'],
+        shirtColor: ['1a1a1a'],
+        mouth: ['smile'],
+        eyes: ['eyes'],
+        eyebrows: ['up'],
+      },
+      accessories: [
+        { id: 'sloyfe', color: '1a1a1a' },
+        { id: 'butonniere', color: 'f6f1e7', color2: '3f7a4f' },
+      ],
+    },
+    likes: ['kaker', 'drikke', 'dekor'],
+    dislikes: ['butikkjøpt', 'stress'],
+    budget: [150, 600],
+    haggle: 'litt',
+    visits: 'Ettermiddager etter jobb, særlig fredag og lørdag',
+    visit: { from: 15, to: 19, chance: 0.15, peakDays: [5, 6], peakChance: 0.4 },
+    buy: { base: 0.7, slope: 1.2, homemadeOnly: true },
+    lines: { yes: '«Den smaker bryllup! Ikke sant, Jonas?»', no: '«Vi må holde budsjettet. Bryllupet, vet du.»' },
+    order: {
+      productId: 'kransekake',
+      chance: 0.6,
+      days: 3,
+      markup: 0.4,
+      deposit: 0.3,
+      homemade: true,
+      name: 'Sara og Jonas',
+      ask: '«Vi gifter oss på lørdag, og vi har ingen kransekake! Kan du bake en til oss, hjemmelaget, med «Sara og Jonas» på? Her er litt i forskudd.»',
+      thanks: '«Du redder bryllupet vårt. Bokstavelig talt.»',
+      happy: '«Sara og Jonas! Den er perfekt. Kom gjerne innom på dansen.»',
+      sad: '«Ingen kransekake? Til bryllupet vårt? … Forskuddet, takk.»',
+      news: 'Kransekaka fra {stall} sto til tolv i bryllupet til Sara og Jonas: «Gjestene spurte hvor vi hadde den fra.»',
+    },
+    quote: '«Smaker dette bryllup, synes du?»',
+    story: [
+      'Smaker seg gjennom markedet. Liker de det hjemmelagede ditt, får du bestillingen.',
+      'Bestiller en kransekake med «Sara og Jonas» på (penn), med forskudd og godt påslag.',
     ],
   },
 

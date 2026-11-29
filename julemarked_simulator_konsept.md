@@ -657,6 +657,50 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
   - Hva den skal lages av, og om den lages i kjelen.
   - Hvilken trøstepremie Gunn skal gi.
 
+**Nye historiefigurer (idé, 29.11.2026).** Neste runde etter de åtte første historiene. Rekkefølgen er forslaget til hva som bygges først. Grafikken er bestilt i GRAFIKK.md («Historiepynt og vare til nye historiefigurer»). Portrettene lages som før med DiceBear i `shared/characters.ts`, med tilbehør oppå.
+
+*Først (går med trinnene som finnes i dag):*
+
+- **Bestemor Gunn – oppskriftsbyttet.** Se over. Trenger byttetrinnet «gi en oppskrift». Belønningen er en oppskrift, ikke pynt, men hostesafta trenger en vareillustrasjon (`goods/hostesaft.png`).
+- ✅ Bygd 29.11.2026: **Brudeparet Sara og Jonas – «Den store dagen».** Et ungt par som skal gifte seg midt i julestria («på lørdag», altså om tre dager når de bestiller). De kommer etter jobb, oftest fredag og lørdag, og kjøper bare hjemmelaget. Portrettet viser dem begge, med eget tilbehør (slør, blomsterkrans, sløyfe, bukett). Kransekaka er dermed en historieoppskrift: den får en fast dag i avisa før 15. desember og står i Juleheftet.
+  - *Trinn 1 (kjop):* selg dem noe hjemmelaget. De smaker og vurderer deg: «Hvis dette er godt, er kransekaka i gode hender.»
+  - *Trinn 2 (levert):* de bestiller én kransekake med 30 % forskudd og navnene deres på (penn, som Familien Berg). Godt påslag, rundt 40 %.
+  - *Belønning:* historiepynt H10, takkekortet med bryllupsbildet. Avisa skriver «Kransekaka fra {stall} sto til tolv i bryllupet».
+  - *Feiler du:* et sint leserinnlegg i avisa («Bryllupet uten kransekake»), litt omdømme borte, og ny sjanse etter pausen som ellers. I fortellingen «fant de en ny anledning», så historien låser seg ikke.
+  - Kransekaka finnes i Juleheftet og i avisa. Den tar 4 timer i bakemaskinen, så bestillingen tester planlegging.
+- **Lucia-toget fra Tyttebærhaugen barnehage – «Lussekatter til lussinatta».** Styrer Turid bestiller lussekatter til luciatoget.
+  - *Trinn 1 (kjop):* selg henne noe varmt eller søtt en morgen. «Barna synger hos oss den trettende. Har du ovn?»
+  - *Trinn 2 (levert):* 40 lussekatter, hentes **13. desember mellom kl. 07 og 09**. Ny regel: en bestilling med **fast hentedag** i kalenderen i stedet for «om tre dager». Hun spør tidligst 6. desember, så det er tid.
+  - *Belønning:* historiepynt H11, en luciakrans med lys (eget lyslag som gløder i mørket). Virkning: flere kunder i mørket. Avisa trykker et bilde av toget foran boden.
+  - *Feiler du:* «Barna sang for tomme fat.» Datoen er fast, så det kommer ingen ny luciadag. I stedet får du en trøsteoppgave (selg henne fem lussekatter før jul) som gir en enklere pynt. Unntaket fra «ingen historie låser seg» er bevisst: luciadagen er bare én gang.
+  - Lussekattene finnes i Juleheftet og i avisa. De trenger safran, så det gir en grunn til å handle den.
+
+*Deretter (trenger en ny regel):*
+
+- **Kransekakekomiteen i Velforeningen – «Velforeningens julebord».** Gir den som ligger bakpå en sjanse, i tråd med at en god start ikke skal gjøre deg trygg.
+  - Komiteen (tre damer, ledet av fru Lund) melder i avisa 14. desember: «Velforeningen søker kransekake til julebordet 20. desember.»
+  - Ny regel: **én bestilling for hele markedet.** Bodene som vil være med, svarer i telefonen. De tre første som leverer en kransekake innen 19. desember kl. 18, får godt betalt (rundt 2 × prisen) og et diplom.
+  - *Belønning:* historiepynt H12, diplomet fra Velforeningen, og omtale i avisa. Den første som leverer, får i tillegg vandrepokalen (H12b), som går videre til vinneren neste sesong.
+  - En sen spiller kan vinne med Juleheftet (fra 15. desember), så heftet blir verdt noe for dem som ble med sent.
+  - Vinnersjansen er lik for alle, uavhengig av omsetning. Det er poenget.
+
+*Idébank (ikke prioritert):*
+
+| Figur | Kort | Trenger |
+|---|---|---|
+| Russen | Bestiller 20 nisseluer med russenavnet på. Unge kunder liker det, Fru Kvist ikke. | Bestillingstrinnet, navn virker allerede |
+| Turisten Hiroshi | Vil ha «noe ekte norsk» og betaler 50 % ekstra for tre forskjellige hjemmelagede varer. Bilde i avisa. | Salgstrinnet |
+| Bestefar Bjarne | Kjøper én vare fra hver kategori på bordet. Minst fire kategorier gir et gammelt fotografi som pynt. | Sjekk av kategorier på bordet |
+| Den hemmelige anmelderen | Handler anonymt. Terningkastet kommer i avisa dagen etter, ut fra pris, omdømme og pynt. | Skjult salg |
+| Snødama som tiner | Kommer bare i mildvær og vil ha noe kaldt. Gir en gulrotnese som pynt som virker i mildvær. | Trinn som avhenger av været |
+| «Fiskern» | Natt-Noras fetter bytter en lukket kasse mot en lugubert vare. Innholdet er tilfeldig, fra kull til noe sjeldent. | Byttetrinn |
+| Tyven som angrer | Kommer med noe som ble stjålet fra en annen bod. Lever tilbake (omdømme) eller selg til Natt-Nora (penger, risiko for Tyttebærpolitiet). | Byttetrinn, kobling til tyverier |
+| Rema-Rita og prissamarbeidet | Vil «avtale» priser. Bonus i noen dager, men risiko for at «Konkurransetilsynet» skriver om det og gir bot. Bygges sammen med parodien på prissamarbeid. | Ny regel |
+| Juleølbryggeren Arne | Smaker hjemmebrygget ditt, så bestilling til «gutta på hytta». Hemmelig oppskrift «Arnes julebokk». Kobles til skjenketid og tysting. | Bestillingstrinnet |
+| Postmannen med feil pakke | Pakke til en annen bod: lever riktig (liten belønning) eller åpne den (noe tilfeldig, risiko for avisa). | Byttetrinn |
+
+**Åpent:** Skal one-shots (Gunn, Hiroshi, Bjarne) gi svakere pynt enn historiepynten, eller bare penger og avisomtale? Skal de nye figurene ha egne hus på markedskartet, som de åtte første?
+
 ### 12.9 Nye idéer (26.11.2026)
 
 Ingen av disse er bestemt for desembertesten ennå. Tallene er forslag.

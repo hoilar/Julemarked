@@ -288,6 +288,13 @@ def main():
     if (ROOT/'GFX_assets/planlagte/hemmelige-oppskrifter/leveranse.json').exists():
         panel = (ROOT/'tools/hemmelige-varer-panel.html').read_text(encoding='utf-8')
         html = html.replace('<div class="table-wrap">', '<!-- HEMMELIGE-VARER-START -->'+panel+'<!-- HEMMELIGE-VARER-SLUTT --><div class="table-wrap">')
+    html = re.sub(r'<!-- HISTORIEPYNT-2-START -->[\s\S]*?<!-- HISTORIEPYNT-2-SLUTT -->', '', html)
+    story2file=ROOT/'GFX_assets/planlagte/historiepynt-2/leveranse.json'
+    if story2file.exists():
+        entries=json.loads(story2file.read_text(encoding='utf-8'))['items']
+        links=''.join(f'<li><a href="{escape(item["file"], quote=True)}">{escape(item["id"])}</a> · {item["size"][0]} × {item["size"][1]} px</li>' for item in entries)
+        panel=(ROOT/'tools/historiepynt-2-panel.html').read_text(encoding='utf-8').replace('<!-- HISTORIEPYNT-2-FILER -->',f'<details><summary>Alle seks filer</summary><ul>{links}</ul></details>')
+        html=html.replace('<div class="table-wrap">','<!-- HISTORIEPYNT-2-START -->'+panel+'<!-- HISTORIEPYNT-2-SLUTT --><div class="table-wrap">')
     html = re.sub(r'<!-- JULEHEFTE-START -->[\s\S]*?<!-- JULEHEFTE-SLUTT -->', '', html)
     if (ROOT/'GFX_assets/planlagte/julehefte/leveranse.json').exists():
         panel=(ROOT/'tools/julehefte-panel.html').read_text(encoding='utf-8')

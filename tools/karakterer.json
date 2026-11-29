@@ -265,6 +265,39 @@
       "path": "client/public/art/figurer/natt-nora.svg"
     },
     {
+      "id": "brudeparet",
+      "name": "Sara og Jonas",
+      "title": "Brudeparet som gifter seg rett før jul",
+      "role": "Stamkunder",
+      "inGame": null,
+      "personality": "Skal gifte seg om få dager og har alt under kontroll, bortsett fra kransekaka. Sara har lister, Jonas har magefølelse. De smaker seg gjennom markedet for å finne den som kan bake til den store dagen.",
+      "quote": "«Smaker dette bryllup, synes du?»",
+      "likes": [
+        "Kaker",
+        "Drikke",
+        "Dekor"
+      ],
+      "dislikes": [
+        "butikkjøpt",
+        "stress"
+      ],
+      "budget": [
+        150,
+        600
+      ],
+      "haggle": "litt",
+      "visits": "Ettermiddager etter jobb, særlig fredag og lørdag",
+      "story": [
+        "Smaker seg gjennom markedet. Liker de det hjemmelagede ditt, får du bestillingen.",
+        "Bestiller en kransekake med «Sara og Jonas» på (penn), med forskudd og godt påslag."
+      ],
+      "accessories": [
+        "Brudeslør med blomsterkrans",
+        "Brudebukett"
+      ],
+      "path": "client/public/art/figurer/brudeparet.svg"
+    },
+    {
       "id": "tyttebaerpolitiet",
       "name": "Betjent Tore Tyttebær",
       "title": "Tyttebærpolitiet",

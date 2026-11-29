@@ -140,6 +140,66 @@ export const ACCESSORIES: Record<AccessoryId, { name: string; head: boolean; svg
   <path d="M180 314 L 194 314 L 206 350 L 187 368 L 168 350 Z" fill="#${color}" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
 </g>`,
   },
+  // Brudeparet: slør med blomsterkrans, sløyfe, blomst på jakka og brudebukett.
+  brudeslor: {
+    name: 'Brudeslør med blomsterkrans',
+    head: true,
+    svg: ({ color = 'f6f1e7', color2 = 'e8a0b4' }) => {
+      const flowers = [0, 1, 2, 3, 4, 5, 6]
+        .map((i) => {
+          const t = i / 6;
+          const x = (1 - t) ** 2 * 96 + 2 * (1 - t) * t * 184 + t ** 2 * 272;
+          const y = (1 - t) ** 2 * 96 + 2 * (1 - t) * t * 34 + t ** 2 * 96;
+          const c = i % 2 ? color2 : color;
+          return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" fill="#${c}" stroke="#000" stroke-width="4"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#c9a227"/>`;
+        })
+        .join('');
+      return `<g>
+  <path d="M92 100 C 60 170, 52 250, 40 340 L 110 352 C 104 270, 100 190, 112 112 Z" fill="#${color}" fill-opacity="0.72" ${LINE}/>
+  <path d="M276 100 C 308 170, 318 250, 330 340 L 260 352 C 266 270, 270 190, 258 112 Z" fill="#${color}" fill-opacity="0.72" ${LINE}/>
+  <path d="M70 200 C 76 250, 70 300, 64 336 M298 200 C 294 250, 300 300, 306 336" fill="none" stroke="#${shade(color, 0.82)}" stroke-width="4"/>
+  <path d="M92 104 Q 184 40 276 104" fill="none" stroke="#3f7a4f" stroke-width="10" stroke-linecap="round"/>
+  ${[118, 160, 208, 250].map((x) => `<ellipse cx="${x}" cy="${x < 184 ? 80 - (x - 96) / 3 : 52 + (x - 184) / 3}" rx="11" ry="5" fill="#4f8f5f" stroke="#000" stroke-width="2" transform="rotate(${x < 184 ? -30 : 30} ${x} ${x < 184 ? 80 - (x - 96) / 3 : 52 + (x - 184) / 3})"/>`).join('')}
+  ${flowers}
+</g>`;
+    },
+  },
+  sloyfe: {
+    name: 'Sløyfe',
+    head: false,
+    svg: ({ color = '1a1a1a' }) => `<g>
+  <path d="M187 304 L 150 286 L 146 324 Z" fill="#${color}" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M187 304 L 224 286 L 228 324 Z" fill="#${color}" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M158 296 L 160 314 M216 296 L 214 314" stroke="#${shade(color === '1a1a1a' ? '555555' : color, 0.9)}" stroke-width="3"/>
+  <rect x="176" y="294" width="22" height="20" rx="5" fill="#${shade(color === '1a1a1a' ? '333333' : color, 0.85)}" stroke="#000" stroke-width="4"/>
+</g>`,
+  },
+  butonniere: {
+    name: 'Blomst på jakkeslaget',
+    head: false,
+    svg: ({ color = 'f6f1e7', color2 = '3f7a4f' }) => `<g transform="rotate(-12 122 330)">
+  <path d="M122 334 L 110 360 M122 334 L 136 358" stroke="#${color2}" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="108" cy="340" rx="13" ry="6" fill="#${color2}" stroke="#000" stroke-width="3" transform="rotate(-35 108 340)"/>
+  <ellipse cx="136" cy="342" rx="13" ry="6" fill="#${color2}" stroke="#000" stroke-width="3" transform="rotate(35 136 342)"/>
+  <circle cx="122" cy="322" r="17" fill="#${color}" stroke="#000" stroke-width="4"/>
+  <path d="M114 318 Q 122 308 130 318 Q 122 330 114 318" fill="none" stroke="#${shade(color, 0.75)}" stroke-width="3"/>
+  <circle cx="122" cy="320" r="4" fill="#${shade(color, 0.7)}"/>
+</g>`,
+  },
+  brudebukett: {
+    name: 'Brudebukett',
+    head: false,
+    svg: ({ color = 'f6f1e7', color2 = 'e8a0b4' }) => {
+      const blooms: [number, number, string][] = [
+        [102, 318, color], [134, 308, color2], [164, 322, color], [118, 342, color2], [150, 346, color], [86, 344, color],
+      ];
+      return `<g>
+  ${[[78, 330, -40], [176, 334, 40], [96, 360, -70], [160, 362, 70]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="20" ry="8" fill="#4f8f5f" stroke="#000" stroke-width="3" transform="rotate(${r} ${x} ${y})"/>`).join('')}
+  ${blooms.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="18" fill="#${c}" stroke="#000" stroke-width="4"/><path d="M${x - 8} ${y - 2} Q ${x} ${y - 12} ${x + 8} ${y - 2}" fill="none" stroke="#${shade(c, 0.75)}" stroke-width="3"/>`).join('')}
+  <path d="M100 364 Q 126 376 152 364" fill="none" stroke="#c9a227" stroke-width="7" stroke-linecap="round"/>
+</g>`;
+    },
+  },
 };
 
 /** Ansiktsuttrykk som kan settes over de faste valgene (f.eks. sur eller glad i kundevinduet). */
@@ -155,9 +215,21 @@ export function characterSvg(c: Character, face: FaceOverride = {}): string {
   if (face.mouth) opts.mouth = [face.mouth];
   if (face.eyes) opts.eyes = [face.eyes];
   if (face.eyebrows) opts.eyebrows = [face.eyebrows];
+  const main = personSvg(opts, c.accessories);
+  if (!c.partner) return main;
+  // To i samme portrett (brudeparet): partneren bak til venstre, hovedfiguren foran til høyre, begge litt mindre.
+  // Samme kvadratiske lerret som ellers, så portrettet passer der de andre portrettene står.
+  const nest = (svg: string, x: number, y: number, size: number) =>
+    svg.replace(/^<svg[^>]*>/, `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="-25 -50 410 410" overflow="visible">`);
+  const back = personSvg({ ...c.partner.micah }, c.partner.accessories, true);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-25 -50 410 410" fill="none" width="256" height="256">${nest(back, -82, -40, 370)}${nest(main, 55, -15, 375)}</svg>`;
+}
+
+/** Én person: DiceBear-figuren pluss tilbehøret. `wide` = alltid utvidet lerret (for å settes sammen med en til). */
+function personSvg(opts: Record<string, unknown>, accessories: Accessory[], wide = false): string {
   let svg = createAvatar(micah, opts as never).toString();
-  const extra = c.accessories.map((a) => ACCESSORIES[a.id].svg(a)).join('');
-  if (c.accessories.some((a) => ACCESSORIES[a.id].head))
+  const extra = accessories.map((a) => ACCESSORIES[a.id].svg(a)).join('');
+  if (wide || accessories.some((a) => ACCESSORIES[a.id].head))
     svg = svg.replace('viewBox="0 0 360 360"', 'viewBox="-25 -50 410 410"'); // samme utvidelse som nisselua hadde
   return svg.replace(/<\/svg>\s*$/, `${extra}</svg>`);
 }
