@@ -821,6 +821,16 @@ Parodi på en kjent annonseside, med ordrebok som markedet i Eve Online. Appen l
      - **Ordregrensen:** kjøps- og salgsordre teller sammen, også på svartebørsen. Grensen er 5, eller 10 med Funnet Pluss (25 kr per dag som regning i postkassa). Pluss kan ikke sies opp med mer enn 5 åpne ordre.
      - **Prisgraf:** søyler for antall handlet per dag siste uke, med snittpris per stk. Bare handler mellom spillerne teller (`funnet_trades`).
      - **Lenke per ordre** (`#funnet/k12` eller `#funnet/s5`, med 🔗-knappen): åpner riktig marked og vare, og markerer ordren.
+  - ✅ **Endret 30.11.2026 (etter de første testene):**
+    - **Kartongen er valgfri.**
+      - Varer legges ut rett fra lageret og forsvinner derfra mens de ligger ute. Det koster 15 kr i gebyr.
+      - En ferdig teipet kartong legges ut uten gebyr.
+      - Funnet holder varene til de er solgt (`place = 'funnet'`, tabellen `funnet_held`).
+      - Kjøperen får varene i en teipet kartong med posten. Kommer de i retur, kommer de også i teipet kartong.
+    - **Kjøpsordre** kan fylles rett fra lageret.
+    - **Teipen** virker bare når alt i kartongen er likt.
+    - **Varenøkler** (`keyOf`): oppskriftslapper og rabattkuponger, også de man har klippet selv, kan selges mellom spillerne, med én linje per oppskrift og kupong. Kopinøkler og såpeavtrykk handles på svartebørsen, med én linje per bod.
+    - **Lista** har filteret «Bare med spillerordre» og grupper som kan lukkes.
   3. ✅ **Bygd 30.11.2026:** svartebørsen og Funnet-indeksen i avisa.
      - **Tilgang:** 2000 kr kontant via SMS til Fyren, og gjelder resten av sesongen. Da kommer appen Svartebørs på telefonen.
      - **Siden:** samme som Funnet, men mørk. Her handles bare nøkler og luguberte varer, og bare de med tilgang ser ordrene.

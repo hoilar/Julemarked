@@ -1,5 +1,29 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Håndboka: tre nye sideikoner – grafikk klar (30.11.2026)
+
+Alle tre PNG-filer er levert til stiene under i 64 × 64 med transparent bakgrunn.
+Originaler, beskrivelser, metadata og kontrollark ligger i `GFX_assets/planlagte/handbok-2/`.
+Kontrollert i 24 px ved siden av de tidligere sideikonene. Varelisten og den samlede
+håndbokoversikten er oppdatert. `tools/spillbilder.py` er kjørt (206 kopier, 80 allerede
+små nok, 0 mangler). Spillkoden er ikke endret; filene følger det eksisterende bildeoppslaget.
+
+Håndboka har fått tre nye sider (`shared/handbook.ts`). De nye ikonene er levert til det eksisterende bildeoppslaget (`onerror` i
+`handbookPage` beholder emoji som reserve). Samme stil og regler som sideikonene i «Bodeierhåndboka» lenger ned (H4): 64 × 64, tydelig omriss
+som leses i 24 px, varm pikselstil, mørk kontur, lys fra øvre venstre og ingen lesbar tekst. Lappen (svartebørsen)
+har den mørkere, nattlige paletten som de andre lappene (H4.22–H4.30).
+
+| # | Fil | Side | Motiv |
+|---|---|---|---|
+| H4.31 | `client/public/art/handbok/funnet.png` | Funnet.no – handel mellom bodene | Teipet pappkartong med en blå prislapp, og et lite forstørrelsesglass foran (samme motiv som `app-funnet.png`, forenklet) |
+| H4.32 | `client/public/art/handbok/meldinger.png` | Meldinger og chat | To snakkebobler som overlapper, én blå og én hvit, med tre prikker i den hvite |
+| H4.33 | `client/public/art/handbok/svartebors.png` | Svartebørsen (hemmelig lapp) | Mørk kartong i skygge med en blå lykt ved siden av, som Noras (h07). Skal se lyssky ut og skille seg tydelig fra H4.31 |
+
+Til sammen 3 filer. Lever originaler og kontrollark (alle tre i 24 px ved siden av de andre sideikonene) til
+`GFX_assets/planlagte/handbok-2/`.
+
+**Når de er levert:** filnavnene er de samme som side-id-ene, så de vises av seg selv. Kjør `py tools/spillbilder.py`.
+
 ## Funnet.no og svartebørsen – grafikk klar (30.11.2026)
 
 Alle ti PNG-filer er levert til stiene under i riktige størrelser. Originaler, beskrivelser,

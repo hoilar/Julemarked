@@ -288,6 +288,13 @@ def main():
     if (ROOT/'GFX_assets/planlagte/hemmelige-oppskrifter/leveranse.json').exists():
         panel = (ROOT/'tools/hemmelige-varer-panel.html').read_text(encoding='utf-8')
         html = html.replace('<div class="table-wrap">', '<!-- HEMMELIGE-VARER-START -->'+panel+'<!-- HEMMELIGE-VARER-SLUTT --><div class="table-wrap">')
+    html = re.sub(r'<!-- HANDBOK-2-START -->[\s\S]*?<!-- HANDBOK-2-SLUTT -->', '', html)
+    handbook2file=ROOT/'GFX_assets/planlagte/handbok-2/leveranse.json'
+    if handbook2file.exists():
+        entries=json.loads(handbook2file.read_text(encoding='utf-8'))['items']
+        links=''.join(f'<li><a href="{escape(item["file"], quote=True)}">{escape(item["id"])}</a> · 64 × 64 px</li>' for item in entries)
+        panel=(ROOT/'tools/handbok-2-panel.html').read_text(encoding='utf-8').replace('<!-- HANDBOK-2-FILER -->',f'<details><summary>Alle tre filer</summary><ul>{links}</ul></details>')
+        html=html.replace('<div class="table-wrap">','<!-- HANDBOK-2-START -->'+panel+'<!-- HANDBOK-2-SLUTT --><div class="table-wrap">')
     html = re.sub(r'<!-- FUNNET-START -->[\s\S]*?<!-- FUNNET-SLUTT -->', '', html)
     funnetfile=ROOT/'GFX_assets/planlagte/funnet/leveranse.json'
     if funnetfile.exists():

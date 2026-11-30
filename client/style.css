@@ -2390,3 +2390,15 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 .sms.out .funnet-card { background: rgba(255, 255, 255, 0.22); }
 /* Lange ord og lenker i meldinger brytes inne i boblen (ikke ut av telefonen). */
 .sms { overflow-wrap: anywhere; min-width: 0; }
+/* Funnet: grupper som kan lukkes, og filteret */
+.funnet-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.funnet-groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.funnet-groups .funnet-types { margin: 0 0 4px 6px; }
+button.funnet-group { width: 100%; display: flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; padding: 3px 4px; border: 0; background: transparent; box-shadow: none; color: #5a6f88; text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+button.funnet-group small { text-transform: none; letter-spacing: 0; opacity: 0.8; }
+button.funnet-group:hover { color: #1d2a3a; }
+.funnet-page.black button.funnet-group { color: #8a98a8; }
+.funnet-page.black button.funnet-group:hover { color: #d8e0ea; }
+/* Skrivefeltene på Funnet følger siden (lys), ikke nattmodusen i spillet. Svartebørsen er mørk. */
+.funnet-page:not(.black) input, .funnet-page:not(.black) select { background: #fff; color: #1d2a3a; border: 1px solid #b8c8da; }
+.funnet-page.black input, .funnet-page.black select { background: #0f141b; color: #d8e0ea; border: 1px solid #3a4656; }

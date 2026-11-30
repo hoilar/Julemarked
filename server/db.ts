@@ -211,6 +211,9 @@ db.exec("CREATE TABLE IF NOT EXISTS funnet_orders (id INTEGER PRIMARY KEY, marke
 if (!hasColumn('funnet_orders', 'black')) db.exec('ALTER TABLE funnet_orders ADD COLUMN black INTEGER NOT NULL DEFAULT 0');
 // Salgsordre: en teipet kartong (item_id) med qty × type_id til fast pris for hele kartongen. black = svartebørsen.
 db.exec("CREATE TABLE IF NOT EXISTS funnet_sales (id INTEGER PRIMARY KEY, market_id INTEGER NOT NULL, player_id INTEGER NOT NULL, stall_id INTEGER NOT NULL, item_id INTEGER NOT NULL, type_id TEXT NOT NULL, qty INTEGER NOT NULL, price INTEGER NOT NULL, black INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', buyer_id INTEGER)");
+if (!hasColumn('funnet_sales', 'held')) db.exec('ALTER TABLE funnet_sales ADD COLUMN held INTEGER NOT NULL DEFAULT 0'); // 1 = Funnet holder varene
+// Løse varer Funnet holder for en salgsordre (place = 'funnet' i items).
+db.exec('CREATE TABLE IF NOT EXISTS funnet_held (sale_id INTEGER NOT NULL, item_id INTEGER NOT NULL)');
 // Handler mellom spillerne (prisgraf og Funnet-indeksen i avisa). price = kr per stk.
 db.exec('CREATE TABLE IF NOT EXISTS funnet_trades (id INTEGER PRIMARY KEY, market_id INTEGER NOT NULL, type_id TEXT NOT NULL, qty INTEGER NOT NULL, price REAL NOT NULL, black INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)');
 // Funnet Pluss (regning hver dag) og tilgang til svartebørsen (kjøpt hos Fyren, hele sesongen).
