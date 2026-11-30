@@ -2384,3 +2384,9 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 /* Funnet.no er lys: ghost-knappene (Til boden, ✕, 🔗) trenger mørk tekst her. Svartebørsen har sin egen regel over. */
 .funnet-page:not(.black) button.ghost { color: #1d2a3a; background: #fff; border: 1px solid #b8c8da; box-shadow: none; }
 .funnet-page:not(.black) button.ghost:hover { background: #eef4fb; }
+/* Lenker i chatten: vanlige lenker, og Funnet-ordre som et lite kort */
+.sms .chat-link { color: inherit; text-decoration: underline; word-break: break-all; }
+.sms .funnet-card { display: inline-block; margin: 2px 0; padding: 3px 8px; border-radius: 8px; background: rgba(47, 125, 225, 0.15); text-decoration: none; font-weight: 600; word-break: normal; }
+.sms.out .funnet-card { background: rgba(255, 255, 255, 0.22); }
+/* Lange ord og lenker i meldinger brytes inne i boblen (ikke ut av telefonen). */
+.sms { overflow-wrap: anywhere; min-width: 0; }

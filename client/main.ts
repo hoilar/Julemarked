@@ -1114,6 +1114,39 @@ function chatWho(s: GameState, id: number, withStall = true): string {
   return withStall && p.stall ? `${p.name} (${p.stall})` : p.name;
 }
 
+/**
+ * Teksten i en chatmelding med klikkbare lenker. Lenker til Funnet-ordre (…/#funnet/s1) åpnes i spillet og vises
+ * som et lite kort med vare og pris. Andre lenker åpnes i en ny fane.
+ */
+function chatText(s: GameState, text: string): string {
+  const re = /https?:\/\/[^\s<>"]+|#funnet\/[ks]\d+/g;
+  let out = '';
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    out += esc(text.slice(last, m.index));
+    const url = m[0].replace(/[.,!?)]+$/, ''); // ikke ta med punktum eller parentes etter lenken
+    last = m.index! + url.length;
+    const f = /#funnet\/([ks])(\d+)$/.exec(url);
+    if (f && (url.startsWith('#') || url.startsWith(location.origin))) {
+      const id = Number(f[2]);
+      const card =
+        f[1] === 's'
+          ? (() => {
+              const x = s.me.funnet.sales.find((o) => o.id === id);
+              return x ? `🏷️ ${x.qty} × ${ITEM_TYPES[x.typeId].name} · ${kr(x.price)}${x.status === 'open' ? '' : ' (borte)'}` : null;
+            })()
+          : (() => {
+              const o = s.me.funnet.orders.find((v) => v.id === id);
+              return o ? `📋 Kjøper ${o.qty - o.filled} × ${ITEM_TYPES[o.typeId].name} à ${kr(o.price)}${o.status === 'open' ? '' : ' (borte)'}` : null;
+            })();
+      out += `<a class="chat-link funnet-card" href="#funnet/${f[1]}${id}">${esc(card ?? `${FUNNET.name}-ordre`)}</a>`;
+    } else {
+      out += `<a class="chat-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`;
+    }
+  }
+  return out + esc(text.slice(last));
+}
+
 const chatTime = (m: ChatMessage) => formatClock(osloParts(m.at)).replace(/^.* kl\. /, '');
 
 /** Meldinger-appen: felleskanalen, samtalene dine, Fyren og nye samtaler – eller den åpne samtalen. */
@@ -1159,7 +1192,7 @@ function chatThreadView(s: GameState, thread: string): string {
     .map((m) => {
       const mine = m.from === me;
       const who = market && !mine ? `<b class="sms-who">${esc(chatWho(s, m.from))}</b>` : '';
-      return `<div class="sms ${mine ? 'out' : 'in'}">${who}${esc(m.text)}<time class="sms-time">${esc(chatTime(m))}</time></div>`;
+      return `<div class="sms ${mine ? 'out' : 'in'}">${who}${chatText(s, m.text)}<time class="sms-time">${esc(chatTime(m))}</time></div>`;
     })
     .join('');
   return `<div class="phone-bar-title"><button class="phone-back" data-action="chat-open" data-thread="">‹ Meldinger</button><b>${title}</b></div>
