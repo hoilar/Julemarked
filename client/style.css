@@ -2381,3 +2381,6 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 .funnet-page.black .funnet-cash { color: #d8e0ea; }
 .funnet-page.black button.ghost { color: #d8e0ea; background: transparent; border: 1px solid #3a4656; box-shadow: none; }
 .funnet-page.black button.ghost:hover { background: #222c38; }
+/* Funnet.no er lys: ghost-knappene (Til boden, ✕, 🔗) trenger mørk tekst her. Svartebørsen har sin egen regel over. */
+.funnet-page:not(.black) button.ghost { color: #1d2a3a; background: #fff; border: 1px solid #b8c8da; box-shadow: none; }
+.funnet-page:not(.black) button.ghost:hover { background: #eef4fb; }
