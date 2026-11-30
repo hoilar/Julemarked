@@ -167,6 +167,10 @@ export function placementError(items: Item[], street: Street, item: { id?: numbe
   // Bilen står der den står. Bagasjerommet er rutenettet inni den.
   if (t.kind === 'container' && t.car) return 'Bilen står parkert der den står.';
   const parent = spot.boxId == null ? undefined : items.find((b) => b.id === spot.boxId);
+  // Teipede kartonger (Funnet.no): ingenting inn eller ut før teipen er revet opp.
+  if (spot.place === 'box' && parent?.taped) return 'Kartongen er teipet igjen. Riv opp teipen først.';
+  const from = item.id === undefined ? undefined : items.find((i) => i.id === item.id);
+  if (from?.place === 'box' && items.find((b) => b.id === from.boxId)?.taped) return 'Kartongen er teipet igjen. Riv opp teipen først.';
   const intoTrunk = spot.place === 'box' && !!parent && ITEM_TYPES[parent.typeId]?.kind === 'container' && !!(ITEM_TYPES[parent.typeId] as { car?: boolean }).car;
   if (spot.place === 'carry') {
     if (spot.y !== 0 || spot.x < 0 || spot.x > 2) return 'Ugyldig plass.';

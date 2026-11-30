@@ -78,6 +78,7 @@ export interface Item {
   arrives?: number; // bare poser på vei (transit): spilltid de leveres
   device?: string; // bare pappkartonger fra Klas Olsen: lyslenka/alarmen som ligger i den og skal henges på boden
   boxName?: string; // bare pappkartonger: navnet som er skrevet på med penn
+  taped?: boolean; // bare pappkartonger: teipet igjen (Funnet.no) – kan ikke åpnes eller fylles før teipen rives opp
   label?: Label; // bare salgsvarer: hva etiketten sier (andres boder ser aldri «forged»)
   sheets?: number; // bare papirblokka: ark igjen
   recipe?: string; // bare avskrevne oppskrifter: oppskriftens id
@@ -325,6 +326,8 @@ export interface GameState {
     komite: import('./komite.ts').KomiteView | null;
     /** Chatten (shared/chat.ts): felleskanalen og dine samtaler. */
     chat: import('./chat.ts').ChatView;
+    /** Funnet.no (shared/funnet.ts): åpne kjøpsordre i markedet (anonyme) og dine egne. */
+    funnet: { orders: import('./funnet.ts').BuyOrderView[] };
     /** Andelen kunder i dag etter feil tips til politiet i går (1 = som vanlig). */
     crowd: number;
     /** Strømmåleren (vises i sikringsboksen). kwh = målerstanden, sinceBill/cost = siden forrige regning. */

@@ -288,6 +288,17 @@ def main():
     if (ROOT/'GFX_assets/planlagte/hemmelige-oppskrifter/leveranse.json').exists():
         panel = (ROOT/'tools/hemmelige-varer-panel.html').read_text(encoding='utf-8')
         html = html.replace('<div class="table-wrap">', '<!-- HEMMELIGE-VARER-START -->'+panel+'<!-- HEMMELIGE-VARER-SLUTT --><div class="table-wrap">')
+    html = re.sub(r'<!-- FUNNET-START -->[\s\S]*?<!-- FUNNET-SLUTT -->', '', html)
+    funnetfile=ROOT/'GFX_assets/planlagte/funnet/leveranse.json'
+    if funnetfile.exists():
+        entries=json.loads(funnetfile.read_text(encoding='utf-8'))['items']
+        links=''.join(f'<li><a href="{escape(item["file"], quote=True)}">{escape(item["id"])}</a> · {item["size"][0]} × {item["size"][1]} px</li>' for item in entries)
+        panel=(ROOT/'tools/funnet-panel.html').read_text(encoding='utf-8').replace('<!-- FUNNET-FILER -->',f'<details><summary>Alle ti filer</summary><ul>{links}</ul></details>')
+        html=html.replace('<div class="table-wrap">','<!-- FUNNET-START -->'+panel+'<!-- FUNNET-SLUTT --><div class="table-wrap">')
+    html = re.sub(r'<!-- SMUGLERSPRIT-START -->[\s\S]*?<!-- SMUGLERSPRIT-SLUTT -->', '', html)
+    if (ROOT/'GFX_assets/planlagte/smuglersprit/leveranse.json').exists():
+        panel=(ROOT/'tools/smuglersprit-panel.html').read_text(encoding='utf-8')
+        html=html.replace('<div class="table-wrap">','<!-- SMUGLERSPRIT-START -->'+panel+'<!-- SMUGLERSPRIT-SLUTT --><div class="table-wrap">')
     html = re.sub(r'<!-- HISTORIEPYNT-2-START -->[\s\S]*?<!-- HISTORIEPYNT-2-SLUTT -->', '', html)
     story2file=ROOT/'GFX_assets/planlagte/historiepynt-2/leveranse.json'
     if story2file.exists():

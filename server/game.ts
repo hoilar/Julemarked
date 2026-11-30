@@ -272,6 +272,7 @@ import { DECOR_BY_ID, DECOR_SLOTS, DEKORINGEN, decorBoost, decorDemand, decorOfP
 import { STORIES, STORY_BY_ID, STORY_OF_CHAR, STORY_RETRY_DAYS, stepNeed, storyStep, type StoryView } from '../shared/stories.ts';
 import { KOMITE, komiteOpen, type KomiteView } from '../shared/komite.ts';
 import { GUNN, gunnDay, gunnHour, gunnLucky } from '../shared/gunn.ts';
+import { FUNNET, TAPE, TAPEABLE, TAPE_USES, funnetBuyPrice, funnetSellPrice, funnetSells, funnetTradable, type BuyOrderView } from '../shared/funnet.ts';
 import { CHAT_DM_LIMIT, CHAT_GAP_MS, CHAT_MARKET_LIMIT, CHAT_MAX, MARKET_THREAD, SMS_PRICE, threadOf, type ChatMessage, type ChatView } from '../shared/chat.ts';
 import { cleanLook, type Look } from '../shared/look.ts';
 import { BALACLAVA_CROWD, BALACLAVA_ID, BALACLAVA_RISK } from '../shared/balaclava.ts';
@@ -732,6 +733,8 @@ function itemsOf(stallId: number): Item[] {
       if (typeof dev === 'string') item.device = dev;
     }
     if ((r.type_id === MACHINE_BOX || r.type_id === GINGER_HOUSE) && typeof st.name === 'string' && st.name) item.boxName = st.name; // skrevet på med penn
+    if (TAPEABLE.has(r.type_id) && st.taped) item.taped = true; // Funnet.no
+    if (r.type_id === TAPE) item.uses = typeof st.uses === 'number' ? st.uses : TAPE_USES;
     if (r.type_id === PLASTIC_BOX) {
       if (typeof st.name === 'string' && st.name) item.boxName = st.name;
       // Boksinndelere: fanenavnene (to eller tre). Én fane = ingen inndeler.
@@ -3139,6 +3142,7 @@ export function getState(player: PlayerRow): GameState {
       stories: mine ? storiesOf(mine, currentEdition(t).key) : [],
       komite: mine ? komiteOf(market, mine, t) : null,
       chat: chatOf(player),
+      funnet: funnetOf(player, t),
       freeExpressUntil: (() => {
         const until = freeExpressUntil(player.id);
         return until !== null && t < until ? until : null;
@@ -4039,19 +4043,20 @@ function deliverArrived(market: MarketRow, t: number) {
     ),
     market.id,
   );
-  const perStall = new Map<number, { bags: string[]; klas: number; pynt: number }>();
+  const perStall = new Map<number, { bags: string[]; klas: number; pynt: number; funnet: number }>();
   for (const r of rows) {
     const { arrives, from, ...rest } = JSON.parse(r.state ?? '{}') as { arrives?: number; from?: string } & Record<string, unknown>;
     if ((arrives ?? 0) > t) continue;
     // Resten av tilstanden (f.eks. hvilken lyslenke som ligger i kartongen) blir med.
     db.prepare("UPDATE items SET place = 'ground', state = ? WHERE id = ?").run(Object.keys(rest).length ? JSON.stringify(rest) : null, r.id);
-    const got = perStall.get(r.stall_id) ?? { bags: [], klas: 0, pynt: 0 };
-    if (from === KLAS.id) got.klas++;
+    const got = perStall.get(r.stall_id) ?? { bags: [], klas: 0, pynt: 0, funnet: 0 };
+    if (from === 'funnet') got.funnet++;
+    else if (from === KLAS.id) got.klas++;
     else if (from === DEKORINGEN.id) got.pynt++;
     else got.bags.push(r.type_id);
     perStall.set(r.stall_id, got);
   }
-  for (const [stallId, { bags, klas, pynt }] of perStall) {
+  for (const [stallId, { bags, klas, pynt, funnet }] of perStall) {
     const s = one<StallRow>(q.stallById, stallId)!;
     const parts: string[] = [];
     if (bags.length) {
@@ -4060,6 +4065,7 @@ function deliverArrived(market: MarketRow, t: number) {
     }
     if (klas) parts.push(`${klas} ${klas === 1 ? 'pakke' : 'pakker'} fra ${KLAS.name}`);
     if (pynt) parts.push(`${pynt} ${pynt === 1 ? 'kartong' : 'kartonger'} fra ${DEKORINGEN.name}`);
+    if (funnet) parts.push(`${funnet} ${funnet === 1 ? 'teipet kartong' : 'teipede kartonger'} fra ${FUNNET.name}`);
     event(market, s.owner_id, t, `📦 ${parts.join(' og ')} står ved boden din.`);
   }
 }
@@ -4579,13 +4585,13 @@ interface LottoDrawRow {
 const numsOf = (s: string) => s.split(',').map(Number);
 
 /**
- * Potten: alt som er kjøpt lodd for og alle bøter som er betalt i markedet, minus premiene og det som er gitt bort.
- * Pengene ligger som transaksjoner (lotto_ticket, bot, lotto_prize, lotto_donation), så potten regnes alltid ut på nytt.
+ * Potten: alt som er kjøpt lodd for, alle bøter og salgsgebyrene på Funnet.no, minus premiene og det som er gitt bort.
+ * Pengene ligger som transaksjoner (lotto_ticket, bot, funnet_gebyr, lotto_prize, lotto_donation), så potten regnes alltid ut på nytt.
  */
 function lottoPot(marketId: number): number {
   const sum = (kinds: string[]) =>
     one<{ n: number }>(db.prepare(`SELECT COALESCE(SUM(amount), 0) AS n FROM transactions WHERE market_id = ? AND kind IN (${kinds.map(() => '?').join(', ')})`), marketId, ...kinds)?.n ?? 0;
-  return Math.max(0, sum(['lotto_ticket', 'bot']) - sum(['lotto_prize', 'lotto_donation']));
+  return Math.max(0, sum(['lotto_ticket', 'bot', 'funnet_gebyr']) - sum(['lotto_prize', 'lotto_donation']));
 }
 
 const lottoTickets = (marketId: number, key: number) =>
@@ -5667,6 +5673,228 @@ export function pauseStory(player: PlayerRow, storyId: string, paused: boolean) 
   });
 }
 
+// ---------- Funnet.no (shared/funnet.ts) ----------
+
+type FunnetOrderRow = { id: number; market_id: number; player_id: number; stall_id: number; type_id: string; qty: number; filled: number; price: number; created_at: number; expires_at: number; status: BuyOrderView['status'] };
+
+/** «14.05» for en spilltid. */
+const hhmm = (ms: number) => {
+  const p = osloParts(ms);
+  return `${String(p.hour).padStart(2, '0')}.${String(p.minute).padStart(2, '0')}`;
+};
+
+/** Leser og fletter tilstanden til en gjenstand (JSON i items.state). */
+function patchState(itemId: number, patch: Record<string, unknown>) {
+  const row = one<{ state: string | null }>(db.prepare('SELECT state FROM items WHERE id = ?'), itemId);
+  const st = { ...(row?.state ? (JSON.parse(row.state) as Record<string, unknown>) : {}), ...patch };
+  for (const k of Object.keys(st)) if (st[k] === undefined || st[k] === false) delete st[k];
+  q.setState.run(Object.keys(st).length ? JSON.stringify(st) : null, itemId);
+}
+
+/** En teipbar kartong under disken hos deg (ikke på vei, ikke i søpla). */
+function ownBox(items: Item[], itemId: number): Item {
+  const box = items.find((i) => i.id === itemId);
+  if (!box || !TAPEABLE.has(box.typeId)) throw new GameError('Fant ikke kartongen.');
+  if (isUndelivered(items, box)) throw new GameError('Ta kartongen inn under disken først.');
+  if (isTrashed(items, box)) throw new GameError('Kartongen ligger i søpla.');
+  return box;
+}
+
+/** Teiper igjen en kartong med noe i. Bruker én omgang av pakketeipen. */
+export function tapeBox(player: PlayerRow, itemId: number) {
+  return tx(() => {
+    const stall = myStall(player);
+    const items = itemsOf(stall.id);
+    const box = ownBox(items, itemId);
+    if (box.taped) throw new GameError('Kartongen er allerede teipet.');
+    if (!contentsOf(items, box.id).length) throw new GameError('Kartongen er tom. Legg noe i den først.');
+    const tape = items.find((i) => i.typeId === TAPE && !isTrashed(items, i) && !isUndelivered(items, i));
+    if (!tape) throw new GameError('Du har ingen pakketeip. Klas Olsen selger den.');
+    const left = (tape.uses ?? TAPE_USES) - 1;
+    if (left <= 0) q.deleteItem.run(tape.id);
+    else patchState(tape.id, { uses: left });
+    patchState(box.id, { taped: true });
+    return { left };
+  });
+}
+
+/** River opp teipen, så kartongen kan åpnes igjen. */
+export function untapeBox(player: PlayerRow, itemId: number) {
+  return tx(() => {
+    const stall = myStall(player);
+    const box = ownBox(itemsOf(stall.id), itemId);
+    if (!box.taped) throw new GameError('Kartongen er ikke teipet.');
+    patchState(box.id, { taped: false });
+    return {};
+  });
+}
+
+/** Innholdet i en teipet kartong: alt må kunne handles på Funnet, og ingen esker med noe i. */
+function boxGoods(items: Item[], box: Item): Item[] {
+  const goods = contentsOf(items, box.id);
+  for (const g of goods) {
+    if (!funnetTradable(g.typeId)) throw new GameError(`${ITEM_TYPES[g.typeId].name} kan ikke selges på ${FUNNET.name}.`);
+    if (contentsOf(items, g.id).length) throw new GameError(`Tøm ${ITEM_TYPES[g.typeId].name.toLowerCase()} i kartongen først.`);
+  }
+  return goods;
+}
+
+/** Selger en teipet kartong til Funnet: alt i den for en fjerdedel av veiledende pris. Kartongen følger med. */
+export function funnetSellBox(player: PlayerRow, itemId: number) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const stall = myStall(player);
+    const items = itemsOf(stall.id);
+    const box = ownBox(items, itemId);
+    if (!box.taped) throw new GameError('Teip igjen kartongen først.');
+    const goods = boxGoods(items, box);
+    if (!goods.length) throw new GameError('Kartongen er tom.');
+    const amount = goods.reduce((n, g) => n + funnetBuyPrice(g.typeId), 0);
+    for (const g of goods) q.deleteItem.run(g.id);
+    q.deleteItem.run(box.id);
+    q.addCash.run(amount, stall.id);
+    event(market, player.id, t, `📦 ${FUNNET.name} kjøpte kartongen din (${goods.length} ting) for ${amount} kr. Posten hentet den.`);
+    return { amount };
+  });
+}
+
+/** Legger varene i en teipet kartong (liten hvis de får plass) som er på vei til boden. Gir kartongens id. */
+function shipBox(stallId: number, typeId: string, qty: number, arrives: number): number {
+  const { w, h } = ITEM_TYPES[typeId].size;
+  for (const boxType of ['kartong_liten', 'kartong']) {
+    const grid = (ITEM_TYPES[boxType] as { inner: { cols: number; rows: number } }).inner;
+    const placed: { x: number; y: number; w: number; h: number }[] = [];
+    for (let k = 0; k < qty; k++) {
+      const spot = findFree(w, h, placed, grid);
+      if (!spot) break;
+      placed.push({ ...spot, w, h });
+    }
+    if (placed.length < qty) continue;
+    const boxId = Number(q.insertItem.run(stallId, boxType, 'transit', null, 0, 0, null).lastInsertRowid);
+    q.setState.run(JSON.stringify({ arrives, from: 'funnet', taped: true }), boxId);
+    for (const p of placed) q.insertItem.run(stallId, typeId, 'box', boxId, p.x, p.y, null);
+    return boxId;
+  }
+  throw new GameError('Så mange får ikke plass i én kartong. Kjøp færre om gangen.');
+}
+
+/** Kjøper fra Funnet: vanlige varer for 2,5 × veiledende pris, sendt i en teipet kartong med posten. */
+export function funnetBuy(player: PlayerRow, typeId: string, qty: number, express: boolean) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const stall = myStall(player);
+    if (!funnetSells(typeId)) throw new GameError(`${FUNNET.name} selger ikke den varen.`);
+    if (!Number.isInteger(qty) || qty < 1 || qty > FUNNET.maxQty) throw new GameError('Ugyldig antall.');
+    const shipping = express ? SHIPPING.express : SHIPPING.standard;
+    const total = funnetSellPrice(typeId) * qty + shipping;
+    if (stall.cash < total) throw new GameError(`Det koster ${total} kr med frakt, og du har ${Math.round(stall.cash)} kr.`);
+    const at = arrivesAt(t, express);
+    shipBox(stall.id, typeId, qty, at);
+    q.addCash.run(-total, stall.id);
+    event(market, player.id, t, `📦 Kjøpt på ${FUNNET.name}: ${qty} × ${ITEM_TYPES[typeId].name.toLowerCase()} for ${total} kr med frakt. Kommer kl. ${hhmm(at)} i en teipet kartong.`);
+    return { total, arrives: at };
+  });
+}
+
+const orderView = (r: FunnetOrderRow, me: number): BuyOrderView => ({
+  id: r.id, typeId: r.type_id, qty: r.qty, filled: r.filled, price: r.price, expiresAt: r.expires_at, mine: r.player_id === me, status: r.status,
+});
+
+/** Åpne kjøpsordre i markedet (anonyme), og dine egne fra de siste tre dagene. */
+function funnetOf(player: PlayerRow, t: number): { orders: BuyOrderView[] } {
+  const rows = all<FunnetOrderRow>(
+    db.prepare("SELECT * FROM funnet_orders WHERE market_id = ? AND (status = 'open' OR (player_id = ? AND expires_at > ?)) ORDER BY price DESC, id"),
+    player.market_id,
+    player.id,
+    t - 3 * 24 * HOUR,
+  );
+  return { orders: rows.map((r) => orderView(r, player.id)) };
+}
+
+/** Legger ut en kjøpsordre. Pengene settes av med en gang, pluss gebyret. */
+export function funnetOrder(player: PlayerRow, typeId: string, qty: number, price: number) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const stall = myStall(player);
+    if (!funnetTradable(typeId)) throw new GameError(`Den varen kan ikke handles på ${FUNNET.name}.`);
+    if (!Number.isInteger(qty) || qty < 1 || qty > FUNNET.maxQty) throw new GameError('Ugyldig antall.');
+    if (!Number.isInteger(price) || price < 1 || price > 100_000) throw new GameError('Ugyldig pris.');
+    const open = one<{ n: number }>(db.prepare("SELECT COUNT(*) AS n FROM funnet_orders WHERE player_id = ? AND status = 'open'"), player.id)?.n ?? 0;
+    if (open >= FUNNET.maxOrders) throw new GameError(`Du har allerede ${FUNNET.maxOrders} åpne ordre. Avbryt en, eller vent til en er ferdig.`);
+    const cost = qty * price + FUNNET.orderFee;
+    if (stall.cash < cost) throw new GameError(`Det settes av ${cost} kr (med gebyr), og du har ${Math.round(stall.cash)} kr.`);
+    q.addCash.run(-cost, stall.id);
+    const expires = t + FUNNET.orderDays * 24 * HOUR;
+    db.prepare('INSERT INTO funnet_orders (market_id, player_id, stall_id, type_id, qty, price, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(market.id, player.id, stall.id, typeId, qty, price, t, expires);
+    event(market, player.id, t, `📋 Kjøpsordre på ${FUNNET.name}: ${qty} × ${ITEM_TYPES[typeId].name.toLowerCase()} à ${price} kr. ${qty * price} kr er satt av (+ ${FUNNET.orderFee} kr i gebyr). Gjelder i ${FUNNET.orderDays} dager.`);
+    return { cost };
+  });
+}
+
+/** Avbryter din kjøpsordre: det som ikke er levert, får du tilbake (ikke gebyret). */
+export function funnetCancel(player: PlayerRow, orderId: number) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const o = one<FunnetOrderRow>(db.prepare("SELECT * FROM funnet_orders WHERE id = ? AND player_id = ? AND status = 'open'"), orderId, player.id);
+    if (!o) throw new GameError('Fant ikke ordren.');
+    const back = (o.qty - o.filled) * o.price;
+    q.addCash.run(back, o.stall_id);
+    db.prepare("UPDATE funnet_orders SET status = 'cancelled' WHERE id = ?").run(o.id);
+    event(market, player.id, t, `📋 Kjøpsordren på ${ITEM_TYPES[o.type_id].name.toLowerCase()} er avbrutt. ${back} kr er tilbake i kassa.`);
+    return { back };
+  });
+}
+
+/** Fyller en kjøpsordre med en teipet kartong: bare den varen, høyst så mange som mangler. Posten bringer den til kjøperen. */
+export function funnetFill(player: PlayerRow, orderId: number, itemId: number) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const stall = myStall(player);
+    const o = one<FunnetOrderRow>(db.prepare("SELECT * FROM funnet_orders WHERE id = ? AND market_id = ? AND status = 'open'"), orderId, market.id);
+    if (!o) throw new GameError('Ordren er ikke åpen lenger.');
+    if (o.player_id === player.id) throw new GameError('Det er din egen ordre.');
+    const items = itemsOf(stall.id);
+    const box = ownBox(items, itemId);
+    if (!box.taped) throw new GameError('Teip igjen kartongen først.');
+    const goods = boxGoods(items, box);
+    const name = ITEM_TYPES[o.type_id].name.toLowerCase();
+    if (!goods.length || goods.some((g) => g.typeId !== o.type_id)) throw new GameError(`Kartongen må inneholde bare ${name}.`);
+    const left = o.qty - o.filled;
+    if (goods.length > left) throw new GameError(`Ordren mangler bare ${left}. Kartongen har ${goods.length}.`);
+    const gross = goods.length * o.price;
+    const pay = Math.round(gross * (1 - FUNNET.saleFee));
+    q.addCash.run(pay, stall.id);
+    if (gross > pay) q.insertTx.run(market.id, t, 'funnet_gebyr', stall.id, null, o.type_id, goods.length, gross - pay); // gebyret går til lotteripotten
+    // Kartongen (med innholdet) går med posten til kjøperens bod: standard, neste hele time.
+    const arrives = arrivesAt(t, false);
+    const name0 = box.boxName;
+    db.prepare("UPDATE items SET stall_id = ?, place = 'transit', box_id = NULL, x = 0, y = 0 WHERE id = ?").run(o.stall_id, box.id);
+    q.setState.run(JSON.stringify({ arrives, from: 'funnet', taped: true, ...(name0 ? { name: name0 } : {}) }), box.id);
+    db.prepare("UPDATE items SET stall_id = ? WHERE place = 'box' AND box_id = ?").run(o.stall_id, box.id);
+    const filled = o.filled + goods.length;
+    db.prepare('UPDATE funnet_orders SET filled = ?, status = ? WHERE id = ?').run(filled, filled >= o.qty ? 'done' : 'open', o.id);
+    event(market, player.id, t, `📦 Du solgte ${goods.length} × ${name} til en kjøpsordre på ${FUNNET.name} for ${pay} kr (etter ${Math.round(FUNNET.saleFee * 100)} % gebyr til julelotteriet). Posten hentet kartongen.`);
+    const buyer = one<StallRow>(q.stallById, o.stall_id);
+    event(market, buyer?.owner_id ?? o.player_id, t, `📦 Kjøpsordren din på ${FUNNET.name}: ${goods.length} × ${name} er på vei (kl. ${hhmm(arrives)}). ${filled >= o.qty ? 'Ordren er fylt.' : `${o.qty - filled} mangler fortsatt.`}`);
+    return { pay };
+  });
+}
+
+/** Kjøpsordre som har ligget ute i fem dager: det som ikke er levert, går tilbake til kassa. */
+function expireFunnetOrders(market: MarketRow, t: number) {
+  for (const o of all<FunnetOrderRow>(db.prepare("SELECT * FROM funnet_orders WHERE market_id = ? AND status = 'open' AND expires_at <= ?"), market.id, t)) {
+    const back = (o.qty - o.filled) * o.price;
+    q.addCash.run(back, o.stall_id);
+    db.prepare("UPDATE funnet_orders SET status = 'expired' WHERE id = ?").run(o.id);
+    event(market, o.player_id, t, `📋 Kjøpsordren på ${ITEM_TYPES[o.type_id].name.toLowerCase()} gikk ut (${o.filled} av ${o.qty} levert). ${back} kr er tilbake i kassa.`);
+  }
+}
+
 // ---------- Chat (shared/chat.ts) ----------
 
 type ChatRow = { id: number; from_player: number; to_player: number | null; text: string; at: number };
@@ -6689,6 +6917,7 @@ function processHour(market: MarketRow, hour: number) {
   for (const s of all<StallRow>(db.prepare('SELECT * FROM stalls WHERE market_id = ? AND car_trip IS NOT NULL'), market.id)) finishTrip(market, s, t);
   for (const s of all<StallRow>(db.prepare("SELECT DISTINCT s.* FROM stalls s JOIN items i ON i.stall_id = s.id WHERE s.market_id = ? AND i.type_id = 'nokkelmaskin' AND i.state LIKE '%\"job\"%'"), market.id))
     finishKeyJobs(market, s, t);
+  expireFunnetOrders(market, t);
   // Kl. 04 hver natt: omdømmet siger litt tilbake mot startnivået (REP_DRIFT). Toppen må holdes ved like.
   if (parts.hour === 4)
     db.prepare('UPDATE stalls SET reputation = reputation + (? - reputation) * ? WHERE market_id = ? AND owner_id IS NOT NULL').run(START_REPUTATION, REP_DRIFT, market.id);

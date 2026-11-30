@@ -2313,3 +2313,41 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 /* I avisa: mørk skrift på papir */
 .paper .lotto-draw { background: rgba(0, 0, 0, 0.05); color: inherit; }
 .paper .lotto-mine.won { color: #2f7d3a; }
+
+/* ---------- Funnet.no (shared/funnet.ts): egen fullside ---------- */
+.funnet-page { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; background: linear-gradient(180deg, #e8f1fb 0%, #d4e4f5 100%); color: #1d2a3a; overflow: hidden; }
+.funnet-head { display: flex; align-items: center; gap: 14px; }
+.funnet-logo { height: 52px; width: auto; image-rendering: pixelated; }
+.funnet-cash { margin-left: auto; font-weight: 700; }
+.funnet-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(220px, 1fr) minmax(360px, 2fr) minmax(260px, 1.2fr); gap: 12px; }
+.funnet-page .card { background: #fff; color: #1d2a3a; border-radius: 12px; padding: 12px; overflow-y: auto; min-height: 0; box-shadow: 0 2px 10px rgba(30, 60, 100, 0.12); }
+.funnet-search { width: 100%; margin-bottom: 8px; }
+.funnet-types { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.funnet-types li[hidden] { display: none; }
+.funnet-group { margin: 8px 2px 2px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: #5a6f88; }
+.funnet-type { position: relative; width: 100%; display: flex; align-items: center; gap: 8px; padding: 4px 30px 4px 6px; border-radius: 8px; background: transparent; color: inherit; border: 0; box-shadow: none; text-align: left; font-size: 0.85rem; }
+.funnet-type:hover { background: #eef4fb; }
+.funnet-type.sel { background: #2f7de1; color: #fff; }
+.funnet-type .icon { width: 26px; height: 26px; }
+.funnet-item-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.funnet-item-head .icon { width: 56px; height: 56px; }
+.funnet-item-head h2 { margin: 0; }
+.funnet-npc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.funnet-npc > div { background: #f2f6fb; border-radius: 10px; padding: 10px; }
+.funnet-npc p { margin: 4px 0 0; font-size: 0.78rem; }
+.funnet-buy { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.funnet-buy input { width: 70px; }
+.funnet-orders { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 0.85rem; }
+.funnet-orders th { text-align: left; font-size: 0.7rem; color: #5a6f88; font-weight: 600; padding: 4px; }
+.funnet-orders td { padding: 5px 4px; border-top: 1px solid #e3ebf4; }
+.funnet-fill { display: flex; gap: 5px; }
+.funnet-fill select { max-width: 160px; }
+.funnet-new { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; background: #f2f6fb; border-radius: 10px; padding: 10px; }
+.funnet-new .cust-kicker, .funnet-new .funnet-cost { grid-column: 1 / -1; }
+.funnet-new label { display: grid; gap: 3px; font-size: 0.75rem; }
+.funnet-mine { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.funnet-mine li { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+.funnet-mine li > span { flex: 1; display: grid; }
+.funnet-mine li .icon { width: 30px; height: 30px; }
+.funnet-mine li.done, .funnet-mine li.expired, .funnet-mine li.cancelled { opacity: 0.6; }
+.funnet-help { font-size: 0.75rem; }

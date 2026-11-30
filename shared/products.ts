@@ -351,6 +351,7 @@ export const TOOLS: Tool[] = [
   { kind: 'tool', id: 'papirblokk', name: 'Papirblokk', emoji: '📒', image: '/art/verktoy/papirblokk.png', price: 49, size: { w: 2, h: 2 }, blurb: 'Ti blanke ark. Linjerte.', sheets: 10 },
   { kind: 'tool', id: 'skrutrekker', name: 'Skrutrekker', emoji: '🪛', image: '/art/elektro/skrutrekker.png', price: 89, size: { w: 2, h: 1 }, blurb: 'Stjerne og flat. Passer til det meste med skruer i.' },
   { kind: 'tool', id: 'telefon', name: 'Smarttelefon', emoji: '📱', image: '/art/telefon/telefon.png', price: 499, size: { w: 2, h: 3 }, blurb: 'Klokke, bank, nettbutikk og varsler. Du fikk en da du åpnet boden.' },
+  { kind: 'tool', id: 'teiprull', name: 'Pakketeip', emoji: '🧻', image: '/art/verktoy/teiprull.png', price: 39, size: { w: 2, h: 2 }, blurb: 'Brun pakketeip. Rekker til fem kartonger. Teipede kartonger kan sendes og selges på Funnet.no.' },
   { kind: 'tool', id: 'lupe', name: 'Forstørrelsesglass', emoji: '🔍', image: '/art/verktoy/lupe.png', price: 129, size: { w: 2, h: 2 }, blurb: 'Gjør små ting store. Nyttig for den som vil se nøyere etter.' },
   { kind: 'tool', id: 'saks', name: 'Saks', emoji: '✂️', image: '/art/verktoy/saks.png', price: 79, size: { w: 2, h: 2 }, blurb: 'Skarp. Pass på fingrene.' },
   { kind: 'tool', id: 'boksinndeler', name: 'Boksinndeler', emoji: '🧱', image: '/art/boksinndeler.png', price: 249, size: { w: 2, h: 1 }, blurb: 'Skillevegg i hard plast med etikettholder. Passer i plastkassa med lokk.' },
@@ -886,7 +887,7 @@ export const BAG_BY_FOLDED: Record<string, string> = Object.fromEntries(FOLDED_B
 // (bag: '' → ikke i BAG_BY_FOLDED). Emoji til ekte grafikk er klar (se GRAFIKK.md).
 export const FLATPACK: FoldedBag = { kind: 'folded', id: 'flatpakket_papp', name: 'Flatpakket papp', emoji: '📦', image: '/art/goods/flatpakket-papp.png', size: { w: 2, h: 1 }, bag: '' };
 /** Hva Brettemaskinen lager av en gitt tom beholder: butikkposer → sammenbretta pose, kartong → flatpakket papp. */
-export const FOLD_OUTPUT: Record<string, string> = { ...FOLDED_BY_BAG, kartong: FLATPACK.id };
+export const FOLD_OUTPUT: Record<string, string> = { ...FOLDED_BY_BAG, kartong: FLATPACK.id, kartong_liten: FLATPACK.id };
 
 // Forsikringsbevis: ett dokument per forsikring, i forsikringens farge.
 export const POLICIES: Policy[] = INSURANCES.map((d) => ({
@@ -1137,6 +1138,7 @@ export const CONTAINERS: Container[] = [
   { kind: 'container', id: 'extrapose', name: 'Extra-pose', emoji: '🛍️', image: '/art/extra-pose.png', price: 1, size: { w: 3, h: 3 }, inner: { cols: 6, rows: 6 }, shopBag: true },
   { kind: 'container', id: 'remapose', name: 'REMA-pose', emoji: '🛍️', image: '/art/rema-pose.png', price: 1, size: { w: 3, h: 3 }, inner: { cols: 6, rows: 6 }, shopBag: true },
   { kind: 'container', id: 'kartong', name: 'Pappkartong', emoji: '📦', image: '/art/kartong.png', price: 49, size: { w: 3, h: 3 }, inner: { cols: 6, rows: 9 } },
+  { kind: 'container', id: 'kartong_liten', name: 'Liten pappkartong', emoji: '📦', image: '/art/kartong-liten.png', price: 29, size: { w: 2, h: 2 }, inner: { cols: 4, rows: 6 } },
   // Safer: låst med en firesifret kode (kodelappen følger med). Id-en «safe» er den lille.
   { kind: 'container', id: 'safe', name: 'Safe, liten', emoji: '🔐', image: '/art/safe-liten.png', imageOpen: '/art/safe-liten-apen.png', price: 599, size: { w: 3, h: 3 }, inner: { cols: 6, rows: 6 }, safe: true },
   { kind: 'container', id: 'safe_stor', name: 'Safe, stor', emoji: '🗄️', image: '/art/safe-stor.png', imageOpen: '/art/safe-stor-apen.png', price: 1499, size: { w: 3, h: 4 }, inner: { cols: 9, rows: 9 }, safe: true },

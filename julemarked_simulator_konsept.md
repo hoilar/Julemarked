@@ -800,7 +800,18 @@ Parodi på en kjent annonseside, med ordrebok som markedet i Eve Online. Appen l
 - **Funnet-indeksen i avisa:** prisendringer siste uke, for eksempel «Smør +12 %». Avisa får mer innhold, og spillerne får et grunnlag for å spekulere.
 - **Egen lenke per ordre:** for eksempel `julemarked.bagel.no/#funnet/123`. Lenken åpner spillet rett på ordren, så den kan markedsføres i jobbchatten, og senere i chat-appen som et lite kort.
 - **Bygges i tre trinn:**
-  1. Teip og teipede kartonger, Funnet som NPC og kjøpsordre.
+  1. ✅ **Bygd 30.11.2026** (`shared/funnet.ts`): teip og teipede kartonger, Funnet som NPC og kjøpsordre.
+     - **Teip og kartong:** pakketeip (39 kr, 5 bruk) og en liten pappkartong (2×2, 29 kr) hos Klas Olsen. «📦 Teip igjen» står i kartongvinduet. En teipet kartong får eget bilde og kan flyttes, men ingenting kan legges inn eller tas ut før «✂️ Riv opp teipen».
+     - **Funnet-siden:** en egen fullside fra Funnet-appen, med varelista og søk til venstre, valgt vare i midten og dine ordre og kartonger til høyre.
+     - **Funnet som NPC:**
+       - Funnet kjøper en teipet kartong for 25 %.
+       - Funnet selger vanlige varer og råvarer for 250 %, pluss frakt (standard 100 kr, ekspress 500 kr). Varene kommer i en teipet kartong, liten hvis de får plass.
+     - **Kjøpsordre:**
+       - Gebyret er 15 kr, og det kan være høyst 5 åpne ordre per spiller.
+       - Pengene settes av, og ordren gjelder i 5 dager. Det som ikke er levert, kommer tilbake når den avbrytes eller går ut. Gebyret kommer ikke tilbake.
+       - Selgeren fyller ordren med en teipet kartong som inneholder bare den varen. Selgeren får prisen minus 5 %.
+       - Kartongen går med posten til kjøperen ved neste hele time, med etikettene som de var. Kjøperen er anonym.
+     - Salgsgebyret (5 %) går til potten i julelotteriet (transaksjonstypen `funnet_gebyr`).
   2. Salgsordre mellom spillerne, prisgraf, varsler og lenker.
   3. Svartebørsen og Funnet-indeksen i avisa.
 - **Avklart 30.11.2026:** svartebørsen koster 2000 kr for hele sesongen, og ingen slår ned på den. Funnet Pluss koster 25 kr per dag for 10 ordre.

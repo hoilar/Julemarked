@@ -1,5 +1,54 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Funnet.no og svartebørsen – grafikk klar (30.11.2026)
+
+Alle ti PNG-filer er levert til stiene under i riktige størrelser. Originaler, beskrivelser,
+metadata og kontrollark ligger i `GFX_assets/planlagte/funnet/`. Stor teipet kartong beholder
+originalens lerret og alfalag. De små variantene har samme grunnlinje, og appikonene har
+felles ytterform. Kontrollert i 64/32 px (apper), 40 px (teip) og på lys/mørk bakgrunn
+(logoer og faner). Varelisten er oppdatert. `tools/spillbilder.py` er kjørt (205 kopier,
+79 allerede små nok, 0 mangler). Markedssider og spillkoblinger er ikke bygd eller endret.
+
+**Lagt inn i spillet 30.11.2026 (Funnet trinn 1):** teiprull, liten kartong, teipede kartonger (`TAPED_IMAGE` i `shared/funnet.ts`), `app-funnet.png` og `funnet-logo.png`. Svartebørsen (F6, F8) og `funnet-fane.png` venter på trinn 3.
+
+Funnet.no er et marked mellom spillerne med ordrebok (konseptet 12.9). Svartebørsen er den mørke utgaven for nøkler og
+luguberte varer, med tilgang hos Fyren. Varer som legges ut, må ligge i en **teipet kartong**. Det trengs teip,
+teipede kartonger, en ny liten kartong, to app-ikoner og to logoer til markedssidene.
+
+Lever originaler, prompter og kontrollark til `GFX_assets/planlagte/funnet/`.
+
+**Gjenstander** – samme stil som `art/kartong.png` og verktøyene i `art/verktoy/`: varm pikselstil, mørk kontur,
+lys fra øvre venstre, rett forfra og ingen lesbar tekst. 128 px per rute.
+
+| # | Fil | Størrelse | Hva | Merknad |
+|---|---|---|---|---|
+| F1 | `client/public/art/verktoy/teiprull.png` | 128×128 | Brun pakketeip på rull, med en løs flik som henger litt ned og en liten tannet kant | Må leses i 40 px under disken. Skal ikke ligne sirup eller en ost |
+| F2 | `client/public/art/kartong-teipet.png` | 384×384 | Samme pappkartong som `kartong.png`, lukket og teipet med en blank stripe over midten og ned langs sidene. En liten hvit Funnet-lapp med strekkode og blå kant er klistret på | Samme lerret, vinkel og plassering som `kartong.png`, så den kan byttes rett. Lappen har ingen lesbar tekst |
+| F3 | `client/public/art/kartong-liten.png` | 256×256 | En mindre pappkartong (2×2 ruter), åpen og tom. Samme papp og stil som den store | Ny størrelse til små partier |
+| F4 | `client/public/art/kartong-liten-teipet.png` | 256×256 | Samme lille kartong, teipet og med Funnet-lapp, som F2 | Samme lerret som F3 |
+
+**App-ikoner** – samme sett som `art/telefon/app-*.png`: lys kremfarget, avrundet firkant med samme hjørneform og
+mørk kontur, ett sentrert piktogram, ingen tekst. Gjennomsiktig utenfor ikonflaten. Kontroller dem i 64 og 32 px
+ved siden av de andre.
+
+| # | Fil | Størrelse | Symbol |
+|---|---|---|---|
+| F5 | `client/public/art/telefon/app-funnet.png` | 128×128 | En teipet pappkartong med en blå prislapp og et lite forstørrelsesglass foran |
+| F6 | `client/public/art/telefon/app-svartebors.png` | 128×128 | Samme form, men **mørk**, nesten svart flate. En lukket kartong i skygge, med en blå lykt som Noras (h07) eller en hånd som holder en nøkkel. Skal skille seg tydelig fra F5 og se litt lyssky ut |
+
+**Logoer** – ordbilder til toppen av markedssidene, i samme format som butikklogoene (`art/butikker/<id>-logo.png`
+og `<id>-fane.png`). Parodi, ikke en kopi av en ekte annonseside.
+
+| # | Fil | Størrelse | Hva |
+|---|---|---|---|
+| F7 | `client/public/art/butikker/funnet-logo.png` og `funnet-fane.png` | 480×120 og 160×40 | Ordbildet «Funnet.no» i en vennlig blå og hvit stil, med et lite forstørrelsesglass eller en kartong som i-prikk eller o |
+| F8 | `client/public/art/butikker/svartebors-logo.png` og `svartebors-fane.png` | 480×120 og 160×40 | Ordbildet «Svartebørsen» i mørk grå og svart med en svak blå glød, som om det er skrevet med tusj på en container. Litt skjevt og skittent |
+
+Til sammen 10 filer.
+
+**Senere spillarbeid:** teip og kartonger kobles inn sammen med trinn 1 av Funnet. Ikonene og logoene kobles inn
+med markedssidene (`appIcon('funnet')`, `appIcon('svartebors')` og `shopLogo`). Kjør `py tools/spillbilder.py`.
+
 ## Historiepynt og vare til nye historiefigurer – grafikk klar (29.11.2026)
 
 Alle seks PNG-filer er levert til stiene under, med riktige størrelser og festekanter.

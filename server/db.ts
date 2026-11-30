@@ -206,6 +206,8 @@ db.exec('CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY, marke
 db.exec('CREATE INDEX IF NOT EXISTS chat_market ON chat_messages (market_id, to_player, id)');
 // Siste leste melding per spiller og tråd («market» eller den andre spillerens id).
 db.exec('CREATE TABLE IF NOT EXISTS chat_reads (player_id INTEGER NOT NULL, thread TEXT NOT NULL, last_id INTEGER NOT NULL, PRIMARY KEY (player_id, thread))');
+// Funnet.no (shared/funnet.ts): kjøpsordre. Pengene (qty × price) er satt av fra kassa; filled = levert så langt.
+db.exec("CREATE TABLE IF NOT EXISTS funnet_orders (id INTEGER PRIMARY KEY, market_id INTEGER NOT NULL, player_id INTEGER NOT NULL, stall_id INTEGER NOT NULL, type_id TEXT NOT NULL, qty INTEGER NOT NULL, filled INTEGER NOT NULL DEFAULT 0, price INTEGER NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open')");
 // Engangsendringer i dataene (navn = gjort).
 db.exec('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, at INTEGER NOT NULL)');
 // Omdømmet gikk fra 0–100 (start 50) til 0–1000 (start 500), 29.11.2026. Rekkefølgen beholdes, men toppen er ikke låst:

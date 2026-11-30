@@ -196,7 +196,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🔊 Høyttaleranlegg | `hoyttaleranlegg` | 899 kr | 0.3 | Kobles til kassettspilleren: høy lyd og flere kunder. Naboene hører det også – og liker det ikke | henger på boden | `maskiner/hoyttaleranlegg-av.png` ↓ |
 | 🕰️ Digitalklokke | `klokke` | 149 kr | 0.01 | Viser spilltida på boden. Mister den strømmen, blinker den «00:00» til du stiller den | henger på boden | `devices/ikon-klokke.png` ↓<br>`devices/klokke-av.png`<br>`devices/klokke-pa.png` |
 
-## Esker, poser og biler (14)
+## Esker, poser og biler (15)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -204,6 +204,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🛍️ Extra-pose | `extrapose` | 3×3 | 1 kr | rommer 6×6 | — | `extra-pose.png` ↓ |
 | 🛍️ REMA-pose | `remapose` | 3×3 | 1 kr | rommer 6×6 | — | `rema-pose.png` ↓ |
 | 📦 Pappkartong | `kartong` | 3×3 | 49 kr | rommer 6×9 | Klas Olsen | `kartong.png` ↓ |
+| 📦 Liten pappkartong | `kartong_liten` | 2×2 | 29 kr | rommer 4×6 | Klas Olsen | `kartong-liten.png` ↓ |
 | 🔐 Safe, liten | `safe` | 3×3 | 599 kr | rommer 6×6 | Klas Olsen | `safe-liten.png` ↓<br>`safe-liten-apen.png` ↓ |
 | 🗄️ Safe, stor | `safe_stor` | 3×4 | 1 499 kr | rommer 9×9 | Klas Olsen | `safe-stor.png` ↓<br>`safe-stor-apen.png` ↓ |
 | 🗃️ Plastkasse med lokk | `plastkasse` | 4×4 | 149 kr | rommer 9×12 | Klas Olsen | `plastboks.png` ↓ |
@@ -215,7 +216,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🚙 Toyota HighAss 2014 | `bil_highass` | 4×4 | 0 kr | rommer 12×6 · 15 min per tur, bensin | Bilbutikken | `biler/bil-highass.png`<br>`biler/bil-highass-apen.png` |
 | 🚘 ID Fuzz | `bil_fuzz` | 4×4 | 0 kr | rommer 12×6 · 12 min per tur, batteri | Bilbutikken | `biler/bil-fuzz.png`<br>`biler/bil-fuzz-apen.png` |
 
-## Verktøy (54)
+## Verktøy (55)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -224,6 +225,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 📒 Papirblokk | `papirblokk` | 2×2 | 49 kr | Ti blanke ark. Linjerte. | Klas Olsen | `verktoy/papirblokk.png` |
 | 🪛 Skrutrekker | `skrutrekker` | 2×1 | 89 kr | Stjerne og flat. Passer til det meste med skruer i. | Klas Olsen | `elektro/skrutrekker.png` ↓ |
 | 📱 Smarttelefon | `telefon` | 2×3 | 499 kr | Klokke, bank, nettbutikk og varsler. Du fikk en da du åpnet boden. | Klas Olsen | `telefon/telefon.png` ↓ |
+| 🧻 Pakketeip | `teiprull` | 2×2 | 39 kr | Brun pakketeip. Rekker til fem kartonger. Teipede kartonger kan sendes og selges på Funnet.no. | Klas Olsen | `verktoy/teiprull.png` |
 | 🔍 Forstørrelsesglass | `lupe` | 2×2 | 129 kr | Gjør små ting store. Nyttig for den som vil se nøyere etter. | Klas Olsen | `verktoy/lupe.png` |
 | ✂️ Saks | `saks` | 2×2 | 79 kr | Skarp. Pass på fingrene. | Klas Olsen | `verktoy/saks.png` |
 | 🧱 Boksinndeler | `boksinndeler` | 2×1 | 249 kr | Skillevegg i hard plast med etikettholder. Passer i plastkassa med lokk. | Klas Olsen | `boksinndeler.png` ↓ |

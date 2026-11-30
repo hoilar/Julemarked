@@ -115,6 +115,7 @@ import { BAG_PRICE, EXPRESS_MINUTES, KLAS, SHIPPING, SHIP_COUPON, STORES, STORE_
 import { DECOR_BY_ID, DECOR_CAP, DECOR_FOR_SALE, DECOR_SLOTS, DECOR_SLOT_BY_ID, DEKORINGEN, SPOT_LABEL, TORCH_FLAME, boostLines, decorBoost, decorBox, decorPrice, decorSize, decorOfPack, decorPackOf, effectText, isDarkHour, type Decor, type DecorBoost, type DecorSpot } from '../shared/decor.ts';
 import { STORIES, STORY_OF_CHAR, stepNeed, storyStep, type Story, type StoryView } from '../shared/stories.ts';
 import { KOMITE, komiteOpen } from '../shared/komite.ts';
+import { FUNNET, TAPE, TAPEABLE, TAPED_IMAGE, funnetBuyPrice, funnetSellPrice, funnetSells, funnetTradable, funnetValue, type BuyOrderView } from '../shared/funnet.ts';
 import { CHAT_MAX, MARKET_THREAD, SMS_PRICE, chatUnread, threadOf, type ChatMessage } from '../shared/chat.ts';
 import type { Category } from '../shared/categories.ts';
 import { expectedPrice, moodFor, reputationCrowd, reputationPrice, type Mood } from '../shared/mood.ts';
@@ -165,11 +166,13 @@ type Screen =
   | { kind: 'stall' }
   | { kind: 'map' }
   | { kind: 'visit'; stallId: number }
-  | { kind: 'claim'; slot: number };
+  | { kind: 'claim'; slot: number }
+  | { kind: 'funnet' }; // Funnet.no: egen fullside (shared/funnet.ts)
 
 type Modal =
   | null
   | { kind: 'wholesale' }
+  | { kind: 'taped'; itemId: number } // teipet kartong (Funnet.no)
   | { kind: 'pricelist'; stallId: number } // hele prislista på fronten av disken
   | { kind: 'events' }
   | { kind: 'mail' }
@@ -215,6 +218,9 @@ let phoneOpen = false;
 let phonePage: 'home' | 'events' | 'bank' | 'kommunen' | 'meldinger' | 'chat' | 'toppliste' | 'historier' | 'lotteri' | 'handbok' = 'home';
 // Chatten: samtalen som er åpen («market» eller spiller-id), eller null for lista over samtaler.
 let chatThread: string | null = null;
+// Funnet.no: valgt vare og søket i lista.
+let funnetSel: string | null = null;
+let funnetQuery = '';
 let chatToastFrom = -1; // nyeste chatmelding vi har varslet om (-1 = ikke satt ennå)
 const chatReadSent = new Map<string, number>(); // det vi alt har sagt fra til serveren at er lest
 let handbookAt: string | null = null; // siden du leser i Bodeierhåndboka (null = innholdsfortegnelsen)
@@ -597,7 +603,8 @@ function render() {
       const id = screen.stallId;
       shownStall = s.slots.find((x) => x.stall?.id === id)?.stall ?? null;
       body = shownStall ? stallScene(s, shownStall, false) : mapScreen(s);
-    } else body = mapScreen(s) + phoneSprite(s, false);
+    } else if (screen.kind === 'funnet' && myStall(s)) body = funnetScreen(s) + phoneSprite(s, false);
+    else body = mapScreen(s) + phoneSprite(s, false);
     // Behold rulleposisjonen i dialogen (nettbutikken er lang).
     const scroll = app.querySelector('.modal-backdrop .modal')?.scrollTop ?? 0;
     const shopScroll = app.querySelector('.shop-body')?.scrollTop ?? 0;
@@ -856,6 +863,145 @@ function storiesPage(s: GameState): string {
   return `<div class="phone-bar-title"><button class="phone-back" data-action="phone-page" data-page="home">‹ Hjem</button><b>${appIcon('historier').replace('<img ', '<img class="title-icon" ')} Historier</b></div>
     <p class="phone-empty">Stamkundene har hver sin historie. Fullfører du den, får du historiepynt som ikke kan kjøpes, og noen gir deg en hemmelig oppskrift. Går noe galt, får du en ny sjanse etter et par dager. Ingenting du har klart, går tapt. Vil du ikke nå, kan du utsette historien når figuren står ved disken.</p>
     <ul class="phone-orders stories">${rows}</ul>`;
+}
+
+// ---------- Funnet.no (shared/funnet.ts) ----------
+
+/** Datoen (ÅÅÅÅMMDD) for en spilltid. */
+function currentDay(ms: number): number {
+  const p = osloParts(ms);
+  return p.year * 10000 + p.month * 100 + p.day;
+}
+
+/** «3 × smør, 2 × mel» */
+function goodsSummary(goods: Item[]): string {
+  if (!goods.length) return 'ingenting';
+  const n = new Map<string, number>();
+  for (const g of goods) n.set(g.typeId, (n.get(g.typeId) ?? 0) + 1);
+  return [...n].map(([id, k]) => `${k} × ${ITEM_TYPES[id].name.toLowerCase()}`).join(', ');
+}
+
+/** Varene som kan handles på Funnet, gruppert (salgsvarer etter kategori, så råvarer og utstyr). */
+const FUNNET_TYPES = Object.keys(ITEM_TYPES)
+  .filter(funnetTradable)
+  .map((id) => {
+    const t = ITEM_TYPES[id] as { kind: string; name: string; category?: Category };
+    const group = t.kind === 'product' && t.category ? categoryLabel(t.category) : t.kind === 'ingredient' ? 'Råvarer' : 'Utstyr og annet';
+    return { id, name: t.name, group };
+  })
+  .sort((a, b) => a.group.localeCompare(b.group, 'nb') || a.name.localeCompare(b.name, 'nb'));
+
+/** Dine teipede kartonger under disken. */
+const tapedBoxes = (s: GameState) => s.me.items.filter((i) => i.taped && !isTrashed(s.me.items, i) && !isUndelivered(s.me.items, i));
+
+/** Hva Funnet betaler for en teipet kartong, eller hvorfor den ikke tas imot. */
+function boxOffer(s: GameState, box: Item): { amount: number; why: string | null } {
+  const goods = itemsIn(s.me.items, 'box', box.id);
+  const bad = goods.find((g) => !funnetTradable(g.typeId));
+  if (!goods.length) return { amount: 0, why: 'Tom' };
+  if (bad) return { amount: 0, why: `${ITEM_TYPES[bad.typeId].name} kan ikke selges her` };
+  return { amount: goods.reduce((n, g) => n + funnetBuyPrice(g.typeId), 0), why: null };
+}
+
+function funnetScreen(s: GameState): string {
+  const open = s.me.funnet.orders.filter((o) => o.status === 'open');
+  const count = new Map<string, number>();
+  for (const o of open) count.set(o.typeId, (count.get(o.typeId) ?? 0) + 1);
+  if (!funnetSel || !funnetTradable(funnetSel)) funnetSel = open[0]?.typeId ?? FUNNET_TYPES[0]?.id ?? null;
+  let group = '';
+  const list = FUNNET_TYPES.map((x) => {
+    const head = x.group !== group ? `<li class="funnet-group">${esc((group = x.group))}</li>` : '';
+    const n = count.get(x.id) ?? 0;
+    const hidden = funnetQuery && !x.name.toLowerCase().includes(funnetQuery.toLowerCase()) ? ' hidden' : '';
+    return `${head}<li data-name="${esc(x.name.toLowerCase())}"${hidden}><button class="funnet-type ${x.id === funnetSel ? 'sel' : ''}" data-action="funnet-select" data-type="${x.id}">${icon(ITEM_TYPES[x.id])}<span>${esc(x.name)}</span>${n ? `<b class="chat-badge">${n}</b>` : ''}</button></li>`;
+  }).join('');
+  return `<main class="funnet-page">
+    <header class="funnet-head">
+      <img class="funnet-logo" src="/art/butikker/funnet-logo.png" alt="${FUNNET.name}" draggable="false">
+      <span class="funnet-cash">💰 ${kr(s.me.cash)}</span>
+      <button class="ghost" data-action="home">🏠 Til boden</button>
+    </header>
+    <div class="funnet-cols">
+      <aside class="funnet-left card">
+        <input class="funnet-search" placeholder="Søk etter vare …" value="${esc(funnetQuery)}" autocomplete="off">
+        <ul class="funnet-types">${list}</ul>
+      </aside>
+      <section class="funnet-mid card">${funnetSel ? funnetItem(s, funnetSel, open) : ''}</section>
+      <aside class="funnet-right card">${funnetMine(s)}</aside>
+    </div>
+  </main>`;
+}
+
+/** Midten: valgt vare – Funnets egne priser og kjøpsordrene i markedet. */
+function funnetItem(s: GameState, typeId: string, open: BuyOrderView[]): string {
+  const t = ITEM_TYPES[typeId];
+  const orders = open.filter((o) => o.typeId === typeId).sort((a, b) => b.price - a.price || a.id - b.id);
+  const boxes = tapedBoxes(s);
+  const fitting = (o: BuyOrderView) =>
+    boxes.filter((b) => {
+      const g = itemsIn(s.me.items, 'box', b.id);
+      return g.length > 0 && g.length <= o.qty - o.filled && g.every((x) => x.typeId === typeId);
+    });
+  const rows = orders
+    .map((o) => {
+      const left = o.qty - o.filled;
+      const fit = o.mine ? [] : fitting(o);
+      const action = o.mine
+        ? '<span class="pill">Din</span>'
+        : fit.length
+          ? `<form class="funnet-fill" data-form="funnet-fill"><input type="hidden" name="order" value="${o.id}">
+              <select name="item">${fit.map((b) => `<option value="${b.id}">${esc(b.boxName ?? ITEM_TYPES[b.typeId].name)} (${itemsIn(s.me.items, 'box', b.id).length} stk)</option>`).join('')}</select>
+              <button type="submit">Selg</button></form>`
+          : '<small class="muted">Teip en kartong med bare denne varen</small>';
+      return `<tr><td><b>${kr(o.price)}</b></td><td>${left} stk</td><td><small>${esc(dayName(currentDay(o.expiresAt)))}</small></td><td>${action}</td></tr>`;
+    })
+    .join('');
+  const sells = funnetSells(typeId);
+  return `<div class="funnet-item-head">${icon(t)}<div><h2>${esc(t.name)}</h2><small class="muted">Veiledende pris ${kr(funnetValue(typeId))}</small></div></div>
+    <div class="funnet-npc">
+      <div><div class="cust-kicker">${FUNNET.name} kjøper</div><b>${kr(funnetBuyPrice(typeId))}</b> <small>per stk</small>
+        <p class="muted">Send en teipet kartong (til høyre). Alltid, men dårlig betalt.</p></div>
+      <div><div class="cust-kicker">${FUNNET.name} selger</div>${
+        sells
+          ? `<b>${kr(funnetSellPrice(typeId))}</b> <small>per stk</small>
+        <form class="funnet-buy" data-form="funnet-buy" data-type="${typeId}"><input name="qty" type="number" min="1" max="${FUNNET.maxQty}" value="1" aria-label="Antall">
+          <button type="submit" name="mode" value="standard" title="Neste hele time">📦 ${kr(SHIPPING.standard)} frakt</button>
+          <button type="submit" name="mode" value="express" title="${EXPRESS_MINUTES} minutter">⚡ ${kr(SHIPPING.express)}</button></form>`
+          : '<p class="muted">Ikke til salgs hos Funnet. Den må du få fra en annen spiller.</p>'
+      }</div>
+    </div>
+    <div class="cust-kicker">Kjøpsordre i markedet</div>
+    ${rows ? `<table class="funnet-orders"><thead><tr><th>Pris</th><th>Mangler</th><th>Utløper</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="muted">Ingen vil kjøpe denne akkurat nå. Legg ut en kjøpsordre selv (til høyre).</p>'}
+    <form class="funnet-new" data-form="funnet-order" data-type="${typeId}">
+      <div class="cust-kicker">Ny kjøpsordre: ${esc(t.name)}</div>
+      <label>Antall <input name="qty" type="number" min="1" max="${FUNNET.maxQty}" value="10"></label>
+      <label>Pris per stk <input name="price" type="number" min="1" value="${Math.max(1, Math.round(funnetValue(typeId) * 0.5))}"></label>
+      <button type="submit">📋 Legg ut</button>
+      <small class="muted funnet-cost">Settes av: ${kr(10 * Math.max(1, Math.round(funnetValue(typeId) * 0.5)) + FUNNET.orderFee)} (med ${kr(FUNNET.orderFee)} i gebyr). Gjelder i ${FUNNET.orderDays} dager. Kjøpere er anonyme.</small>
+    </form>`;
+}
+
+/** Høyre: dine kjøpsordre og dine teipede kartonger. */
+function funnetMine(s: GameState): string {
+  const mine = s.me.funnet.orders.filter((o) => o.mine).sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open') || b.id - a.id);
+  const status = { open: 'Åpen', done: 'Fylt', expired: 'Gått ut', cancelled: 'Avbrutt' } as const;
+  const orders = mine
+    .map((o) => `<li class="${o.status}">${icon(ITEM_TYPES[o.typeId])}<span><b>${o.filled}/${o.qty} × ${esc(ITEM_TYPES[o.typeId].name)}</b><small>${kr(o.price)} per stk · ${status[o.status]}</small></span>
+      ${o.status === 'open' ? `<button class="small ghost" data-action="funnet-cancel" data-order="${o.id}" title="Avbryt – det som ikke er levert, får du tilbake">✕</button>` : ''}</li>`)
+    .join('');
+  const boxes = tapedBoxes(s)
+    .map((b) => {
+      const offer = boxOffer(s, b);
+      return `<li>${icon({ ...ITEM_TYPES[b.typeId], image: TAPED_IMAGE[b.typeId] })}<span><b>${esc(b.boxName ?? ITEM_TYPES[b.typeId].name)}</b><small>${esc(goodsSummary(itemsIn(s.me.items, 'box', b.id)))}</small></span>
+        ${offer.why ? `<small class="muted">${esc(offer.why)}</small>` : `<button class="small" data-action="funnet-sell" data-item="${b.id}" title="${FUNNET.name} kjøper alt i kartongen">Selg ${kr(offer.amount)}</button>`}</li>`;
+    })
+    .join('');
+  const open = mine.filter((o) => o.status === 'open').length;
+  return `<div class="cust-kicker">Mine kjøpsordre (${open} av ${FUNNET.maxOrders})</div>
+    <ul class="funnet-mine">${orders || '<li class="muted">Ingen ennå.</li>'}</ul>
+    <div class="cust-kicker">Mine teipede kartonger</div>
+    <ul class="funnet-mine">${boxes || `<li class="muted">Ingen. Legg varer i en pappkartong, og teip den igjen med pakketeip (📦 i kartongvinduet).${hasTool(s, TAPE) ? '' : ' Pakketeip får du hos Klas Olsen.'}</li>`}</ul>
+    <p class="muted funnet-help">Selger du til en kjøpsordre, går kartongen med posten til kjøperen, og du får prisen minus ${Math.round(FUNNET.saleFee * 100)} %, som går til potten i julelotteriet. Står det «Hjemmelaget» på noe, er det kjøperens sak å sjekke med forstørrelsesglass.</p>`;
 }
 
 // ---------- Chat (shared/chat.ts) ----------
@@ -1211,6 +1357,7 @@ function phoneWindow(s: GameState): string {
            ${mine ? app('phone-page', appIcon('kommunen'), 'Kommunen', 'data-page="kommunen"') : ''}
            ${app('phone-page', appIcon('meldinger'), 'Meldinger', 'data-page="chat"', chatUnread(s.me.chat, s.me.playerId) + (mine ? s.me.dealer.orders.length + s.me.dealer.sales.length : 0))}
            ${mine ? app('phone-page', appIcon('historier'), 'Historier', 'data-page="historier"') : ''}
+           ${mine ? app('funnet-open', appIcon('funnet'), 'Funnet') : ''}
            ${s.lotto ? app('phone-page', lottoIcon(), 'Lotteri', 'data-page="lotteri"', s.lotto.mine.length) : ''}
            ${app('phone-page', handbookIcon(), 'Håndboka', 'data-page="handbok"', handbookNew(s))}
          </div>
@@ -1777,7 +1924,7 @@ function gridItemView(i: Item, cols: number, rows: number): string {
   if (t.kind === 'container') {
     // Plastkasse med boksinndelere viser fanene (2 eller 3) over lokket.
     const tabbed = t.id === PLASTIC_BOX && i.tabs && i.tabs.length > 1 ? `/art/plastboks-${i.tabs.length}-faner.png` : null;
-    const look = tabbed ? { ...t, image: tabbed } : t.imageOpen && i.safe && !i.safe.locked ? { ...t, image: t.imageOpen } : t;
+    const look = tabbed ? { ...t, image: tabbed } : i.taped && TAPED_IMAGE[t.id] ? { ...t, image: TAPED_IMAGE[t.id] } : t.imageOpen && i.safe && !i.safe.locked ? { ...t, image: t.imageOpen } : t;
     // Kakeboksen viser kakene som ligger i den, i samme rom som på bildet av den fulle boksen (tools/syv-slag.py).
     if (t.id === COOKIE_BOX) {
       const cookies = itemsIn(state!.me.items, 'box', i.id)
@@ -2161,6 +2308,9 @@ function boxPanel(s: GameState, key: PanelKey, n: number): string {
     const named = (t.id === 'kartong' && !box.device) || t.id === PLASTIC_BOX;
     if (named && hasTool(s, PEN))
       headBtn = `<button class="small ghost" data-action="box-rename" data-box="${box.id}" title="Skriv et navn på ${t.id === PLASTIC_BOX ? 'plastkassa' : 'kartongen'} med penn" aria-label="Skriv navn">✏️</button>`;
+    // Funnet.no: teip igjen en kartong med noe i (da kan den selges eller sendes).
+    if (TAPEABLE.has(t.id) && !box.device && hasTool(s, TAPE) && itemsIn(s.me.items, 'box', box.id).length)
+      headBtn += `<button class="small ghost" data-action="box-tape" data-box="${box.id}" title="Teip igjen kartongen (bruker pakketeip). Da kan den selges på ${FUNNET.name}." aria-label="Teip igjen">📦</button>`;
     // Plastkasse med boksinndelere: én fane av gangen (som dokumentmappa).
     const tabs = boxTabs(box);
     if (tabs) {
@@ -4924,6 +5074,20 @@ function modalView(s: GameState): string {
       <p class="muted">Flatpakket papp fra Brettemaskinen. Den kan ikke brettes ut til en hel kartong igjen.</p>`,
     );
   }
+  if (modal.kind === 'taped') {
+    const id = modal.itemId;
+    const it = s.me.items.find((i) => i.id === id);
+    const t = it && ITEM_TYPES[it.typeId];
+    if (!it || !t) return '';
+    const goods = itemsIn(s.me.items, 'box', it.id);
+    inner = itemCard(
+      { ...t, image: TAPED_IMAGE[t.id] ?? t.image },
+      `<h2>${esc(it.boxName ?? t.name)} – teipet</h2>
+      <p class="muted">Inni: ${esc(goodsSummary(goods))}.</p>
+      <p class="muted">Teipede kartonger kan selges eller sendes på ${FUNNET.name} (Funnet-appen på telefonen). Vil du ta noe ut, må teipen rives opp.</p>
+      <div class="row auto-row"><button data-action="box-untape" data-box="${it.id}">✂️ Riv opp teipen</button><button class="ghost" data-action="funnet-open">${FUNNET.name}</button></div>`,
+    );
+  }
   if (modal.kind === 'insurer') inner = insurerView(s);
   if (modal.kind === 'gift') inner = giftView(s);
   if (modal.kind === 'policy') {
@@ -5468,6 +5632,7 @@ function endDrag(cancelled = false) {
     else if (t.kind === 'tool' && t.decor && PRODUCT_BY_ID[t.id]) modal = { kind: 'product', productId: t.id, itemId: d.item.id };
     else if (t.kind === 'tool' && t.decor) act('/api/decor/hang', { itemId: d.item.id }, `${t.emoji} ${t.name} henger foran på boden. Se fronten for å se den.`);
     else if (t.kind === 'container' && d.item.safe?.locked) modal = { kind: 'safe', itemId: d.item.id };
+    else if (t.kind === 'container' && d.item.taped) modal = { kind: 'taped', itemId: d.item.id };
     else if (t.kind === 'container' || t.kind === 'kettle' || t.kind === 'folder' || t.kind === 'electric' || t.kind === 'maker' || t.kind === 'charger' || t.kind === 'player') togglePanel(d.item.id);
     else if (t.kind === 'battery')
       toast(`🔋 ${t.name}: ${batteryPct(d.item)} % (${String(Math.round((d.item.charge ?? 0) * 10) / 10).replace('.', ',')} av ${capacityOf(d.item.typeId)} kWh). Dra det til batteriplassen på en maskin, eller i ladestasjonen.`);
@@ -5989,6 +6154,33 @@ app.addEventListener('click', (e) => {
   if (action === 'story-pause') {
     const paused = el.dataset.paused === '1';
     void act('/api/story/pause', { id: el.dataset.story, paused }, paused ? '⏸️ Historien er utsatt. Ta den opp igjen når du vil.' : '▶️ Historien er tatt opp igjen.');
+    return;
+  }
+  if (action === 'funnet-open') {
+    screen = { kind: 'funnet' };
+    phoneOpen = false;
+    modal = null;
+    return render();
+  }
+  if (action === 'funnet-select') {
+    funnetSel = el.dataset.type ?? null;
+    return render();
+  }
+  if (action === 'funnet-sell') {
+    void act('/api/funnet/sell', { itemId: Number(el.dataset.item) }, `📦 Solgt til ${FUNNET.name}.`);
+    return;
+  }
+  if (action === 'funnet-cancel') {
+    void act('/api/funnet/cancel', { orderId: Number(el.dataset.order) }, '📋 Ordren er avbrutt. Det som ikke var levert, er tilbake i kassa.');
+    return;
+  }
+  if (action === 'box-tape') {
+    void act('/api/box/tape', { itemId: Number(el.dataset.box) }, '📦 Kartongen er teipet igjen.');
+    return;
+  }
+  if (action === 'box-untape') {
+    modal = null;
+    void act('/api/box/untape', { itemId: Number(el.dataset.box) }, '✂️ Teipen er revet opp.');
     return;
   }
   if (action === 'chat-open') {
@@ -6516,6 +6708,24 @@ app.addEventListener('click', (e) => {
   render();
 });
 
+// Funnet.no: søket filtrerer lista, og ny kjøpsordre viser hva som settes av, uten å tegne siden på nytt.
+app.addEventListener('input', (e) => {
+  const input = e.target as HTMLInputElement;
+  if (input.classList.contains('funnet-search')) {
+    funnetQuery = input.value;
+    const q = input.value.trim().toLowerCase();
+    for (const li of app.querySelectorAll<HTMLElement>('.funnet-types li[data-name]')) li.hidden = !!q && !li.dataset.name!.includes(q);
+    return;
+  }
+  const form = input.closest<HTMLFormElement>('form[data-form="funnet-order"]');
+  if (form) {
+    const qty = Number((form.elements.namedItem('qty') as HTMLInputElement).value) || 0;
+    const price = Number((form.elements.namedItem('price') as HTMLInputElement).value) || 0;
+    const out = form.querySelector('.funnet-cost');
+    if (out) out.textContent = `Settes av: ${kr(qty * price + FUNNET.orderFee)} (med ${kr(FUNNET.orderFee)} i gebyr). Gjelder i ${FUNNET.orderDays} dager. Kjøpere er anonyme.`;
+  }
+});
+
 // Prisfeltet: oppdater fortjeneste og kundereaksjon mens man skriver.
 app.addEventListener('input', (e) => {
   const input = e.target as HTMLInputElement;
@@ -6544,6 +6754,19 @@ app.addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.target as HTMLFormElement;
   const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+  if (form.dataset.form === 'funnet-buy' || form.dataset.form === 'funnet-order' || form.dataset.form === 'funnet-fill') {
+    (document.activeElement as HTMLElement | null)?.blur();
+    const kind = form.dataset.form;
+    if (kind === 'funnet-buy') {
+      const express = (e as SubmitEvent).submitter?.getAttribute('value') === 'express';
+      await act('/api/funnet/buy', { typeId: form.dataset.type, qty: Number(data.qty), express }, `📦 Kjøpt på ${FUNNET.name}. Kartongen kommer med posten.`);
+    } else if (kind === 'funnet-order') {
+      await act('/api/funnet/order', { typeId: form.dataset.type, qty: Number(data.qty), price: Number(data.price) }, '📋 Kjøpsordren ligger ute.');
+    } else {
+      await act('/api/funnet/fill', { orderId: Number(data.order), itemId: Number(data.item) }, '📦 Solgt! Posten henter kartongen.');
+    }
+    return;
+  }
   if (form.dataset.form === 'chat') {
     // Chatten: send og behold fokus i feltet, så man kan skrive videre.
     const input = form.querySelector<HTMLInputElement>('#chat-input');
