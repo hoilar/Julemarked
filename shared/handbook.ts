@@ -19,6 +19,8 @@ import { STORY_DECOR_PRICE } from './products.ts';
 import { BIPPS_DAILY, SELF_CROWD } from './sign.ts';
 import { EXPRESS_MINUTES, FREE_EXPRESS_HOURS, RARE_FROM, RARE_TO, SHIPPING } from './shop.ts';
 import { POLICE } from './snoop.ts';
+import { FUNNET, TAPE_USES } from './funnet.ts';
+import { CHAT_MAX, SMS_PRICE } from './chat.ts';
 
 export const HANDBOOK_NAME = 'Bodeierhåndboka';
 export const HANDBOOK_PUBLISHER = 'Markedsstyret';
@@ -144,6 +146,48 @@ export const HANDBOOK: HandbookPage[] = [
       '## Sjeldne varer',
       `- Noen dager kommer sjeldne varer inn i én time mellom kl. ${RARE_FROM} og ${RARE_TO}. Lageret deles av hele markedet, og hver spiller kan bare ta litt.`,
       '- Ryktebørsen i avisa hinter om når.',
+    ],
+  },
+  {
+    id: 'funnet',
+    title: 'Funnet.no – handel mellom bodene',
+    emoji: '🔵',
+    body: [
+      `${FUNNET.name} er markedet der bodene handler med hverandre. Appen **Funnet** på telefonen åpner det som en egen side: varene til venstre, valgt vare i midten og dine ordre og kartonger til høyre.`,
+      '## Alt sendes i teipede kartonger',
+      `- Kjøp **pakketeip** (rekker til ${TAPE_USES} kartonger) og gjerne en **liten pappkartong** hos Klas Olsen.`,
+      '- Legg varene i kartongen og trykk **📦** i kartongvinduet for å teipe den igjen.',
+      '- En teipet kartong kan flyttes, men ikke åpnes eller fylles. Trykk på den og velg **✂️ Riv opp teipen** for å åpne den igjen.',
+      '## Selge',
+      `- **Til ${FUNNET.name} selv:** kjøper alt i en teipet kartong for ${pct(FUNNET.buyShare)} av veiledende pris. Alltid, men dårlig betalt.`,
+      `- **Salgsordre:** legg ut en teipet kartong med **én vare** for en fast pris for hele kartongen. Det koster ${FUNNET.orderFee} kr. Bodnavnet ditt vises, og kartongen er låst til den er solgt eller du trekker den tilbake.`,
+      '- **Fyll en kjøpsordre:** har noen lagt ut en kjøpsordre, kan du selge dem en teipet kartong med bare den varen.',
+      `- Når du selger til en annen bod, går kartongen med posten, og du får prisen minus ${pct(FUNNET.saleFee)}. Det går til potten i julelotteriet.`,
+      '## Kjøpe',
+      `- **Fra ${FUNNET.name} selv:** vanlige varer og råvarer for ${FUNNET.sellFactor} ganger veiledende pris, pluss frakt. Dyrt, men alltid på lager.`,
+      `- **Fra andre bodene:** kjøp en salgsordre. Standard frakt er med i prisen, ekspress koster ${SHIPPING.express} kr ekstra.`,
+      `- **Kjøpsordre:** «Jeg kjøper 10 smør à 12 kr». Pengene settes av med en gang (pluss ${FUNNET.orderFee} kr i gebyr). Kjøpsordre er anonyme.`,
+      '## Greit å vite',
+      `- Ordre ligger ute i ${FUNNET.orderDays} dager. Det som ikke blir solgt eller levert, kommer tilbake, men ikke gebyret.`,
+      `- Du kan ha ${FUNNET.maxOrders} åpne ordre. Med **Funnet Pluss** (${FUNNET.plusDaily} kr per dag) kan du ha ${FUNNET.plusOrders}.`,
+      '- Prisgrafen viser hva varen er handlet for mellom bodene siste uke. **Funnet-indeksen** i avisa viser hva som går opp og ned.',
+      '- **🔗** kopierer en lenke til ordren. Lim den inn i chatten, så blir den et kort andre kan trykke på.',
+      '- Står det «Hjemmelaget» på noe du kjøper, er det din sak å sjekke det. Ta fram forstørrelsesglasset.',
+      '- Telefon, bevillinger og sikringsskap kan ikke selges. Noen ting hører hjemme et annet sted …',
+    ],
+  },
+  {
+    id: 'meldinger',
+    title: 'Meldinger og chat',
+    emoji: '💬',
+    body: [
+      'Meldinger-appen samler samtalene dine.',
+      '- **#Markedet** er felles for alle i markedet, og det er gratis.',
+      `- **SMS** én til én med en annen spiller ser bare dere to. Hver melding koster ${SMS_PRICE} kr fra kassa.`,
+      '- Under «Ny samtale» står spillerne du ikke har skrevet med ennå.',
+      `- Nye meldinger gir et tall på appen og et varsel nederst på skjermen. Høyst ${CHAT_MAX} tegn per melding.`,
+      `- Lenker er klikkbare. Lenker til ordre på ${FUNNET.name} vises som et kort med vare og pris.`,
+      '- Vær grei. Det er folk bak bodene.',
     ],
   },
   {
@@ -347,7 +391,7 @@ export const HANDBOOK: HandbookPage[] = [
       `Velg tre tall fra 1 til 20 i Lotteri-appen. Et lodd koster ${LOTTO_PRICE} kr.`,
       '- Trekning tirsdag og lørdag kl. 18.00, og siste gang julaften kl. 11.00. Salget er stengt kl. 17–20 på trekningsdagene.',
       `- 3 riktige: jackpot. 2 riktige: ${LOTTO_SECOND} kr. 1 riktig: et gratis lodd.`,
-      '- Potten er alt som er kjøpt lodd for, pluss alle bøter som er betalt i markedet.',
+      `- Potten er alt som er kjøpt lodd for, pluss alle bøter som er betalt i markedet og salgsgebyrene på ${FUNNET.name}.`,
       `- Blir det ingen jackpot julaften, går potten til ${LOTTO_CHARITY}.`,
     ],
   },
@@ -385,6 +429,21 @@ export const HANDBOOK: HandbookPage[] = [
       '- Han har litt forskjellig fra dag til dag. Noe har han bare innimellom, og da går det fort.',
       '- Han kjøper også visse ting av deg. Legg dem løst i søppelkassa, så henter han.',
       '- Les SMS-ene hans. Han deler tips.',
+      '- Spør pent, så selger han deg en lenke til et sted der de andre handler det som ikke tåler dagslys.',
+    ],
+  },
+  {
+    id: 'svartebors',
+    title: 'Svartebørsen',
+    emoji: '🕶️',
+    secret: true,
+    hint: 'Fyren sendte en lenke. «Ikke del den.»',
+    unlock: [/^🕶️ Fyren tok imot/],
+    body: [
+      `Samme som ${FUNNET.name}, men mørkere. Her handles det som ikke tåler dagslys: nøkler og luguberte varer.`,
+      '- Bare de som har betalt Fyren, ser hva som ligger ute.',
+      '- Fyren kjøper og selger selv også, men prisene hans er ikke vennlige.',
+      '- Ingen fra kommunen eller politiet titter her. Det som skjer på svartebørsen, blir på svartebørsen.',
     ],
   },
   {
