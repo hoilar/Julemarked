@@ -620,6 +620,8 @@ function render() {
     // Telefonen (håndboka, banken …) og regningene i postkassa: behold rulleposisjonen så lenge du står på samme side.
     const phoneScroll = app.querySelector('.phone-screen')?.scrollTop ?? 0;
     const billScroll = app.querySelector('.mail-bills')?.scrollTop ?? 0;
+    // Funnet.no: de tre kolonnene ruller hver for seg.
+    const funnetScroll = [...app.querySelectorAll<HTMLElement>('.funnet-cols > .card')].map((c) => c.scrollTop);
     const samePhonePage = phoneScrollKey() === lastPhoneScrollKey;
     app.innerHTML = s.clock.ended ? winnerView(s) : s.me.bankrupt ? bankruptView(s) : body + paperWindow(s) + phoneWindow(s) + modalView(s) + passwordView(s);
     syncMusic(shownStall?.music ?? null);
@@ -651,6 +653,7 @@ function render() {
     lastPhoneScrollKey = phoneScrollKey();
     const mb = app.querySelector('.mail-bills');
     if (mb) mb.scrollTop = billScroll;
+    app.querySelectorAll<HTMLElement>('.funnet-cols > .card').forEach((c, i) => { c.scrollTop = funnetScroll[i] ?? 0; });
   }
   tickClock(); // setter dag/natt før kundene telles
   mountSky(shownStall ? app.querySelector('.stage') : null); // himmelen, røyken og lyktene over torgbildet
