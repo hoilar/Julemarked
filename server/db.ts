@@ -208,6 +208,14 @@ db.exec('CREATE INDEX IF NOT EXISTS chat_market ON chat_messages (market_id, to_
 db.exec('CREATE TABLE IF NOT EXISTS chat_reads (player_id INTEGER NOT NULL, thread TEXT NOT NULL, last_id INTEGER NOT NULL, PRIMARY KEY (player_id, thread))');
 // Funnet.no (shared/funnet.ts): kjøpsordre. Pengene (qty × price) er satt av fra kassa; filled = levert så langt.
 db.exec("CREATE TABLE IF NOT EXISTS funnet_orders (id INTEGER PRIMARY KEY, market_id INTEGER NOT NULL, player_id INTEGER NOT NULL, stall_id INTEGER NOT NULL, type_id TEXT NOT NULL, qty INTEGER NOT NULL, filled INTEGER NOT NULL DEFAULT 0, price INTEGER NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open')");
+if (!hasColumn('funnet_orders', 'black')) db.exec('ALTER TABLE funnet_orders ADD COLUMN black INTEGER NOT NULL DEFAULT 0');
+// Salgsordre: en teipet kartong (item_id) med qty × type_id til fast pris for hele kartongen. black = svartebørsen.
+db.exec("CREATE TABLE IF NOT EXISTS funnet_sales (id INTEGER PRIMARY KEY, market_id INTEGER NOT NULL, player_id INTEGER NOT NULL, stall_id INTEGER NOT NULL, item_id INTEGER NOT NULL, type_id TEXT NOT NULL, qty INTEGER NOT NULL, price INTEGER NOT NULL, black INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', buyer_id INTEGER)");
+// Handler mellom spillerne (prisgraf og Funnet-indeksen i avisa). price = kr per stk.
+db.exec('CREATE TABLE IF NOT EXISTS funnet_trades (id INTEGER PRIMARY KEY, market_id INTEGER NOT NULL, type_id TEXT NOT NULL, qty INTEGER NOT NULL, price REAL NOT NULL, black INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)');
+// Funnet Pluss (regning hver dag) og tilgang til svartebørsen (kjøpt hos Fyren, hele sesongen).
+db.exec('CREATE TABLE IF NOT EXISTS funnet_plus (player_id INTEGER PRIMARY KEY, since INTEGER NOT NULL)');
+db.exec('CREATE TABLE IF NOT EXISTS black_access (player_id INTEGER PRIMARY KEY, since INTEGER NOT NULL)');
 // Engangsendringer i dataene (navn = gjort).
 db.exec('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, at INTEGER NOT NULL)');
 // Omdømmet gikk fra 0–100 (start 50) til 0–1000 (start 500), 29.11.2026. Rekkefølgen beholdes, men toppen er ikke låst:

@@ -812,8 +812,20 @@ Parodi på en kjent annonseside, med ordrebok som markedet i Eve Online. Appen l
        - Selgeren fyller ordren med en teipet kartong som inneholder bare den varen. Selgeren får prisen minus 5 %.
        - Kartongen går med posten til kjøperen ved neste hele time, med etikettene som de var. Kjøperen er anonym.
      - Salgsgebyret (5 %) går til potten i julelotteriet (transaksjonstypen `funnet_gebyr`).
-  2. Salgsordre mellom spillerne, prisgraf, varsler og lenker.
-  3. Svartebørsen og Funnet-indeksen i avisa.
+  2. ✅ **Bygd 30.11.2026:** salgsordre mellom spillerne, prisgraf, varsler, lenker og Funnet Pluss.
+     - **Salgsordre:**
+       - En teipet kartong med én vare legges ut for en fast pris for hele kartongen. Det koster 15 kr i gebyr og gjelder i 5 dager.
+       - Kartongen er låst så lenge. Den kan flyttes, men ikke åpnes, kastes, legges på bordet eller selges til Funnet.
+       - Kjøperen betaler prisen. Standard frakt er med, ekspress koster 500 kr ekstra. Selgeren får prisen minus 5 %, og gebyret går til lotteripotten.
+       - Er kartongen borte hos selgeren (stjålet), fjernes salgsordren når noen prøver å kjøpe.
+     - **Ordregrensen:** kjøps- og salgsordre teller sammen, også på svartebørsen. Grensen er 5, eller 10 med Funnet Pluss (25 kr per dag som regning i postkassa). Pluss kan ikke sies opp med mer enn 5 åpne ordre.
+     - **Prisgraf:** søyler for antall handlet per dag siste uke, med snittpris per stk. Bare handler mellom spillerne teller (`funnet_trades`).
+     - **Lenke per ordre** (`#funnet/k12` eller `#funnet/s5`, med 🔗-knappen): åpner riktig marked og vare, og markerer ordren.
+  3. ✅ **Bygd 30.11.2026:** svartebørsen og Funnet-indeksen i avisa.
+     - **Tilgang:** 2000 kr kontant via SMS til Fyren, og gjelder resten av sesongen. Da kommer appen Svartebørs på telefonen.
+     - **Siden:** samme som Funnet, men mørk. Her handles bare nøkler og luguberte varer, og bare de med tilgang ser ordrene.
+     - **Fyren som NPC:** kjøper alt for 25 % og selger luguberte varer som ikke er hjemmelaget, og blanke nøkler, for 250 %.
+     - **Funnet-indeksen:** står i notisene i avisa. Den viser de tre varene med størst prisendring siste uke mot uka før, eller de mest handlede hvis ingen priser har endret seg. Svartebørsen er ikke med.
 - **Avklart 30.11.2026:** svartebørsen koster 2000 kr for hele sesongen, og ingen slår ned på den. Funnet Pluss koster 25 kr per dag for 10 ordre.
 - **Grafikk:** bestilt 30.11.2026 (GRAFIKK.md, «Funnet.no og svartebørsen»).
 

@@ -2351,3 +2351,33 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 .funnet-mine li .icon { width: 30px; height: 30px; }
 .funnet-mine li.done, .funnet-mine li.expired, .funnet-mine li.cancelled { opacity: 0.6; }
 .funnet-help { font-size: 0.75rem; }
+.funnet-acts { display: flex; gap: 4px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.funnet-orders tr.hi td { background: #fff4c2; }
+.funnet-graph { width: 100%; max-width: 420px; height: auto; display: block; margin: 2px 0 2px; }
+.funnet-graph .bar { fill: #2f7de1; opacity: 0.8; }
+.funnet-graph .avg { font: 600 10px system-ui, sans-serif; fill: #1d2a3a; }
+.funnet-graph .day { font: 9px system-ui, sans-serif; fill: #5a6f88; }
+.funnet-nograph { font-size: 0.8rem; }
+.funnet-mid .funnet-new { margin-top: 12px; }
+.funnet-plus { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; margin-bottom: 12px; padding: 8px 10px; border-radius: 10px; background: #eef4fb; }
+.funnet-plus small { grid-column: 1; font-size: 0.72rem; color: #5a6f88; }
+.funnet-plus button { grid-row: 1 / span 2; grid-column: 2; }
+.funnet-plus.on { background: #dcebff; outline: 2px solid #2f7de1; }
+.funnet-box { flex-wrap: wrap; }
+.funnet-box-acts { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 5px; padding-left: 38px; }
+.funnet-list { display: flex; gap: 4px; }
+.funnet-list input { width: 80px; }
+/* Svartebørsen: samme side, men mørk */
+.funnet-page.black { background: radial-gradient(circle at 20% 0%, #1b2a3a 0%, #0c1016 60%); color: #d8e0ea; }
+.funnet-page.black .card { background: #161c24; color: #d8e0ea; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.5); }
+.funnet-page.black .funnet-npc > div, .funnet-page.black .funnet-new, .funnet-page.black .funnet-plus { background: #1f2731; }
+.funnet-page.black .funnet-type:hover { background: #222c38; }
+.funnet-page.black .funnet-type.sel { background: #3a6fb5; }
+.funnet-page.black .funnet-orders td { border-top-color: #263140; }
+.funnet-page.black .funnet-orders tr.hi td { background: #3a3320; }
+.funnet-page.black .funnet-graph .bar { fill: #5aa0ff; }
+.funnet-page.black .funnet-graph .avg { fill: #d8e0ea; }
+.funnet-page.black .muted, .funnet-page.black .funnet-group { color: #8a98a8; }
+.funnet-page.black .funnet-cash { color: #d8e0ea; }
+.funnet-page.black button.ghost { color: #d8e0ea; background: transparent; border: 1px solid #3a4656; box-shadow: none; }
+.funnet-page.black button.ghost:hover { background: #222c38; }

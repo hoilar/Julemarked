@@ -115,7 +115,7 @@ import { BAG_PRICE, EXPRESS_MINUTES, KLAS, SHIPPING, SHIP_COUPON, STORES, STORE_
 import { DECOR_BY_ID, DECOR_CAP, DECOR_FOR_SALE, DECOR_SLOTS, DECOR_SLOT_BY_ID, DEKORINGEN, SPOT_LABEL, TORCH_FLAME, boostLines, decorBoost, decorBox, decorPrice, decorSize, decorOfPack, decorPackOf, effectText, isDarkHour, type Decor, type DecorBoost, type DecorSpot } from '../shared/decor.ts';
 import { STORIES, STORY_OF_CHAR, stepNeed, storyStep, type Story, type StoryView } from '../shared/stories.ts';
 import { KOMITE, komiteOpen } from '../shared/komite.ts';
-import { FUNNET, TAPE, TAPEABLE, TAPED_IMAGE, funnetBuyPrice, funnetSellPrice, funnetSells, funnetTradable, funnetValue, type BuyOrderView } from '../shared/funnet.ts';
+import { FUNNET, TAPE, TAPEABLE, TAPED_IMAGE, funnetBuyPrice, funnetSellPrice, funnetSells, funnetTradable, funnetValue, orderLink, type BuyOrderView, type SaleView } from '../shared/funnet.ts';
 import { CHAT_MAX, MARKET_THREAD, SMS_PRICE, chatUnread, threadOf, type ChatMessage } from '../shared/chat.ts';
 import type { Category } from '../shared/categories.ts';
 import { expectedPrice, moodFor, reputationCrowd, reputationPrice, type Mood } from '../shared/mood.ts';
@@ -167,7 +167,7 @@ type Screen =
   | { kind: 'map' }
   | { kind: 'visit'; stallId: number }
   | { kind: 'claim'; slot: number }
-  | { kind: 'funnet' }; // Funnet.no: egen fullside (shared/funnet.ts)
+  | { kind: 'funnet'; black?: boolean }; // Funnet.no (eller svartebørsen): egen fullside (shared/funnet.ts)
 
 type Modal =
   | null
@@ -221,6 +221,8 @@ let chatThread: string | null = null;
 // Funnet.no: valgt vare og søket i lista.
 let funnetSel: string | null = null;
 let funnetQuery = '';
+let funnetHi = ''; // ordren en lenke pekte på (k12 / s5), markert i lista
+let funnetLinkPending = location.hash.startsWith('#funnet/');
 let chatToastFrom = -1; // nyeste chatmelding vi har varslet om (-1 = ikke satt ennå)
 const chatReadSent = new Map<string, number>(); // det vi alt har sagt fra til serveren at er lest
 let handbookAt: string | null = null; // siden du leser i Bodeierhåndboka (null = innholdsfortegnelsen)
@@ -409,6 +411,10 @@ async function refresh() {
     state = await api<GameState>('/api/state');
     clockBase = { game: state.clock.gameTime, real: Date.now(), speed: state.clock.speed };
     toastNewChat(state);
+    if (funnetLinkPending && myStall(state)) {
+      funnetLinkPending = false;
+      setTimeout(() => void openFunnetLink(), 0);
+    }
     if (state.me.stallId === null && screen.kind === 'stall') screen = { kind: 'map' };
     const items = state.me.items;
     openPanels = openPanels.filter((k) => k === 'trash' || k === 'mail' || k === 'sort' || items.some((i) => i.id === k));
@@ -603,7 +609,7 @@ function render() {
       const id = screen.stallId;
       shownStall = s.slots.find((x) => x.stall?.id === id)?.stall ?? null;
       body = shownStall ? stallScene(s, shownStall, false) : mapScreen(s);
-    } else if (screen.kind === 'funnet' && myStall(s)) body = funnetScreen(s) + phoneSprite(s, false);
+    } else if (screen.kind === 'funnet' && myStall(s) && (!screen.black || s.me.funnet.black)) body = funnetScreen(s, !!screen.black) + phoneSprite(s, false);
     else body = mapScreen(s) + phoneSprite(s, false);
     // Behold rulleposisjonen i dialogen (nettbutikken er lang).
     const scroll = app.querySelector('.modal-backdrop .modal')?.scrollTop ?? 0;
@@ -881,44 +887,60 @@ function goodsSummary(goods: Item[]): string {
   return [...n].map(([id, k]) => `${k} × ${ITEM_TYPES[id].name.toLowerCase()}`).join(', ');
 }
 
-/** Varene som kan handles på Funnet, gruppert (salgsvarer etter kategori, så råvarer og utstyr). */
-const FUNNET_TYPES = Object.keys(ITEM_TYPES)
-  .filter(funnetTradable)
-  .map((id) => {
-    const t = ITEM_TYPES[id] as { kind: string; name: string; category?: Category };
-    const group = t.kind === 'product' && t.category ? categoryLabel(t.category) : t.kind === 'ingredient' ? 'Råvarer' : 'Utstyr og annet';
-    return { id, name: t.name, group };
-  })
-  .sort((a, b) => a.group.localeCompare(b.group, 'nb') || a.name.localeCompare(b.name, 'nb'));
+/** Varene som kan handles på Funnet (eller svartebørsen), gruppert. */
+const typesFor = (black: boolean) =>
+  Object.keys(ITEM_TYPES)
+    .filter((id) => funnetTradable(id, black))
+    .map((id) => {
+      const t = ITEM_TYPES[id] as { kind: string; name: string; category?: Category };
+      const group = black ? (t.kind === 'product' ? 'Luguberte varer' : 'Nøkler') : t.kind === 'product' && t.category ? categoryLabel(t.category) : t.kind === 'ingredient' ? 'Råvarer' : 'Utstyr og annet';
+      return { id, name: t.name, group };
+    })
+    .sort((a, b) => a.group.localeCompare(b.group, 'nb') || a.name.localeCompare(b.name, 'nb'));
+const FUNNET_TYPES = { false: typesFor(false), true: typesFor(true) };
+
+const marketTitle = (black: boolean) => (black ? 'svartebørsen' : FUNNET.name);
+const npcTitle = (black: boolean) => (black ? 'Fyren' : FUNNET.name);
 
 /** Dine teipede kartonger under disken. */
 const tapedBoxes = (s: GameState) => s.me.items.filter((i) => i.taped && !isTrashed(s.me.items, i) && !isUndelivered(s.me.items, i));
 
-/** Hva Funnet betaler for en teipet kartong, eller hvorfor den ikke tas imot. */
-function boxOffer(s: GameState, box: Item): { amount: number; why: string | null } {
+/** Hva Funnet (eller Fyren) betaler for en teipet kartong, eller hvorfor den ikke tas imot. */
+function boxOffer(s: GameState, box: Item, black: boolean): { amount: number; why: string | null; single: string | null } {
   const goods = itemsIn(s.me.items, 'box', box.id);
-  const bad = goods.find((g) => !funnetTradable(g.typeId));
-  if (!goods.length) return { amount: 0, why: 'Tom' };
-  if (bad) return { amount: 0, why: `${ITEM_TYPES[bad.typeId].name} kan ikke selges her` };
-  return { amount: goods.reduce((n, g) => n + funnetBuyPrice(g.typeId), 0), why: null };
+  const bad = goods.find((g) => !funnetTradable(g.typeId, black));
+  const single = goods.length && goods.every((g) => g.typeId === goods[0].typeId) ? goods[0].typeId : null;
+  if (!goods.length) return { amount: 0, why: 'Tom', single };
+  if (bad) return { amount: 0, why: `${ITEM_TYPES[bad.typeId].name} hører ${black ? 'ikke hjemme her' : 'hjemme på svartebørsen'}`, single };
+  return { amount: goods.reduce((n, g) => n + funnetBuyPrice(g.typeId), 0), why: null, single };
 }
 
-function funnetScreen(s: GameState): string {
-  const open = s.me.funnet.orders.filter((o) => o.status === 'open');
+const linkBtn = (kind: 'k' | 's', id: number) => `<button class="small ghost" data-action="funnet-link" data-link="${orderLink(kind, id)}" title="Kopier lenken til ordren (for å markedsføre den)">🔗</button>`;
+
+function funnetScreen(s: GameState, black: boolean): string {
+  const f = s.me.funnet;
+  const orders = f.orders.filter((o) => o.black === black && o.status === 'open');
+  const sales = f.sales.filter((x) => x.black === black && x.status === 'open');
+  const types = FUNNET_TYPES[String(black) as 'true' | 'false'];
   const count = new Map<string, number>();
-  for (const o of open) count.set(o.typeId, (count.get(o.typeId) ?? 0) + 1);
-  if (!funnetSel || !funnetTradable(funnetSel)) funnetSel = open[0]?.typeId ?? FUNNET_TYPES[0]?.id ?? null;
+  for (const o of [...orders, ...sales]) count.set(o.typeId, (count.get(o.typeId) ?? 0) + 1);
+  if (!funnetSel || !funnetTradable(funnetSel, black)) funnetSel = sales[0]?.typeId ?? orders[0]?.typeId ?? types[0]?.id ?? null;
   let group = '';
-  const list = FUNNET_TYPES.map((x) => {
-    const head = x.group !== group ? `<li class="funnet-group">${esc((group = x.group))}</li>` : '';
-    const n = count.get(x.id) ?? 0;
-    const hidden = funnetQuery && !x.name.toLowerCase().includes(funnetQuery.toLowerCase()) ? ' hidden' : '';
-    return `${head}<li data-name="${esc(x.name.toLowerCase())}"${hidden}><button class="funnet-type ${x.id === funnetSel ? 'sel' : ''}" data-action="funnet-select" data-type="${x.id}">${icon(ITEM_TYPES[x.id])}<span>${esc(x.name)}</span>${n ? `<b class="chat-badge">${n}</b>` : ''}</button></li>`;
-  }).join('');
-  return `<main class="funnet-page">
+  const list = types
+    .map((x) => {
+      const head = x.group !== group ? `<li class="funnet-group">${esc((group = x.group))}</li>` : '';
+      const n = count.get(x.id) ?? 0;
+      const hidden = funnetQuery && !x.name.toLowerCase().includes(funnetQuery.toLowerCase()) ? ' hidden' : '';
+      return `${head}<li data-name="${esc(x.name.toLowerCase())}"${hidden}><button class="funnet-type ${x.id === funnetSel ? 'sel' : ''}" data-action="funnet-select" data-type="${x.id}">${icon(ITEM_TYPES[x.id])}<span>${esc(x.name)}</span>${n ? `<b class="chat-badge">${n}</b>` : ''}</button></li>`;
+    })
+    .join('');
+  const logo = black ? '/art/butikker/svartebors-logo.png' : '/art/butikker/funnet-logo.png';
+  const other = f.black ? `<button class="ghost" data-action="funnet-open" data-black="${black ? '0' : '1'}">${black ? `🔵 ${FUNNET.name}` : '🕶️ Svartebørsen'}</button>` : '';
+  return `<main class="funnet-page ${black ? 'black' : ''}">
     <header class="funnet-head">
-      <img class="funnet-logo" src="/art/butikker/funnet-logo.png" alt="${FUNNET.name}" draggable="false">
+      <img class="funnet-logo" src="${logo}" alt="${black ? 'Svartebørsen' : FUNNET.name}" draggable="false">
       <span class="funnet-cash">💰 ${kr(s.me.cash)}</span>
+      ${other}
       <button class="ghost" data-action="home">🏠 Til boden</button>
     </header>
     <div class="funnet-cols">
@@ -926,23 +948,53 @@ function funnetScreen(s: GameState): string {
         <input class="funnet-search" placeholder="Søk etter vare …" value="${esc(funnetQuery)}" autocomplete="off">
         <ul class="funnet-types">${list}</ul>
       </aside>
-      <section class="funnet-mid card">${funnetSel ? funnetItem(s, funnetSel, open) : ''}</section>
-      <aside class="funnet-right card">${funnetMine(s)}</aside>
+      <section class="funnet-mid card">${funnetSel ? funnetItem(s, funnetSel, black, orders, sales) : ''}</section>
+      <aside class="funnet-right card">${funnetMine(s, black)}</aside>
     </div>
   </main>`;
 }
 
-/** Midten: valgt vare – Funnets egne priser og kjøpsordrene i markedet. */
-function funnetItem(s: GameState, typeId: string, open: BuyOrderView[]): string {
+/** Prisgrafen: handler mellom spillerne de siste sju dagene (antall som søyler, snittpris over). */
+function priceGraph(s: GameState, typeId: string): string {
+  const days: number[] = [];
+  for (let k = 6; k >= 0; k--) days.push(currentDay(s.clock.gameTime - 7 * 3600_000 - k * 24 * 3600_000));
+  const data = days.map((d) => s.me.funnet.history.find((h) => h.typeId === typeId && h.day === d));
+  if (!data.some(Boolean)) return '<p class="muted funnet-nograph">Ingen handler mellom spillere siste uke.</p>';
+  const max = Math.max(...data.map((d) => d?.qty ?? 0), 1);
+  const bars = data
+    .map((d, k) => {
+      const h = d ? Math.max(4, Math.round((d.qty / max) * 54)) : 0;
+      const x = 6 + k * 46;
+      return `<rect x="${x}" y="${74 - h}" width="30" height="${h}" rx="3" class="bar"/>
+        ${d ? `<text x="${x + 15}" y="${68 - h}" text-anchor="middle" class="avg">${Math.round(d.avg)}</text>` : ''}
+        <text x="${x + 15}" y="90" text-anchor="middle" class="day">${days[k] % 100}.</text>`;
+    })
+    .join('');
+  return `<svg class="funnet-graph" viewBox="0 0 330 96" role="img" aria-label="Handler siste sju dager">${bars}</svg>
+    <small class="muted">Søylene er antall handlet per dag, tallet over er snittpris per stk.</small>`;
+}
+
+/** Midten: valgt vare – NPC-prisene, salgsordre, kjøpsordre og prisgrafen. */
+function funnetItem(s: GameState, typeId: string, black: boolean, orders: BuyOrderView[], sales: SaleView[]): string {
   const t = ITEM_TYPES[typeId];
-  const orders = open.filter((o) => o.typeId === typeId).sort((a, b) => b.price - a.price || a.id - b.id);
-  const boxes = tapedBoxes(s);
+  const buys = orders.filter((o) => o.typeId === typeId).sort((a, b) => b.price - a.price || a.id - b.id);
+  const sells = sales.filter((x) => x.typeId === typeId).sort((a, b) => a.price / a.qty - b.price / b.qty || a.id - b.id);
+  const boxes = tapedBoxes(s).filter((b) => !b.listed);
   const fitting = (o: BuyOrderView) =>
     boxes.filter((b) => {
       const g = itemsIn(s.me.items, 'box', b.id);
       return g.length > 0 && g.length <= o.qty - o.filled && g.every((x) => x.typeId === typeId);
     });
-  const rows = orders
+  const sellRows = sells
+    .map((x) => {
+      const action = x.mine
+        ? '<span class="pill">Din</span>'
+        : `<button class="small" data-action="funnet-purchase" data-sale="${x.id}" title="Standard frakt er med i prisen">Kjøp</button>
+           <button class="small ghost" data-action="funnet-purchase" data-sale="${x.id}" data-express="1" title="Ekspress: ${EXPRESS_MINUTES} minutter">⚡ +${kr(SHIPPING.express)}</button>`;
+      return `<tr class="${funnetHi === `s${x.id}` ? 'hi' : ''}"><td><b>${kr(Math.round(x.price / x.qty))}</b><small> /stk</small></td><td>${x.qty} stk · ${kr(x.price)}</td><td><small>${esc(x.stall)}</small></td><td class="funnet-acts">${action}${linkBtn('s', x.id)}</td></tr>`;
+    })
+    .join('');
+  const buyRows = buys
     .map((o) => {
       const left = o.qty - o.filled;
       const fit = o.mine ? [] : fitting(o);
@@ -953,56 +1005,105 @@ function funnetItem(s: GameState, typeId: string, open: BuyOrderView[]): string 
               <select name="item">${fit.map((b) => `<option value="${b.id}">${esc(b.boxName ?? ITEM_TYPES[b.typeId].name)} (${itemsIn(s.me.items, 'box', b.id).length} stk)</option>`).join('')}</select>
               <button type="submit">Selg</button></form>`
           : '<small class="muted">Teip en kartong med bare denne varen</small>';
-      return `<tr><td><b>${kr(o.price)}</b></td><td>${left} stk</td><td><small>${esc(dayName(currentDay(o.expiresAt)))}</small></td><td>${action}</td></tr>`;
+      return `<tr class="${funnetHi === `k${o.id}` ? 'hi' : ''}"><td><b>${kr(o.price)}</b><small> /stk</small></td><td>${left} stk</td><td><small>${esc(dayName(currentDay(o.expiresAt)))}</small></td><td class="funnet-acts">${action}${linkBtn('k', o.id)}</td></tr>`;
     })
     .join('');
-  const sells = funnetSells(typeId);
+  const npcSells = funnetSells(typeId, black);
+  const npc = npcTitle(black);
+  const suggest = Math.max(1, Math.round(funnetValue(typeId) * 0.5));
   return `<div class="funnet-item-head">${icon(t)}<div><h2>${esc(t.name)}</h2><small class="muted">Veiledende pris ${kr(funnetValue(typeId))}</small></div></div>
     <div class="funnet-npc">
-      <div><div class="cust-kicker">${FUNNET.name} kjøper</div><b>${kr(funnetBuyPrice(typeId))}</b> <small>per stk</small>
+      <div><div class="cust-kicker">${npc} kjøper</div><b>${kr(funnetBuyPrice(typeId))}</b> <small>per stk</small>
         <p class="muted">Send en teipet kartong (til høyre). Alltid, men dårlig betalt.</p></div>
-      <div><div class="cust-kicker">${FUNNET.name} selger</div>${
-        sells
+      <div><div class="cust-kicker">${npc} selger</div>${
+        npcSells
           ? `<b>${kr(funnetSellPrice(typeId))}</b> <small>per stk</small>
         <form class="funnet-buy" data-form="funnet-buy" data-type="${typeId}"><input name="qty" type="number" min="1" max="${FUNNET.maxQty}" value="1" aria-label="Antall">
           <button type="submit" name="mode" value="standard" title="Neste hele time">📦 ${kr(SHIPPING.standard)} frakt</button>
           <button type="submit" name="mode" value="express" title="${EXPRESS_MINUTES} minutter">⚡ ${kr(SHIPPING.express)}</button></form>`
-          : '<p class="muted">Ikke til salgs hos Funnet. Den må du få fra en annen spiller.</p>'
+          : `<p class="muted">Ikke til salgs hos ${npc}. Den må du få fra en annen spiller.</p>`
       }</div>
     </div>
-    <div class="cust-kicker">Kjøpsordre i markedet</div>
-    ${rows ? `<table class="funnet-orders"><thead><tr><th>Pris</th><th>Mangler</th><th>Utløper</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="muted">Ingen vil kjøpe denne akkurat nå. Legg ut en kjøpsordre selv (til høyre).</p>'}
+    <div class="cust-kicker">Til salgs</div>
+    ${sellRows ? `<table class="funnet-orders"><tbody>${sellRows}</tbody></table>` : '<p class="muted">Ingen selger denne akkurat nå. Har du noen, legg dem ut fra kartonglista til høyre.</p>'}
+    <div class="cust-kicker">Kjøpsordre</div>
+    ${buyRows ? `<table class="funnet-orders"><tbody>${buyRows}</tbody></table>` : '<p class="muted">Ingen vil kjøpe denne akkurat nå.</p>'}
+    <div class="cust-kicker">Pris siste uke</div>
+    ${priceGraph(s, typeId)}
     <form class="funnet-new" data-form="funnet-order" data-type="${typeId}">
       <div class="cust-kicker">Ny kjøpsordre: ${esc(t.name)}</div>
       <label>Antall <input name="qty" type="number" min="1" max="${FUNNET.maxQty}" value="10"></label>
-      <label>Pris per stk <input name="price" type="number" min="1" value="${Math.max(1, Math.round(funnetValue(typeId) * 0.5))}"></label>
+      <label>Pris per stk <input name="price" type="number" min="1" value="${suggest}"></label>
       <button type="submit">📋 Legg ut</button>
-      <small class="muted funnet-cost">Settes av: ${kr(10 * Math.max(1, Math.round(funnetValue(typeId) * 0.5)) + FUNNET.orderFee)} (med ${kr(FUNNET.orderFee)} i gebyr). Gjelder i ${FUNNET.orderDays} dager. Kjøpere er anonyme.</small>
+      <small class="muted funnet-cost">Settes av: ${kr(10 * suggest + FUNNET.orderFee)} (med ${kr(FUNNET.orderFee)} i gebyr). Gjelder i ${FUNNET.orderDays} dager. Kjøpere er anonyme.</small>
     </form>`;
 }
 
-/** Høyre: dine kjøpsordre og dine teipede kartonger. */
-function funnetMine(s: GameState): string {
-  const mine = s.me.funnet.orders.filter((o) => o.mine).sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open') || b.id - a.id);
-  const status = { open: 'Åpen', done: 'Fylt', expired: 'Gått ut', cancelled: 'Avbrutt' } as const;
-  const orders = mine
-    .map((o) => `<li class="${o.status}">${icon(ITEM_TYPES[o.typeId])}<span><b>${o.filled}/${o.qty} × ${esc(ITEM_TYPES[o.typeId].name)}</b><small>${kr(o.price)} per stk · ${status[o.status]}</small></span>
-      ${o.status === 'open' ? `<button class="small ghost" data-action="funnet-cancel" data-order="${o.id}" title="Avbryt – det som ikke er levert, får du tilbake">✕</button>` : ''}</li>`)
+/** Høyre: Funnet Pluss, dine ordre og dine teipede kartonger. */
+function funnetMine(s: GameState, black: boolean): string {
+  const f = s.me.funnet;
+  const byOpen = <T extends { status: string; id: number }>(a: T, b: T) => Number(b.status === 'open') - Number(a.status === 'open') || b.id - a.id;
+  const buyStatus = { open: 'Åpen', done: 'Fylt', expired: 'Gått ut', cancelled: 'Avbrutt' } as const;
+  const saleStatus = { open: 'Til salgs', sold: 'Solgt', expired: 'Gått ut', cancelled: 'Trukket tilbake' } as const;
+  const orders = f.orders
+    .filter((o) => o.mine && o.black === black)
+    .sort(byOpen)
+    .map((o) => `<li class="${o.status}">${icon(ITEM_TYPES[o.typeId])}<span><b>Kjøper ${o.filled}/${o.qty} × ${esc(ITEM_TYPES[o.typeId].name)}</b><small>${kr(o.price)} per stk · ${buyStatus[o.status]}</small></span>
+      ${o.status === 'open' ? `${linkBtn('k', o.id)}<button class="small ghost" data-action="funnet-cancel" data-order="${o.id}" title="Avbryt – det som ikke er levert, får du tilbake">✕</button>` : ''}</li>`)
+    .join('');
+  const sales = f.sales
+    .filter((x) => x.mine && x.black === black)
+    .sort(byOpen)
+    .map((x) => `<li class="${x.status === 'open' ? 'open' : 'done'}">${icon(ITEM_TYPES[x.typeId])}<span><b>Selger ${x.qty} × ${esc(ITEM_TYPES[x.typeId].name)}</b><small>${kr(x.price)} · ${saleStatus[x.status]}</small></span>
+      ${x.status === 'open' ? `${linkBtn('s', x.id)}<button class="small ghost" data-action="funnet-unlist" data-sale="${x.id}" title="Trekk tilbake – kartongen blir hos deg">✕</button>` : ''}</li>`)
     .join('');
   const boxes = tapedBoxes(s)
     .map((b) => {
-      const offer = boxOffer(s, b);
-      return `<li>${icon({ ...ITEM_TYPES[b.typeId], image: TAPED_IMAGE[b.typeId] })}<span><b>${esc(b.boxName ?? ITEM_TYPES[b.typeId].name)}</b><small>${esc(goodsSummary(itemsIn(s.me.items, 'box', b.id)))}</small></span>
-        ${offer.why ? `<small class="muted">${esc(offer.why)}</small>` : `<button class="small" data-action="funnet-sell" data-item="${b.id}" title="${FUNNET.name} kjøper alt i kartongen">Selg ${kr(offer.amount)}</button>`}</li>`;
+      const offer = boxOffer(s, b, black);
+      const goods = itemsIn(s.me.items, 'box', b.id);
+      const value = offer.single ? funnetValue(offer.single) * goods.length : 0;
+      const acts = b.listed
+        ? '<span class="pill">Til salgs</span>'
+        : offer.why
+          ? `<small class="muted">${esc(offer.why)}</small>`
+          : `<button class="small ghost" data-action="funnet-sell" data-item="${b.id}" title="${npcTitle(black)} kjøper alt i kartongen">${npcTitle(black)}: ${kr(offer.amount)}</button>
+             ${offer.single ? `<form class="funnet-list" data-form="funnet-list" data-item="${b.id}"><input name="price" type="number" min="1" value="${Math.max(1, Math.round(value * 0.9))}" aria-label="Pris for hele kartongen"><button type="submit" class="small" title="Legg ut kartongen til salgs for denne prisen (hele kartongen)">🏷️ Legg ut</button></form>` : '<small class="muted">Bare én vare per kartong kan legges ut</small>'}`;
+      return `<li class="funnet-box">${icon({ ...ITEM_TYPES[b.typeId], image: TAPED_IMAGE[b.typeId] })}<span><b>${esc(b.boxName ?? ITEM_TYPES[b.typeId].name)}</b><small>${esc(goodsSummary(goods))}</small></span><div class="funnet-box-acts">${acts}</div></li>`;
     })
     .join('');
-  const open = mine.filter((o) => o.status === 'open').length;
-  return `<div class="cust-kicker">Mine kjøpsordre (${open} av ${FUNNET.maxOrders})</div>
-    <ul class="funnet-mine">${orders || '<li class="muted">Ingen ennå.</li>'}</ul>
+  const plus = black
+    ? ''
+    : `<div class="funnet-plus ${f.plus ? 'on' : ''}"><b>🔵 Funnet Pluss</b><small>${FUNNET.plusOrders} åpne ordre i stedet for ${FUNNET.maxOrders}, for ${kr(FUNNET.plusDaily)} per dag.</small>
+      <button class="small ${f.plus ? 'ghost' : ''}" data-action="funnet-plus" data-on="${f.plus ? '0' : '1'}">${f.plus ? 'Si opp' : 'Bestill'}</button></div>`;
+  return `${plus}
+    <div class="cust-kicker">Mine ordre (${f.openOrders} av ${f.maxOrders} åpne)</div>
+    <ul class="funnet-mine">${sales}${orders}${sales || orders ? '' : '<li class="muted">Ingen ennå.</li>'}</ul>
     <div class="cust-kicker">Mine teipede kartonger</div>
     <ul class="funnet-mine">${boxes || `<li class="muted">Ingen. Legg varer i en pappkartong, og teip den igjen med pakketeip (📦 i kartongvinduet).${hasTool(s, TAPE) ? '' : ' Pakketeip får du hos Klas Olsen.'}</li>`}</ul>
-    <p class="muted funnet-help">Selger du til en kjøpsordre, går kartongen med posten til kjøperen, og du får prisen minus ${Math.round(FUNNET.saleFee * 100)} %, som går til potten i julelotteriet. Står det «Hjemmelaget» på noe, er det kjøperens sak å sjekke med forstørrelsesglass.</p>`;
+    <p class="muted funnet-help">Selger du, går kartongen med posten til kjøperen, og du får prisen minus ${Math.round(FUNNET.saleFee * 100)} %, som går til potten i julelotteriet. Står det «Hjemmelaget» på noe, er det kjøperens sak å sjekke med forstørrelsesglass.${black ? ' Det som skjer på svartebørsen, blir på svartebørsen.' : ''}</p>`;
 }
+
+/** Lenke til en ordre (#funnet/k12 eller #funnet/s5): åpner riktig marked og vare, og markerer ordren. */
+function openFunnetLink(): boolean {
+  const m = /^#funnet\/([ks])(\d+)$/.exec(location.hash);
+  if (!m || !state || !myStall(state)) return false;
+  const id = Number(m[2]);
+  const f = state.me.funnet;
+  const hit = m[1] === 'k' ? f.orders.find((o) => o.id === id) : f.sales.find((x) => x.id === id);
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!hit || hit.status !== 'open') {
+    toast('Den ordren finnes ikke lenger (eller du har ikke tilgang til den).', true);
+    return true;
+  }
+  screen = { kind: 'funnet', black: hit.black };
+  funnetSel = hit.typeId;
+  funnetHi = `${m[1]}${id}`;
+  phoneOpen = false;
+  modal = null;
+  render();
+  return true;
+}
+window.addEventListener('hashchange', () => void openFunnetLink());
 
 // ---------- Chat (shared/chat.ts) ----------
 
@@ -1313,6 +1414,13 @@ function phoneWindow(s: GameState): string {
           <button class="small" data-action="dealer-sell" data-type="${b.typeId}" ${b.have > agreed ? '' : 'disabled'}>📱 Si fra</button></li>`;
       })
       .join('')}</ul>
+    <div class="phone-kicker">Svartebørsen</div>
+    ${
+      s.me.funnet.black
+        ? `<div class="sms in">Du har lenken. Ikke del den.</div><button class="dealer-send" data-action="funnet-open" data-black="1">🕶️ Åpne svartebørsen</button>`
+        : `<div class="sms in">Vil du handle med de andre uten at noen spør? Nøkler, sigaretter, det du vil. ${FUNNET.blackAccess} kr kontant, så får du lenken. Gjelder hele julen.</div>
+           <button class="dealer-send" data-action="black-access" ${s.me.cash >= FUNNET.blackAccess ? '' : 'disabled'}>📱 Send ${kr(FUNNET.blackAccess)} kontant</button>`
+    }
     <p class="phone-empty">Luguberte varer selger bare om natta (kl. 21–08). ${esc(INSPECTOR.name)} leter under disken – en låst safe ser han ikke inn i.</p>`;
   const body =
     phonePage === 'chat'
@@ -1358,6 +1466,7 @@ function phoneWindow(s: GameState): string {
            ${app('phone-page', appIcon('meldinger'), 'Meldinger', 'data-page="chat"', chatUnread(s.me.chat, s.me.playerId) + (mine ? s.me.dealer.orders.length + s.me.dealer.sales.length : 0))}
            ${mine ? app('phone-page', appIcon('historier'), 'Historier', 'data-page="historier"') : ''}
            ${mine ? app('funnet-open', appIcon('funnet'), 'Funnet') : ''}
+           ${mine && s.me.funnet.black ? app('funnet-open', appIcon('svartebors'), 'Svartebørs', 'data-black="1"') : ''}
            ${s.lotto ? app('phone-page', lottoIcon(), 'Lotteri', 'data-page="lotteri"', s.lotto.mine.length) : ''}
            ${app('phone-page', handbookIcon(), 'Håndboka', 'data-page="handbok"', handbookNew(s))}
          </div>
@@ -6157,7 +6266,10 @@ app.addEventListener('click', (e) => {
     return;
   }
   if (action === 'funnet-open') {
-    screen = { kind: 'funnet' };
+    const black = el.dataset.black === '1';
+    if (black !== !!(screen.kind === 'funnet' && screen.black)) funnetSel = null;
+    screen = { kind: 'funnet', black };
+    funnetHi = '';
     phoneOpen = false;
     modal = null;
     return render();
@@ -6167,7 +6279,33 @@ app.addEventListener('click', (e) => {
     return render();
   }
   if (action === 'funnet-sell') {
-    void act('/api/funnet/sell', { itemId: Number(el.dataset.item) }, `📦 Solgt til ${FUNNET.name}.`);
+    const black = screen.kind === 'funnet' && !!screen.black;
+    void act('/api/funnet/sell', { itemId: Number(el.dataset.item), black }, `📦 Solgt til ${black ? 'Fyren' : FUNNET.name}.`);
+    return;
+  }
+  if (action === 'funnet-purchase') {
+    void act('/api/funnet/purchase', { saleId: Number(el.dataset.sale), express: el.dataset.express === '1' }, '📦 Kjøpt! Kartongen kommer med posten.');
+    return;
+  }
+  if (action === 'funnet-unlist') {
+    void act('/api/funnet/unlist', { saleId: Number(el.dataset.sale) }, '🏷️ Salgsordren er trukket tilbake.');
+    return;
+  }
+  if (action === 'funnet-plus') {
+    const on = el.dataset.on === '1';
+    void act('/api/funnet/plus', { on }, on ? `🔵 Funnet Pluss er bestilt: ${FUNNET.plusOrders} åpne ordre.` : '🔵 Funnet Pluss er sagt opp.');
+    return;
+  }
+  if (action === 'black-access') {
+    void act('/api/funnet/black-access', {}, '🕶️ Du har tilgang til svartebørsen. Den ligger på telefonen.');
+    return;
+  }
+  if (action === 'funnet-link') {
+    const url = `${location.origin}${location.pathname}${el.dataset.link ?? ''}`;
+    navigator.clipboard?.writeText(url).then(
+      () => toast('🔗 Lenken er kopiert. Lim den inn i chatten eller jobbchatten.'),
+      () => toast(url),
+    );
     return;
   }
   if (action === 'funnet-cancel') {
@@ -6754,14 +6892,17 @@ app.addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.target as HTMLFormElement;
   const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
-  if (form.dataset.form === 'funnet-buy' || form.dataset.form === 'funnet-order' || form.dataset.form === 'funnet-fill') {
+  if (form.dataset.form === 'funnet-buy' || form.dataset.form === 'funnet-order' || form.dataset.form === 'funnet-fill' || form.dataset.form === 'funnet-list') {
+    const black = screen.kind === 'funnet' && !!screen.black;
     (document.activeElement as HTMLElement | null)?.blur();
     const kind = form.dataset.form;
     if (kind === 'funnet-buy') {
       const express = (e as SubmitEvent).submitter?.getAttribute('value') === 'express';
-      await act('/api/funnet/buy', { typeId: form.dataset.type, qty: Number(data.qty), express }, `📦 Kjøpt på ${FUNNET.name}. Kartongen kommer med posten.`);
+      await act('/api/funnet/buy', { typeId: form.dataset.type, qty: Number(data.qty), express, black }, '📦 Kjøpt. Kartongen kommer med posten.');
     } else if (kind === 'funnet-order') {
-      await act('/api/funnet/order', { typeId: form.dataset.type, qty: Number(data.qty), price: Number(data.price) }, '📋 Kjøpsordren ligger ute.');
+      await act('/api/funnet/order', { typeId: form.dataset.type, qty: Number(data.qty), price: Number(data.price), black }, '📋 Kjøpsordren ligger ute.');
+    } else if (kind === 'funnet-list') {
+      await act('/api/funnet/list', { itemId: Number(form.dataset.item), price: Number(data.price), black }, '🏷️ Kartongen ligger ute til salgs.');
     } else {
       await act('/api/funnet/fill', { orderId: Number(data.order), itemId: Number(data.item) }, '📦 Solgt! Posten henter kartongen.');
     }

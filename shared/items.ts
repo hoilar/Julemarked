@@ -171,6 +171,7 @@ export function placementError(items: Item[], street: Street, item: { id?: numbe
   if (spot.place === 'box' && parent?.taped) return 'Kartongen er teipet igjen. Riv opp teipen først.';
   const from = item.id === undefined ? undefined : items.find((i) => i.id === item.id);
   if (from?.place === 'box' && items.find((b) => b.id === from.boxId)?.taped) return 'Kartongen er teipet igjen. Riv opp teipen først.';
+  if (from?.listed && (spot.place === 'trash' || spot.place === 'counter')) return 'Kartongen ligger ute til salgs. Trekk tilbake salgsordren først.';
   const intoTrunk = spot.place === 'box' && !!parent && ITEM_TYPES[parent.typeId]?.kind === 'container' && !!(ITEM_TYPES[parent.typeId] as { car?: boolean }).car;
   if (spot.place === 'carry') {
     if (spot.y !== 0 || spot.x < 0 || spot.x > 2) return 'Ugyldig plass.';
