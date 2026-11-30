@@ -322,6 +322,20 @@ body.night .power-layer.glow { filter: drop-shadow(0 0 0.6cqw rgba(255, 210, 120
 .sms { max-width: 85%; padding: 0.4rem 0.6rem; border-radius: 14px; font-size: 0.78rem; line-height: 1.3; }
 .sms.in { justify-self: start; background: rgba(255, 255, 255, 0.9); color: #1d1a16; border-bottom-left-radius: 4px; }
 .sms.out { justify-self: end; background: #2f7de1; color: #fff; border-bottom-right-radius: 4px; }
+.sms-who { display: block; font-size: 0.66rem; opacity: 0.7; margin-bottom: 1px; }
+.sms-time { display: block; font-size: 0.6rem; opacity: 0.6; text-align: right; margin-top: 2px; }
+/* Chatten i Meldinger-appen (shared/chat.ts) */
+.chat-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 5px; }
+.chat-row { position: relative; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 7px 32px 7px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.12); color: inherit; text-align: left; border: 0; box-shadow: none; }
+.chat-row:hover { background: rgba(255, 255, 255, 0.2); }
+.chat-row-title { font-weight: 600; font-size: 0.82rem; }
+.chat-row small { font-size: 0.68rem; opacity: 0.8; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chat-row.unread .chat-row-title { color: #fff; }
+.chat-badge { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); min-width: 18px; padding: 1px 5px; border-radius: 99px; background: #e0453a; color: #fff; font-size: 0.68rem; text-align: center; }
+.chat-thread { min-height: calc(100% - 96px); align-content: end; margin-bottom: 4px; }
+.chat-form { position: sticky; bottom: -10px; display: flex; gap: 5px; margin: 0 -2px -4px; padding: 6px 2px; background: rgba(27, 36, 64, 0.92); border-radius: 12px; }
+.chat-form input { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 99px; border: 0; font-size: 0.8rem; }
+.chat-form button { flex: none; width: 34px; height: 30px; padding: 0; border-radius: 99px; background: #2f7de1; color: #fff; border: 0; }
 .dealer-offer { list-style: none; margin: 0.2rem 0 0.5rem; padding: 0; display: grid; gap: 0.3rem; }
 .dealer-offer li { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; padding: 0.3rem 0.4rem; border-radius: 10px; background: rgba(255, 255, 255, 0.12); }
 /* Snoking, nøkkelplassen og lupemodus (steg 5) */

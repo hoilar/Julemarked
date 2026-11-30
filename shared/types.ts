@@ -323,6 +323,8 @@ export interface GameState {
     stories: StoryView[];
     /** Kransekakekomiteen (shared/komite.ts): plassene som er igjen i markedet, og din plass. */
     komite: import('./komite.ts').KomiteView | null;
+    /** Chatten (shared/chat.ts): felleskanalen og dine samtaler. */
+    chat: import('./chat.ts').ChatView;
     /** Andelen kunder i dag etter feil tips til politiet i går (1 = som vanlig). */
     crowd: number;
     /** Strømmåleren (vises i sikringsboksen). kwh = målerstanden, sinceBill/cost = siden forrige regning. */

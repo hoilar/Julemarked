@@ -115,6 +115,7 @@ import { BAG_PRICE, EXPRESS_MINUTES, KLAS, SHIPPING, SHIP_COUPON, STORES, STORE_
 import { DECOR_BY_ID, DECOR_CAP, DECOR_FOR_SALE, DECOR_SLOTS, DECOR_SLOT_BY_ID, DEKORINGEN, SPOT_LABEL, TORCH_FLAME, boostLines, decorBoost, decorBox, decorPrice, decorSize, decorOfPack, decorPackOf, effectText, isDarkHour, type Decor, type DecorBoost, type DecorSpot } from '../shared/decor.ts';
 import { STORIES, STORY_OF_CHAR, stepNeed, storyStep, type Story, type StoryView } from '../shared/stories.ts';
 import { KOMITE, komiteOpen } from '../shared/komite.ts';
+import { CHAT_MAX, MARKET_THREAD, SMS_PRICE, chatUnread, threadOf, type ChatMessage } from '../shared/chat.ts';
 import type { Category } from '../shared/categories.ts';
 import { expectedPrice, moodFor, reputationCrowd, reputationPrice, type Mood } from '../shared/mood.ts';
 import { DUMP_FINE, INSPECTOR, THIEF_REWARD, WRONG_TIP_FACTOR } from '../shared/crime.ts';
@@ -211,7 +212,11 @@ let modalBack: Modal = null;
 let paperWin: { edition: number; page: number } | null = null;
 // Smarttelefonen: alltid nede i høyre hjørne (spillerens, ikke en ting i lageret), åpnes som et vindu som kan dras rundt.
 let phoneOpen = false;
-let phonePage: 'home' | 'events' | 'bank' | 'kommunen' | 'meldinger' | 'toppliste' | 'historier' | 'lotteri' | 'handbok' = 'home';
+let phonePage: 'home' | 'events' | 'bank' | 'kommunen' | 'meldinger' | 'chat' | 'toppliste' | 'historier' | 'lotteri' | 'handbok' = 'home';
+// Chatten: samtalen som er åpen («market» eller spiller-id), eller null for lista over samtaler.
+let chatThread: string | null = null;
+let chatToastFrom = -1; // nyeste chatmelding vi har varslet om (-1 = ikke satt ennå)
+const chatReadSent = new Map<string, number>(); // det vi alt har sagt fra til serveren at er lest
 let handbookAt: string | null = null; // siden du leser i Bodeierhåndboka (null = innholdsfortegnelsen)
 let handbookSeen: string[] = (() => {
   try {
@@ -397,6 +402,7 @@ async function refresh() {
   try {
     state = await api<GameState>('/api/state');
     clockBase = { game: state.clock.gameTime, real: Date.now(), speed: state.clock.speed };
+    toastNewChat(state);
     if (state.me.stallId === null && screen.kind === 'stall') screen = { kind: 'map' };
     const items = state.me.items;
     openPanels = openPanels.filter((k) => k === 'trash' || k === 'mail' || k === 'sort' || items.some((i) => i.id === k));
@@ -554,18 +560,22 @@ function playNewSales(s: GameState) {
 }
 
 /** Hvilken telefonside som vises (side + håndboklapp); rulleposisjonen beholdes bare når den er den samme. */
-const phoneScrollKey = () => `${phoneOpen}:${phonePage}:${handbookAt ?? ''}`;
+const phoneScrollKey = () => `${phoneOpen}:${phonePage}:${handbookAt ?? ''}:${chatThread ?? ''}`;
 let lastPhoneScrollKey = '';
+let lastChatCount = -1;
 
 function render() {
   holdCustomer(modal?.kind === 'customer' ? modal.seed : null); // kunden venter mens kundevinduet er åpent
   // Ikke tegn på nytt midt i et drag eller mens brukeren skriver i et felt.
   // Radioknapper og avkrysningsbokser (frakt, gavekort) får fokus når de trykkes, men da skriver ingen: tegn med en gang.
   const active = document.activeElement;
+  const chatting = active instanceof HTMLInputElement && active.id === 'chat-input'; // chatten skal oppdatere seg mens du skriver
   const typing =
     !!active &&
+    !chatting &&
     app.contains(active) &&
     (active.tagName === 'SELECT' || (active.tagName === 'INPUT' && !['radio', 'checkbox'].includes((active as HTMLInputElement).type)));
+  const chatDraft = chatting ? { value: active.value, start: active.selectionStart, end: active.selectionEnd } : null;
   if (drag || sdrag || panelDrag || paperDrag || phoneDrag || mapPanning() || typing) {
     pendingRender = true;
     return;
@@ -610,6 +620,19 @@ function render() {
     if (pm) pm.scrollTop = paperScroll;
     const ph = app.querySelector('.phone-screen');
     if (ph && samePhonePage) ph.scrollTop = phoneScroll;
+    // Chatten: nederst når samtalen åpnes eller det har kommet nye meldinger (og du var nederst fra før).
+    const thread = app.querySelector<HTMLElement>('.chat-thread');
+    if (ph && thread) {
+      const count = Number(thread.dataset.count);
+      if (!samePhonePage || count !== lastChatCount) ph.scrollTop = ph.scrollHeight;
+      lastChatCount = count;
+    }
+    const chatInput = app.querySelector<HTMLInputElement>('#chat-input');
+    if (chatInput && chatDraft) {
+      chatInput.value = chatDraft.value;
+      chatInput.focus();
+      chatInput.setSelectionRange(chatDraft.start, chatDraft.end);
+    }
     lastPhoneScrollKey = phoneScrollKey();
     const mb = app.querySelector('.mail-bills');
     if (mb) mb.scrollTop = billScroll;
@@ -835,6 +858,88 @@ function storiesPage(s: GameState): string {
     <ul class="phone-orders stories">${rows}</ul>`;
 }
 
+// ---------- Chat (shared/chat.ts) ----------
+
+/** «Navn (Bod)» for en spiller i chatten. */
+function chatWho(s: GameState, id: number, withStall = true): string {
+  const p = s.me.chat.people.find((x) => x.id === id);
+  if (!p) return 'Ukjent';
+  return withStall && p.stall ? `${p.name} (${p.stall})` : p.name;
+}
+
+const chatTime = (m: ChatMessage) => formatClock(osloParts(m.at)).replace(/^.* kl\. /, '');
+
+/** Meldinger-appen: felleskanalen, samtalene dine, Fyren og nye samtaler – eller den åpne samtalen. */
+function chatPage(s: GameState): string {
+  const me = s.me.playerId;
+  const chat = s.me.chat;
+  if (chatThread !== null) return chatThreadView(s, chatThread);
+  const last = new Map<string, ChatMessage>();
+  for (const m of chat.messages) last.set(threadOf(me, m), m);
+  const row = (thread: string, title: string, sub: string, unread: number, extra = '') =>
+    `<li><button class="chat-row ${unread ? 'unread' : ''}" data-action="chat-open" data-thread="${thread}" ${extra}>
+      <span class="chat-row-title">${title}</span><small>${sub}</small>${unread ? `<b class="chat-badge">${unread}</b>` : ''}</button></li>`;
+  const preview = (m: ChatMessage | undefined) => (m ? esc(`${m.from === me ? 'Du' : chatWho(s, m.from, false)}: ${m.text}`).slice(0, 80) : 'Ingen meldinger ennå');
+  const dmThreads = [...last.entries()].filter(([k]) => k !== MARKET_THREAD).sort((a, b) => b[1].id - a[1].id);
+  const fresh = chat.people.filter((p) => p.id !== me && !last.has(String(p.id)));
+  const dealer = myStall(s)
+    ? `<li><button class="chat-row" data-action="phone-page" data-page="meldinger"><span class="chat-row-title">🚬 ${esc(DEALER.name)}</span><small>SMS · bare kontant</small></button></li>`
+    : '';
+  return `<div class="phone-bar-title"><button class="phone-back" data-action="phone-page" data-page="home">‹ Hjem</button><b>${appIcon('meldinger').replace('<img ', '<img class="title-icon" ')} Meldinger</b></div>
+    <ul class="chat-list">
+      ${row(MARKET_THREAD, '🎄 #Markedet', preview(last.get(MARKET_THREAD)), chatUnread(chat, me, MARKET_THREAD))}
+      ${dmThreads.map(([k, m]) => row(k, esc(chatWho(s, Number(k))), preview(m), chatUnread(chat, me, k))).join('')}
+      ${dealer}
+    </ul>
+    ${fresh.length ? `<div class="phone-kicker">Ny samtale</div><ul class="chat-list">${fresh.map((p) => row(String(p.id), esc(chatWho(s, p.id)), 'Skriv en melding', 0)).join('')}</ul>` : ''}
+    <p class="phone-empty">#Markedet ser alle i markedet, og det er gratis. Samtaler én til én er SMS: bare dere to ser dem, og hver melding koster ${SMS_PRICE} kr. Vær grei – det er folk bak bodene.</p>`;
+}
+
+/** Én samtale: meldingene (eldste øverst) og feltet for å skrive. */
+function chatThreadView(s: GameState, thread: string): string {
+  const me = s.me.playerId;
+  const msgs = s.me.chat.messages.filter((m) => threadOf(me, m) === thread);
+  const market = thread === MARKET_THREAD;
+  const title = market ? '🎄 #Markedet' : esc(chatWho(s, Number(thread)));
+  // Si fra til serveren at tråden er lest (én gang per nye melding), mens telefonen er åpen.
+  const newest = msgs.at(-1)?.id ?? 0;
+  if (phoneOpen && newest > (s.me.chat.read[thread] ?? 0) && newest > (chatReadSent.get(thread) ?? 0)) {
+    chatReadSent.set(thread, newest);
+    s.me.chat.read[thread] = newest;
+    void api('/api/chat/read', { thread, lastId: newest }).catch(() => chatReadSent.delete(thread));
+  }
+  const bubbles = msgs
+    .map((m) => {
+      const mine = m.from === me;
+      const who = market && !mine ? `<b class="sms-who">${esc(chatWho(s, m.from))}</b>` : '';
+      return `<div class="sms ${mine ? 'out' : 'in'}">${who}${esc(m.text)}<time class="sms-time">${esc(chatTime(m))}</time></div>`;
+    })
+    .join('');
+  return `<div class="phone-bar-title"><button class="phone-back" data-action="chat-open" data-thread="">‹ Meldinger</button><b>${title}</b></div>
+    <div class="sms-thread chat-thread" data-count="${msgs.length}">${bubbles || `<p class="phone-empty">${market ? 'Ingen har sagt noe ennå. Si hei til markedet!' : 'Skriv den første meldingen.'}</p>`}</div>
+    <form class="chat-form" data-form="chat" data-thread="${thread}">
+      <input id="chat-input" name="text" maxlength="${CHAT_MAX}" autocomplete="off" placeholder="${market ? 'Til hele markedet (gratis) …' : `SMS · ${SMS_PRICE} kr per melding …`}">
+      <button type="submit" aria-label="Send">➤</button>
+    </form>`;
+}
+
+/** Nye meldinger fra andre mens du ikke ser på samtalen: en liten melding nederst på skjermen. */
+function toastNewChat(s: GameState) {
+  const me = s.me.playerId;
+  const newest = s.me.chat.messages.at(-1)?.id ?? 0;
+  if (chatToastFrom < 0) {
+    chatToastFrom = newest; // første lasting: ikke varsle om gamle meldinger
+    return;
+  }
+  for (const m of s.me.chat.messages) {
+    if (m.id <= chatToastFrom || m.from === me) continue;
+    const thread = threadOf(me, m);
+    if (phoneOpen && phonePage === 'chat' && chatThread === thread) continue; // du ser den allerede
+    toast(`💬 ${thread === MARKET_THREAD ? '#Markedet – ' : ''}${chatWho(s, m.from, false)}: ${m.text.slice(0, 90)}`);
+  }
+  chatToastFrom = Math.max(chatToastFrom, newest);
+}
+
 // ---------- Julelotteriet (telefonen og avisa) ----------
 
 /** Grafikken til julelotteriet (GRAFIKK.md, «Julelotteriet»). Settes til true når bildene er levert. */
@@ -1025,7 +1130,7 @@ function phoneWindow(s: GameState): string {
   const cartLines = dl.offer.filter((o) => (dealerCart[o.typeId] ?? 0) > 0);
   const cartSum = cartLines.reduce((n, o) => n + o.price * (dealerCart[o.typeId] ?? 0), 0);
   const tip = DEALER_TIPS[Math.floor(s.clock.gameTime / (6 * 3_600_000)) % DEALER_TIPS.length];
-  const meldinger = `<div class="phone-bar-title"><button class="phone-back" data-action="phone-page" data-page="home">‹ Hjem</button><b>${appIcon('meldinger').replace('<img ', '<img class="title-icon" ')} ${esc(DEALER.name)}</b></div>
+  const meldinger = `<div class="phone-bar-title"><button class="phone-back" data-action="phone-page" data-page="chat">‹ Meldinger</button><b>${appIcon('meldinger').replace('<img ', '<img class="title-icon" ')} ${esc(DEALER.name)}</b></div>
     <div class="sms-thread">
       <div class="sms in">Yo. Trenger du noe? Kontant. Jeg legger det i søppelkassa di kl. 0${DEALER_HOUR} – hent det før noen andre gjør det.</div>
       <div class="sms in">${esc(tip)}</div>
@@ -1064,7 +1169,9 @@ function phoneWindow(s: GameState): string {
       .join('')}</ul>
     <p class="phone-empty">Luguberte varer selger bare om natta (kl. 21–08). ${esc(INSPECTOR.name)} leter under disken – en låst safe ser han ikke inn i.</p>`;
   const body =
-    phonePage === 'meldinger'
+    phonePage === 'chat'
+      ? chatPage(s)
+      : phonePage === 'meldinger'
       ? meldinger
       : phonePage === 'kommunen'
       ? kommunen
@@ -1102,7 +1209,7 @@ function phoneWindow(s: GameState): string {
            ${app('phone-page', TOPLIST_ART ? appIcon('toppliste') : '🏆', 'Toppliste', 'data-page="toppliste"')}
            ${mine ? app('phone-page', appIcon('bank'), 'Bank', 'data-page="bank"', bills) : ''}
            ${mine ? app('phone-page', appIcon('kommunen'), 'Kommunen', 'data-page="kommunen"') : ''}
-           ${mine ? app('phone-page', appIcon('meldinger'), 'Meldinger', 'data-page="meldinger"', s.me.dealer.orders.length + s.me.dealer.sales.length) : ''}
+           ${app('phone-page', appIcon('meldinger'), 'Meldinger', 'data-page="chat"', chatUnread(s.me.chat, s.me.playerId) + (mine ? s.me.dealer.orders.length + s.me.dealer.sales.length : 0))}
            ${mine ? app('phone-page', appIcon('historier'), 'Historier', 'data-page="historier"') : ''}
            ${s.lotto ? app('phone-page', lottoIcon(), 'Lotteri', 'data-page="lotteri"', s.lotto.mine.length) : ''}
            ${app('phone-page', handbookIcon(), 'Håndboka', 'data-page="handbok"', handbookNew(s))}
@@ -5884,9 +5991,15 @@ app.addEventListener('click', (e) => {
     void act('/api/story/pause', { id: el.dataset.story, paused }, paused ? '⏸️ Historien er utsatt. Ta den opp igjen når du vil.' : '▶️ Historien er tatt opp igjen.');
     return;
   }
+  if (action === 'chat-open') {
+    chatThread = el.dataset.thread || null;
+    phonePage = 'chat';
+    return render();
+  }
   if (action === 'phone-page') {
     const p = el.dataset.page;
-    phonePage = p === 'events' || p === 'bank' || p === 'kommunen' || p === 'meldinger' || p === 'toppliste' || p === 'historier' || p === 'lotteri' || p === 'handbok' ? p : 'home';
+    if (p === 'chat') chatThread = null;
+    phonePage = p === 'events' || p === 'bank' || p === 'kommunen' || p === 'meldinger' || p === 'chat' || p === 'toppliste' || p === 'historier' || p === 'lotteri' || p === 'handbok' ? p : 'home';
     if (phonePage === 'handbok') handbookAt = null;
   }
   if (action === 'handbook-page') {
@@ -6431,6 +6544,21 @@ app.addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.target as HTMLFormElement;
   const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+  if (form.dataset.form === 'chat') {
+    // Chatten: send og behold fokus i feltet, så man kan skrive videre.
+    const input = form.querySelector<HTMLInputElement>('#chat-input');
+    const text = (data.text ?? '').trim();
+    if (!text) return;
+    const thread = form.dataset.thread ?? MARKET_THREAD;
+    try {
+      await api('/api/chat', { to: thread === MARKET_THREAD ? null : Number(thread), text });
+      if (input) input.value = '';
+      await refresh();
+    } catch (err) {
+      toast((err as Error).message, true);
+    }
+    return;
+  }
   (document.activeElement as HTMLElement | null)?.blur();
 
   switch (form.dataset.form) {

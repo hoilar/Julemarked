@@ -265,7 +265,7 @@ Mulige kåringer: Årets kremmer, Årets lokalskatt, Årets svindler, Årets nab
 - Kundebestillinger som hentes om noen dager, for eksempel syv slag (se 12.4).
 - Kundevindu med pruting, mersalg og bestillinger når man trykker på kunden (se 12.5).
 - Vær og temperatur, med værmelding i avisa (se 12.6).
-- Raskere spilltid (4× dag, 16× natt), ukesleie, Lemu.no og Fantdet.no (se 12.7).
+- Raskere spilltid (4× dag, 16× natt), ukesleie, Lemu.no (se 12.7) og Funnet.no (12.9, erstatter Fantdet.no).
 
 ### 12.1 Flere boder per spiller (planlagt for sesongen 2027)
 
@@ -548,10 +548,10 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
 
 - Billige, masseproduserte importvarer. Spilleren velger et sortiment som kundene kan bestille gjennom boden.
 - Varene kommer aldri til boden: Lemu sender rett til kunden, og spilleren får en liten provisjon uten lager eller påfylling.
-- Gir et gulv for inntekten mens man er borte. Egne varer og handel på Fantdet skal gi klart bedre fortjeneste.
+- Gir et gulv for inntekten mens man er borte. Egne varer og handel på Funnet skal gi klart bedre fortjeneste.
 - Forslag: provisjonen må være liten og ha et tak (ellers blir «velg sortiment og logg av» beste strategi). Lemu-varer kan gi litt lavere omdømme («masseprodusert juleskrot») og konkurrere med egne varer i samme kategori.
 
-**Fantdet.no – markedsplassen mellom spillerne** (parodi på en kjent annonseside), en nettside som åpnes fra spilltelefonen. Samme som Fant-appen i 12.9 (slått sammen 28.11.2026):
+**Fantdet.no – markedsplassen mellom spillerne** (parodi på en kjent annonseside), en nettside som åpnes fra spilltelefonen. Samme som Fant-appen i 12.9 (slått sammen 28.11.2026). **Erstattet 30.11.2026 av Funnet.no** (12.9), med ordrebok, NPC og svartebørs. Reglene under er historikk.
 
 - Spillerne handler med hverandre: varer, råvarer, utstyr og restpartier.
 - Gir rom for spesialisering: noen produserer, andre kjøper inn og driver bod.
@@ -571,7 +571,7 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
 
 **Åpne spørsmål:**
 
-- **Fantdet:** hvor mange annonser fra start, og hva koster en oppgradering? Skal det være NPC-annonser så markedet ikke er tomt med bare 24 spillere? Skal en del av gebyret gå til lotteripotten?
+- ~~**Fantdet:** hvor mange annonser fra start, og hva koster en oppgradering? Skal det være NPC-annonser så markedet ikke er tomt med bare 24 spillere? Skal en del av gebyret gå til lotteripotten?~~ Avklart i Funnet.no (12.9).
 - **Lemu:** hvor stor provisjon, og hvor høyt tak? (Vi kommer tilbake til dette senere.)
 
 ### 12.8 Karakterer og stamkunder (17.11.2026)
@@ -757,16 +757,54 @@ Ingen av disse er bestemt for desembertesten ennå. Tallene er forslag.
   - Historiepynt får en egen, høy forventet pris.
   - Historien kan spilles på nytt når historiepynten er solgt, slik den kan når pynten kastes i dag.
 
-**Fantdet-appen (handel mellom spillerne)**
+**Funnet.no – markedet mellom spillerne (bestemt 30.11.2026, erstatter Fantdet)**
 
-- **Bestemt 28.11.2026:** Fant-appen og Fantdet.no (12.7) er det samme. Det blir én app på telefonen, Fantdet, med reglene i 12.7.
-- Appen åpner et eget vindu der spillerne kan handle med hverandre: råvarer, kuponger, maskiner, utstyr og annet.
-- Reglene fra 12.7:
-  - Gebyr per rute.
-  - Låst vare mens annonsen ligger ute.
-  - Handelen skjer samtidig.
-  - Levering med posten eller med bilen.
-- Avklar: skal det også gå an å bytte vare mot vare? Hvilke ting kan ikke selges (telefon, bevillinger, nøkler)?
+Parodi på en kjent annonseside, med ordrebok som markedet i Eve Online. Appen ligger på telefonen, men åpner en egen fullside, slik kartet gjør, så det blir plass på skjermen.
+
+- **Skjermen:**
+  - **Venstre:** kategorier og søk.
+  - **Midten:** valgt vare. Salgsordre står øverst (billigst først) og kjøpsordre under (høyest bud først). Under dem kommer en prisgraf for de siste dagene, med volum per dag.
+  - **Høyre:** dine ordre, knapper for å legge ut og kjøpe, og varsler.
+- **Salgsordre:** du legger ut en **teipet kartong** med varer til en fast pris.
+  - Kjøperen kjøper hele kartongen.
+  - Kartongen er låst under disken mens ordren ligger ute. Den kan flyttes, men ikke åpnes, selges fra bordet eller kastes.
+  - Bodnavnet vises på salgsordre, så prisdumping blir personlig.
+- **Kjøpsordre:** for eksempel «Jeg kjøper 10 smør à 14 kr».
+  - Pengene settes av med en gang.
+  - Selgerne fyller ordren med teipede kartonger med riktige varer. **Den kan fylles delvis**, for eksempel av en kartong med 6 og en med 4.
+  - Kjøpsordre er anonyme, så oppkjøp skjer i det skjulte.
+  - Handelen går selv om ingen av dere er pålogget samtidig.
+- **Varighet:** ordrene ligger ute i **5 dager**. Salgsordre låser kartongen og kjøpsordre låser pengene så lenge. Etterpå går kartongen eller pengene tilbake.
+- **Levering:** bare med posten, standard eller ekspress, som fra nettbutikkene. Kartongen kommer i postkassa eller ved boden.
+- **Funnet selv (NPC):** gjør at markedet aldri er tomt, men prisene er ekstremt dårlige.
+  - Funnet kjøper **alt** for rundt 25 % av veiledende pris. Det er et gulv: du blir aldri sittende med noe du ikke får solgt.
+  - Funnet selger vanlige varer for rundt 250 %. Det er et tak, for den som har det travelt.
+  - Sjeldne råvarer selger Funnet ikke. Dem må spillerne handle seg imellom.
+- **Kan ikke selges:** telefon, bevillinger og sikringsskap.
+- **Svartebørsen:** nøkler og luguberte varer handles bare på svartebørsen.
+  - Den ser ut som Funnet, men er mørk.
+  - Tilgang kjøpes hos Fyren bak containeren for **2000 kr**, og gjelder resten av sesongen.
+  - Verken Tilsynsmannen eller Tyttebærpolitiet slår ned på svartebørsen. Å selge til NPC-en er uansett tap.
+  - Også her er det en NPC (Fyren) med dårlige priser.
+- **«Hjemmelaget»-juks:** det går an å selge butikkjøpt med «Hjemmelaget» skrevet med penn. Kjøperen må selv sjekke med forstørrelsesglass **etter** kjøpet. Det blir ingen tomme esker: innholdet er alltid det kartongen sier.
+- **Kostnader:**
+  - Fast gebyr per ordre (forslag 10–20 kr) pluss litt per dag den ligger ute.
+  - 5 % salgsgebyr, som kan gå til lotteripotten.
+  - Ubegrenset antall varer, men høyst 5 aktive ordre til sammen.
+  - **Funnet Pluss:** 10 aktive ordre i stedet for 5, for **25 kr per dag**. Det trekkes som en vanlig regning i postkassa, så det merkes, men lønner seg for den som handler mye. Det kan sies opp når som helst.
+- **Teip og kartonger:**
+  - En teiprull fra Klas Olsen, med for eksempel 5 bruk.
+  - Kartongen kan være åpen, lukket eller teipet. Bare teipede kartonger kan legges ut eller fylle en kjøpsordre.
+  - Det kan komme flere størrelser (liten, middels, stor). Det trengs ny grafikk for teipede kartonger, gjerne med en Funnet-lapp.
+- **Varsler på telefonen:** for eksempel «Kartongen din med 6 smør ble solgt for 96 kr.»
+- **Funnet-indeksen i avisa:** prisendringer siste uke, for eksempel «Smør +12 %». Avisa får mer innhold, og spillerne får et grunnlag for å spekulere.
+- **Egen lenke per ordre:** for eksempel `julemarked.bagel.no/#funnet/123`. Lenken åpner spillet rett på ordren, så den kan markedsføres i jobbchatten, og senere i chat-appen som et lite kort.
+- **Bygges i tre trinn:**
+  1. Teip og teipede kartonger, Funnet som NPC og kjøpsordre.
+  2. Salgsordre mellom spillerne, prisgraf, varsler og lenker.
+  3. Svartebørsen og Funnet-indeksen i avisa.
+- **Avklart 30.11.2026:** svartebørsen koster 2000 kr for hele sesongen, og ingen slår ned på den. Funnet Pluss koster 25 kr per dag for 10 ordre.
+- **Grafikk:** bestilt 30.11.2026 (GRAFIKK.md, «Funnet.no og svartebørsen»).
 
 **MF-appen (markedsføring)**
 
@@ -788,6 +826,15 @@ Appen har to varianter:
 - Spillerne kan chatte med hverandre fra telefonen. **Bestemt 28.11.2026:** både én til én og en felles kanal for hele markedet.
 - Den erstatter «tilbud og meldinger mellom boder» fra den opprinnelige testplanen.
 - Se designutfordring 10 (chat og moderering): admin må kunne se og slette meldinger. (Ikke i første omgang)
+- ✅ **Bygd 30.11.2026** (`shared/chat.ts`):
+  - Meldinger-appen har nå en liste over samtaler: **#Markedet** (alle i markedet), samtaler én til én med de andre spillerne, og Fyren som før. Under lista står «Ny samtale», med de spillerne du ikke har snakket med ennå.
+  - Meldingene kommer med en gang over WebSocket.
+  - Uleste meldinger gir et tall på app-ikonet og et varsel nederst på skjermen når du ikke ser på samtalen. Det som er lest, huskes på serveren, så det stemmer på alle enhetene dine.
+  - Skjermen oppdateres mens du skriver, uten at du mister teksten.
+  - #Markedet er gratis. En melding én til én er en SMS og koster 1 kr fra kassa (krever bod).
+  - Grenser: høyst 300 tegn per melding og minst 1,5 sekunder mellom meldinger.
+  - Alt lagres i `chat_messages`, så admin kan se og slette i databasen. Ingen moderering i appen ennå.
+  - Senere: lenker til Funnet-ordre vises som et kort i chatten.
 
 **Julelotteri**
 

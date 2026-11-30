@@ -272,6 +272,7 @@ import { DECOR_BY_ID, DECOR_SLOTS, DEKORINGEN, decorBoost, decorDemand, decorOfP
 import { STORIES, STORY_BY_ID, STORY_OF_CHAR, STORY_RETRY_DAYS, stepNeed, storyStep, type StoryView } from '../shared/stories.ts';
 import { KOMITE, komiteOpen, type KomiteView } from '../shared/komite.ts';
 import { GUNN, gunnDay, gunnHour, gunnLucky } from '../shared/gunn.ts';
+import { CHAT_DM_LIMIT, CHAT_GAP_MS, CHAT_MARKET_LIMIT, CHAT_MAX, MARKET_THREAD, SMS_PRICE, threadOf, type ChatMessage, type ChatView } from '../shared/chat.ts';
 import { cleanLook, type Look } from '../shared/look.ts';
 import { BALACLAVA_CROWD, BALACLAVA_ID, BALACLAVA_RISK } from '../shared/balaclava.ts';
 import { DECOR_THEFT_CATCH, DECOR_THEFT_CATCH_ALARM, DECOR_THEFT_FINE, DUMP_FINE } from '../shared/crime.ts';
@@ -3137,6 +3138,7 @@ export function getState(player: PlayerRow): GameState {
       orders: mine ? ordersOf(mine.id, currentEdition(t).key) : [],
       stories: mine ? storiesOf(mine, currentEdition(t).key) : [],
       komite: mine ? komiteOf(market, mine, t) : null,
+      chat: chatOf(player),
       freeExpressUntil: (() => {
         const until = freeExpressUntil(player.id);
         return until !== null && t < until ? until : null;
@@ -5663,6 +5665,67 @@ export function pauseStory(player: PlayerRow, storyId: string, paused: boolean) 
     saveStory(r);
     return { paused };
   });
+}
+
+// ---------- Chat (shared/chat.ts) ----------
+
+type ChatRow = { id: number; from_player: number; to_player: number | null; text: string; at: number };
+const chatMsg = (r: ChatRow): ChatMessage => ({ id: r.id, from: r.from_player, to: r.to_player, text: r.text, at: r.at });
+
+/** Felleskanalen og dine samtaler, med hvem som er hvem og hva du har lest. */
+function chatOf(player: PlayerRow): ChatView {
+  const people = all<{ id: number; name: string; stall: string | null }>(
+    db.prepare('SELECT p.id, p.name, (SELECT s.name FROM stalls s WHERE s.owner_id = p.id ORDER BY s.id LIMIT 1) AS stall FROM players p WHERE p.market_id = ? ORDER BY p.name'),
+    player.market_id,
+  );
+  const market = all<ChatRow>(db.prepare('SELECT * FROM chat_messages WHERE market_id = ? AND to_player IS NULL ORDER BY id DESC LIMIT ?'), player.market_id, CHAT_MARKET_LIMIT);
+  const dms = all<ChatRow>(
+    db.prepare('SELECT * FROM chat_messages WHERE market_id = ? AND to_player IS NOT NULL AND (from_player = ? OR to_player = ?) ORDER BY id DESC LIMIT ?'),
+    player.market_id,
+    player.id,
+    player.id,
+    CHAT_DM_LIMIT,
+  );
+  const messages = [...market, ...dms].sort((a, b) => a.id - b.id).map(chatMsg);
+  const read = Object.fromEntries(all<{ thread: string; last_id: number }>(db.prepare('SELECT thread, last_id FROM chat_reads WHERE player_id = ?'), player.id).map((r) => [r.thread, r.last_id]));
+  return { people, messages, read };
+}
+
+function markChatRead(playerId: number, thread: string, lastId: number) {
+  db.prepare('INSERT INTO chat_reads (player_id, thread, last_id) VALUES (?, ?, ?) ON CONFLICT (player_id, thread) DO UPDATE SET last_id = MAX(last_id, excluded.last_id)').run(playerId, thread, lastId);
+}
+
+/** Sender en melding til felleskanalen (to = null) eller til en annen spiller i markedet. */
+export function sendChat(player: PlayerRow, to: number | null, text: string) {
+  const market = marketOf(player);
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean) throw new GameError('Skriv noe først.');
+  if (clean.length > CHAT_MAX) throw new GameError(`Meldingen er for lang (høyst ${CHAT_MAX} tegn).`);
+  if (to !== null) {
+    if (to === player.id) throw new GameError('Du kan ikke sende melding til deg selv.');
+    if (!one(db.prepare('SELECT 1 FROM players WHERE id = ? AND market_id = ?'), to, player.market_id)) throw new GameError('Fant ikke den spilleren.');
+  }
+  const last = one<{ real_at: number }>(db.prepare('SELECT real_at FROM chat_messages WHERE from_player = ? ORDER BY id DESC LIMIT 1'), player.id);
+  if (last && Date.now() - last.real_at < CHAT_GAP_MS) throw new GameError('Ikke så fort – vent et øyeblikk.');
+  // SMS (én til én) koster, #Markedet er gratis.
+  if (to !== null) {
+    const stall = currentStall(player);
+    if (!stall) throw new GameError('Du trenger en bod (og litt penger) for å sende SMS. #Markedet er gratis.');
+    if (stall.cash < SMS_PRICE) throw new GameError(`En SMS koster ${SMS_PRICE} kr, og du har ikke penger i kassa.`);
+    q.addCash.run(-SMS_PRICE, stall.id);
+  }
+  const id = Number(
+    db.prepare('INSERT INTO chat_messages (market_id, from_player, to_player, text, at, real_at) VALUES (?, ?, ?, ?, ?, ?)').run(player.market_id, player.id, to, clean, nowFor(market), Date.now()).lastInsertRowid,
+  );
+  markChatRead(player.id, threadOf(player.id, { from: player.id, to }), id); // din egen melding er lest
+  return { id, marketId: market.id };
+}
+
+/** Du har lest tråden fram til meldingen `lastId`. */
+export function readChat(player: PlayerRow, thread: string, lastId: number) {
+  if (thread !== MARKET_THREAD && !/^\d+$/.test(thread)) throw new GameError('Ukjent samtale.');
+  markChatRead(player.id, thread, Math.max(0, Math.floor(lastId)));
+  return {};
 }
 
 // ---------- Kransekakekomiteen (shared/komite.ts) ----------
