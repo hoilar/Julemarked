@@ -288,6 +288,10 @@ def main():
     if (ROOT/'GFX_assets/planlagte/hemmelige-oppskrifter/leveranse.json').exists():
         panel = (ROOT/'tools/hemmelige-varer-panel.html').read_text(encoding='utf-8')
         html = html.replace('<div class="table-wrap">', '<!-- HEMMELIGE-VARER-START -->'+panel+'<!-- HEMMELIGE-VARER-SLUTT --><div class="table-wrap">')
+    html = re.sub(r'<!-- BREV-SLB-START -->[\s\S]*?<!-- BREV-SLB-SLUTT -->', '', html)
+    if (ROOT/'GFX_assets/planlagte/brev-slb/leveranse.json').exists():
+        panel=(ROOT/'tools/brev-slb-panel.html').read_text(encoding='utf-8')
+        html=html.replace('<div class="table-wrap">','<!-- BREV-SLB-START -->'+panel+'<!-- BREV-SLB-SLUTT --><div class="table-wrap">')
     html = re.sub(r'<!-- PAKKE-PA-VEI-START -->[\s\S]*?<!-- PAKKE-PA-VEI-SLUTT -->', '', html)
     if (ROOT/'GFX_assets/planlagte/pakke-pa-vei/leveranse.json').exists():
         panel=(ROOT/'tools/pakke-pa-vei-panel.html').read_text(encoding='utf-8')

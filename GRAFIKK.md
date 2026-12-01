@@ -1,5 +1,25 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Brev fra Statistisk Lokal Byrå – grafikk klar (01.12.2026)
+
+Levert til `client/public/art/verktoy/brev-slb.png` i 128 × 128 med transparent bakgrunn.
+Originaler, beskrivelser, arbeidskopi i 256 px og kontrollark i 128/48 px ved siden av
+notat og skjenkebevilling ligger i `GFX_assets/planlagte/brev-slb/`. Brevet har kjølig
+papir, blått diagrammerke og et flatt rødt blekkstempel uten lesbar tekst. Varelisten
+er oppdatert. `tools/spillbilder.py` er kjørt (208 laget, 80 allerede små nok,
+0 mangler). Produktkoblingen er ikke endret.
+
+Statistisk Lokal Byrå (konseptet 12.8, `shared/slb.ts`) sender et brev i postkassa når en spiller har svart feil: «På grunn av usanne opplysninger vil byrået ikke lenger besøke boden din.» Brevet er en gjenstand (2×2 ruter) som ligger i postkassa eller under disken. I dag låner det bildet av skjenkebevillingen.
+
+- **Fil:** `client/public/art/verktoy/brev-slb.png`, **128 × 128 px** (som de andre dokumentene i `verktoy/`). Lages gjerne 256 × 256 og skaleres ned.
+- **Motiv:** en åpnet, offisiell konvolutt med vindu, litt på skrå, med et brevark som stikker opp. Øverst på arket et lite blått logomerke (et søylediagram eller en tellestrek-rute). En rød «MOTTATT»-aktig stempelflekk uten lesbar tekst.
+- Kjølig, byråkratisk palett: hvitt og lysegrått papir, blått logomerke, rødt stempel. Skal skille seg tydelig fra skjenkebevillingen (gult papir med segl).
+- **Ingen lesbar tekst eller tall.** Linjer kan antydes med grå streker.
+- Transparent bakgrunn, samme pikselstil og lysretning (oppe til venstre) som `notat.png` og `skjenkebevilling.png`. Myk skygge.
+- Lever originaler og et kontrollark (i 128 px og 48 px ved siden av `notat.png` og `skjenkebevilling.png`) til `GFX_assets/planlagte/brev-slb/`.
+
+**Lagt inn i spillet 01.12.2026:** `brev_slb` i `shared/products.ts` bruker `verktoy/brev-slb.png`.
+
 ## Varebil for pakker på vei – grafikk klar og i bruk (01.12.2026)
 
 Ved boden står det i dag en liten svart pille med «🚚 1» når noe er på vei. Den skal byttes ut med en tegnet varebil.

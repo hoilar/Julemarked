@@ -121,6 +121,7 @@ import {
   isSafe,
   CODE_NOTE,
   LICENSE_DOC,
+  SLB_LETTER,
   TEXT_NOTE,
   NOTE_MAX,
   type Label,
@@ -272,6 +273,7 @@ import { DECOR_BY_ID, DECOR_SLOTS, DEKORINGEN, decorBoost, decorDemand, decorOfP
 import { STORIES, STORY_BY_ID, STORY_OF_CHAR, STORY_RETRY_DAYS, stepNeed, storyStep, type StoryView } from '../shared/stories.ts';
 import { KOMITE, komiteOpen, type KomiteView } from '../shared/komite.ts';
 import { GUNN, gunnDay, gunnHour, gunnLucky } from '../shared/gunn.ts';
+import { HEATER_PRESENCE_MS, PATIO_BOOST, PATIO_WEATHER, SLB, slbCorrect, slbHour, slbQuestion, type SlbKind } from '../shared/slb.ts';
 import { FUNNET, TAPE, TAPEABLE, TAPE_USES, blackMarketOnly, funnetBuyPrice, funnetSellPrice, funnetSells, isPlainKey, keyName, keyOf, keyTradable, keyType, looseFor, type BuyOrderView, type FunnetView, type SaleView, type TradeDay } from '../shared/funnet.ts';
 import { CHAT_DM_LIMIT, CHAT_GAP_MS, CHAT_MARKET_LIMIT, CHAT_MAX, MARKET_THREAD, SMS_PRICE, threadOf, type ChatMessage, type ChatView } from '../shared/chat.ts';
 import { cleanLook, type Look } from '../shared/look.ts';
@@ -726,6 +728,10 @@ function itemsOf(stallId: number): Item[] {
     if ((r.type_id === CODE_NOTE || r.type_id === TEXT_NOTE) && typeof st.text === 'string')
       item.note = { kind: r.type_id === CODE_NOTE ? 'code' : 'text', text: st.text };
     if (r.type_id === NEWSPAPER.id && Array.isArray(st.coupons)) item.cutCoupons = st.coupons as number[];
+    if (r.type_id === SLB_LETTER && st.slb && typeof st.slb === 'object') {
+      const l = st.slb as Record<string, unknown>;
+      item.slbLetter = { kind: l.kind === 'power' ? 'power' : 'temp', asked: Number(l.asked), answer: Number(l.answer), truth: Number(l.truth) };
+    }
     if (r.type_id === COUPON && typeof st.store === 'string')
       item.coupon = { store: st.store, productId: String(st.productId), pct: Number(st.pct), from: Number(st.from), to: Number(st.to) };
     if (r.type_id.startsWith('gavekort_') && typeof st.store === 'string') item.giftcard = { store: st.store, value: Number(st.value) };
@@ -1258,8 +1264,8 @@ export function setOnline(playerId: number, delta: number) {
   lastSeen.set(playerId, Date.now());
 }
 
-function present(playerId: number): boolean {
-  return (online.get(playerId) ?? 0) > 0 || Date.now() - (lastSeen.get(playerId) ?? 0) < PRESENCE_MS;
+function present(playerId: number, graceMs = PRESENCE_MS): boolean {
+  return (online.get(playerId) ?? 0) > 0 || Date.now() - (lastSeen.get(playerId) ?? 0) < graceMs;
 }
 
 /** Har boden Bipps-terminal (hos deg, ikke i søpla)? */
@@ -1272,7 +1278,9 @@ function hasTerminal(stallId: number): boolean {
 function servingOf(s: StallRow): Serving {
   if (s.sign === 'closed') return 'closed';
   if (s.sign === 'self' && hasTerminal(s.id)) return 'self';
-  return present(s.owner_id) && ownerAt(s) ? 'open' : 'away';
+  // Varmeovnen (fra Statistisk Lokal Byrå): står den på, regnes du som til stede i 15 minutter etter at du gikk.
+  const here = present(s.owner_id) || (present(s.owner_id, HEATER_PRESENCE_MS) && heaterOn(s));
+  return here && ownerAt(s) ? 'open' : 'away';
 }
 
 // ---------- Kunder du selger til selv ----------
@@ -1648,7 +1656,7 @@ function klasUnits(stall: StallRow, lines: KlasLine[], now: number): KlasUnit[] 
     if (!Number.isInteger(qty) || qty < 1 || qty > 100) throw new GameError('Ugyldig antall.');
     if (l.id.startsWith('device:')) {
       const d = DEVICE_BY_ID[l.id.slice('device:'.length)];
-      if (!d) throw new GameError('Ukjent apparat.');
+      if (!d || d.reward) throw new GameError('Ukjent apparat.');
       if (d.item) {
         // Maskiner (man kan ha flere) pakkes i pappkartongene som resten.
         for (let n = 0; n < qty; n++) units.push({ typeId: d.item, price: d.price });
@@ -4917,6 +4925,7 @@ function deliverPapers(market: MarketRow, t: number) {
   const ed = currentEdition(t);
   if (ed.time < market.game_start - HOUR) return;
   deliverLicenses(market, t);
+  deliverSlbLetters(market, t);
   for (const s of all<StallRow & { paper_read: number }>(
     db.prepare('SELECT s.*, p.paper_read FROM stalls s JOIN players p ON p.id = s.owner_id WHERE s.market_id = ?'),
     market.id,
@@ -5048,6 +5057,8 @@ function regularAt(market: MarketRow, s: StallRow, t: number): RegularHere | nul
   }
   const gunn = gunnAt(market, s, t);
   if (gunn) return gunn;
+  const slb = slbAt(market, s, t);
+  if (slb) return slb;
   // Den som henter en bestilling i dag, kommer ikke i tillegg på vanlig besøk.
   const v = regularVisits(market.id, day, s.id).find((x) => x.hour === hour && !due.some((o) => o.char_id === x.id));
   if (!v) return null;
@@ -5342,6 +5353,116 @@ export function sellToRegular(player: PlayerRow, visitId: string, productId: str
     storyProgress(market, stall, c.id, { kind: 'kjop', productId: p.id, raus: amount < price }, t);
     return { sold: true, amount, txId: Number(res.lastInsertRowid), line: c.lines?.yes ?? '' };
   });
+}
+
+// ---------- Statistisk Lokal Byrå (shared/slb.ts) ----------
+
+interface SlbRow {
+  stall_id: number;
+  n: number;
+  day: number;
+  kind: SlbKind;
+  asked: number;
+  answer: number;
+  truth: number;
+  correct: number;
+  letter: number;
+  at: number;
+}
+const slbRows = (stallId: number) => all<SlbRow>(db.prepare('SELECT * FROM slb_visits WHERE stall_id = ? ORDER BY n'), stallId);
+
+/** Svaret slik det sto i avisa den dagen. */
+const slbTruth = (market: MarketRow, kind: SlbKind, day: number) => (kind === 'temp' ? weatherFor(market.id, day).temp : powerPrice(market.id, day));
+
+/** Første avisdag boden har hatt (spørsmålene gjelder aldri dager før du startet). */
+function slbStartKey(s: StallRow): number {
+  const at = one<{ started_at: number | null }>(db.prepare('SELECT started_at FROM players WHERE id = ?'), s.owner_id)?.started_at;
+  return at ? currentEdition(at).key : Infinity;
+}
+
+/** Står Tove Telle fra byrået ved disken nå? Tre besøk per bod, med minst SLB.gap dager imellom. Feil svar: aldri mer. */
+function slbAt(market: MarketRow, s: StallRow, t: number): RegularHere | null {
+  const day = currentEdition(t).key;
+  if (day % 10000 < SLB.from) return null;
+  const rows = slbRows(s.id);
+  if (rows.length >= 3 || rows.some((r) => !r.correct)) return null;
+  const last = rows[rows.length - 1];
+  if (last && day < addDays(last.day, SLB.gap)) return null;
+  const from = slbHour(market.id, s.id, day);
+  const hour = osloParts(t).hour;
+  if (from === null || hour < from || hour >= from + SLB.stay) return null;
+  const n = rows.length + 1;
+  const ask = slbQuestion(market.id, s.id, n, day, slbStartKey(s));
+  if (!ask) return null;
+  return { id: SLB.charId, visitId: `slb:${n}:${day}`, slb: { n, kind: ask.kind, day: ask.day } };
+}
+
+/**
+ * Svar til byrået. Første besøk: 1000 kr uansett. Riktig på andre og tredje: varmeovn og terrassevarmer (pakket,
+ * ved boden). Feil: hun sier bare «takk, notert», og brevet kommer i postkassa neste morgen. Da er det slutt.
+ */
+export function answerSlb(player: PlayerRow, visitId: string, answer: number) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  if (!Number.isFinite(answer)) throw new GameError('Skriv et tall.');
+  return tx(() => {
+    const stall = myStall(player);
+    const here = regularHere(market, stall, t, visitId);
+    if (!here.slb) throw new GameError('Byrået er ikke her.');
+    const { n, kind, day: asked } = here.slb;
+    const truth = slbTruth(market, kind, asked);
+    const ok = slbCorrect(kind, answer, truth);
+    const today = currentEdition(t).key;
+    db.prepare('INSERT INTO slb_visits (stall_id, n, day, kind, asked, answer, truth, correct, letter, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+      stall.id, n, today, kind, asked, answer, truth, ok ? 1 : 0, ok ? 0 : addDays(today, 1), t,
+    );
+    const who = CHARACTER_BY_ID[SLB.charId]?.name ?? 'Byrået';
+    let line: string;
+    let reward: string | null = null;
+    if (n === 1) {
+      q.addCash.run(SLB.firstPay, stall.id);
+      q.insertTx.run(market.id, t, 'slb', stall.id, null, null, 1, SLB.firstPay);
+      line = `«Takk for hjelpen. Her er ${SLB.firstPay} kroner for bryet, som avtalt med departementet.»`;
+      event(market, player.id, t, `📋 ${who} fra ${SLB.name} noterte svaret ditt. 💰 ${SLB.firstPay} kr for bryet.`);
+    } else if (ok) {
+      const deviceId = SLB.rewards[n];
+      const d = DEVICE_BY_ID[deviceId];
+      q.insertItem.run(stall.id, hangPackOf(deviceId), 'ground', null, 0, 0, null);
+      reward = deviceId;
+      line = `«Det stemmer med våre tall. Byrået takker for nøyaktigheten: ${d.name.toLowerCase()} er satt ved boden din.»`;
+      event(market, player.id, t, `📋 ${who}: svaret stemte! ${d.emoji} ${d.name} står ved boden. Trykk på den for å henge den opp, og plugg den inn.`);
+    } else {
+      line = '«Takk. Det er notert.»';
+      event(market, player.id, t, `📋 ${who} fra ${SLB.name} noterte svaret ditt og gikk videre.`);
+    }
+    return { n, line, reward };
+  });
+}
+
+/** Brevet fra byrået om feil svar: legges i postkassa morgenen etter (sammen med avisa). */
+function deliverSlbLetters(market: MarketRow, t: number) {
+  const key = currentEdition(t).key;
+  for (const r of all<SlbRow & { owner_id: number }>(
+    db.prepare('SELECT v.*, s.owner_id FROM slb_visits v JOIN stalls s ON s.id = v.stall_id WHERE s.market_id = ? AND v.letter > 0 AND v.letter <= ?'),
+    market.id,
+    key,
+  )) {
+    const items = itemsOf(r.stall_id);
+    const size = sizeOf(SLB_LETTER);
+    const mailSpot = findFree(size.w, size.h, items.filter((i) => i.place === 'mail'), MAIL_GRID);
+    const spot = mailSpot ? { place: 'mail' as const, boxId: null, ...mailSpot } : findStorageSpot(items, streetOf(r.stall_id), SLB_LETTER);
+    if (!spot) continue; // ingen plass: prøver igjen neste morgen
+    const id = Number(q.insertItem.run(r.stall_id, SLB_LETTER, spot.place, spot.boxId, spot.x, spot.y, null).lastInsertRowid);
+    saveState(id, { slb: { kind: r.kind, asked: r.asked, answer: r.answer, truth: r.truth } });
+    db.prepare('UPDATE slb_visits SET letter = 0 WHERE stall_id = ? AND n = ?').run(r.stall_id, r.n);
+    event(market, r.owner_id, t, `✉️ Et brev fra ${SLB.name} ligger i ${spot.place === 'mail' ? 'postkassa' : 'boden (postkassa var full)'}.`);
+  }
+}
+
+/** Står varmeovnen på (får strøm) i boden? Da regnes eieren som til stede lenger. */
+function heaterOn(s: StallRow): boolean {
+  if (!powerOf(s).devices.includes('varmeovn')) return false;
+  return runningDevices(s, itemsOf(s.id)).some((d) => d.id === 'varmeovn');
 }
 
 // ---------- Banken (shared/bank.ts) ----------
@@ -7540,7 +7661,10 @@ function sellSlice(market: MarketRow, slice: number) {
     let shrink = 0;
     const sold = new Map<string, number>();
     // Lys på boden etter mørkets frembrudd (sjekkes én gang per bod og runde).
-    const lit = parts.hour >= DARK_FROM && !dark(s) && runningDevices(s, itemsOf(s.id)).some((d) => d.light) ? LIGHT_BOOST : 1;
+    const running = runningDevices(s, itemsOf(s.id));
+    const lit = parts.hour >= DARK_FROM && !dark(s) && running.some((d) => d.light) ? LIGHT_BOOST : 1;
+    // Terrassevarmeren (fra Statistisk Lokal Byrå): flere kunder når det er kaldt eller snør.
+    const patio = !dark(s) && (PATIO_WEATHER as readonly string[]).includes(weather.kind) && running.some((d) => d.id === 'terrassevarmer') ? PATIO_BOOST : 1;
     // Selger i finlandshette: kundene blir skremt.
     const modeFactor = (serving === 'self' ? SELF_CROWD : SERVICE_BOOST) * (serving === 'open' && wearsBalaclava(s.owner_id) ? BALACLAVA_CROWD : 1);
     // Pynten på fronten (shared/decor.ts): flere kunder, mer salg og høyere forventet pris i kategoriene.
@@ -7607,7 +7731,7 @@ function sellSlice(market: MarketRow, slice: number) {
         const hourCurve = evening ? EVENING_SHARE : night ? nightCurve(parts.hour) : curve * (p.disguise ? p.disguise.dayShare : 1);
         const wx = weatherDemand(weather, p.category);
         const shy = p.divisive ? 1 : avoid; // fansen kommer uansett; de andre varene merker lukta
-        const lambdaHour = p.baseDemand * liquorDemand(pid) * traffic * repFactor * priceFactor * hourCurve * season * competition * lured * paired * display * lit * rumour * modeFactor * wx * sound * shy * familyShare * decorDemand(boost, p.category);
+        const lambdaHour = p.baseDemand * liquorDemand(pid) * traffic * repFactor * priceFactor * hourCurve * season * competition * lured * paired * display * lit * patio * rumour * modeFactor * wx * sound * shy * familyShare * decorDemand(boost, p.category);
         // Småsnop: hver kunde tar en neve (1–3).
         const buyers = poisson(lambdaHour * share);
         let want = buyers;

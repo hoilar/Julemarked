@@ -489,7 +489,7 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
 
 **Bestemt:** Spillet skal ha vær og temperatur. I dag finnes det ikke (bare slaps i torgbildet og en avis som kan være «for våt»).
 
-**✅ Første versjon bygd (17.11.2026, `shared/weather.ts`):** fem værtyper (pent 35 %, snø 25 %, sludd 17 %, kaldt 15 %, storm 8 %) med temperatur, likt for hele markedet og bestemt per avisdag. Avisa har dagens vær og et varsel for i morgen som tar feil omtrent hver femte dag. Torget bruker snø-, sludd- og stormbildene. Salget ganges med en kundefaktor (storm 0,5, sludd 0,8, snø 0,85, kaldt 0,9, pent 1,1) og kategoriløft (kaldt: drikke, gløgg og klær; snø: drikke, gløgg og dekor; sludd: færre klær). Storm gir dobbelt så ofte strømbrudd. Ikke bygd ennå: bil som streiker, våte varer, ting som blåser ned, leveringer som blir forsinket og varmeovn.
+**✅ Første versjon bygd (17.11.2026, `shared/weather.ts`):** fem værtyper (pent 35 %, snø 25 %, sludd 17 %, kaldt 15 %, storm 8 %) med temperatur, likt for hele markedet og bestemt per avisdag. Avisa har dagens vær og et varsel for i morgen som tar feil omtrent hver femte dag. Torget bruker snø-, sludd- og stormbildene. Salget ganges med en kundefaktor (storm 0,5, sludd 0,8, snø 0,85, kaldt 0,9, pent 1,1) og kategoriløft (kaldt: drikke, gløgg og klær; snø: drikke, gløgg og dekor; sludd: færre klær). Storm gir dobbelt så ofte strømbrudd. Ikke bygd ennå: bil som streiker, våte varer, ting som blåser ned og leveringer som blir forsinket. Varmeovn og terrassevarmer finnes som belønning fra Statistisk Lokal Byrå (12.8).
 
 **Værmelding i avisa:** dagens vær og temperatur, og et varsel for i morgen, så man kan planlegge innkjøp og produksjon. Varselet kan av og til ta feil.
 
@@ -703,6 +703,14 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
   - Diplomet: +12 % pris på kaker og +6 % kunder. Pokalen: +10 % kunder og +10 % salg av kaker.
   - En sen spiller kan vinne med Juleheftet (fra 15. desember). Vinnersjansen er lik for alle, uansett omsetning.
   - Ikke bygd ennå: at pokalen går videre til vinneren neste sesong.
+
+- ✅ Bygd 01.12.2026: **Statistisk Lokal Byrå – Tove Telle** (`shared/slb.ts`). En byråkrat med skriveplate og adgangskort som kommer innom boden tre ganger i desember (fra 2. desember, kl. 10–16, minst to dager imellom). Hun spør hva **temperaturen** eller **strømprisen** var en dag for 2–5 dager siden, slik det sto i avisa. Det lønner seg altså å ta vare på avisene. Svaret godtas innenfor ±1 °C eller ±5 øre.
+  - *Besøk 1:* 1000 kr for bryet, uansett svar.
+  - *Besøk 2:* riktig svar gir en **varmeovn** (2 kW). Den henger på venstre bordben under nøkkelen. Står den på, regnes du som til stede bak disken i 15 minutter etter at du gikk (ellers 90 sekunder).
+  - *Besøk 3:* riktig svar gir en **terrassevarmer** (3 kW). Den står foran boden, mellom boden og telefonen. Står den på, kommer det 15 % flere kunder når det er kaldt eller snør.
+  - *Feil svar, uansett besøk:* hun sier bare «Takk. Det er notert.» Neste morgen ligger et brev i postkassa med det riktige svaret: på grunn av usanne opplysninger vil byrået ikke lenger besøke boden. Serien er over.
+  - Ovnene er apparater: de kommer pakket ved boden, henges opp med et trykk og må plugges inn (strøm og sikringer som alt annet). De kan ikke kjøpes.
+  - Står Bestemor Gunn eller en henting ved disken samme time, går de foran. Byrået kommer da en annen dag.
 
 *Idébank (ikke prioritert):*
 

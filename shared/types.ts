@@ -89,6 +89,7 @@ export interface Item {
   cut?: boolean; // bare aviser: etterlysningen er klippet ut
   safe?: { locked: boolean }; // bare safer (koden sendes aldri til nettleseren)
   note?: { kind: 'code' | 'text'; text: string }; // bare kodelapper og notater
+  slbLetter?: { kind: 'temp' | 'power'; asked: number; answer: number; truth: number }; // brevet fra Statistisk Lokal Byrå
   key?: { stallId: number; stallName: string }; // bare såpeavtrykk og kopinøkler: hvilken bod de passer til
   keyJob?: { stallName: string; until: number };
   /**
@@ -310,6 +311,8 @@ export interface GameState {
       pickup?: { orderId: number; productId: string; qty: number; price: number; deposit: number };
       /** Bestemor Gunn (shared/gunn.ts): oppskriftslappen hun vil ha (BOOK-id). */
       gunn?: { recipe: string };
+      /** Statistisk Lokal Byrå (shared/slb.ts): besøk n (1–3), hva hen spør om, og avisdagen (ÅÅÅÅMMDD). */
+      slb?: { n: number; kind: 'temp' | 'power'; day: number };
     } | null;
     /** Åpne bestillinger fra kunder, og de som ble avgjort de siste dagene. */
     orders: CustomerOrder[];

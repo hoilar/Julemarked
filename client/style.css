@@ -2432,3 +2432,12 @@ button.funnet-group:hover { color: #1d2a3a; }
 /* Skrivefeltene på Funnet følger siden (lys), ikke nattmodusen i spillet. Svartebørsen er mørk. */
 .funnet-page:not(.black) input, .funnet-page:not(.black) select { background: #fff; color: #1d2a3a; border: 1px solid #b8c8da; }
 .funnet-page.black input, .funnet-page.black select { background: #0f141b; color: #d8e0ea; border: 1px solid #3a4656; }
+
+/* Statistisk Lokal Byrå: spørsmålet ved disken, og ovnene på boden */
+.slb-ask { margin: 0.3rem 0 0.5rem; font-style: italic; }
+.slb-form { display: flex; align-items: center; gap: 0.4rem; }
+.slb-form input { width: 7rem; font-size: 1.1rem; text-align: right; }
+.slb-unit { font-weight: 700; }
+.device-spot { position: absolute; height: auto; image-rendering: pixelated; filter: drop-shadow(0 0.3cqw 0.3cqw rgba(0, 0, 0, 0.45)); }
+.device-spot.on { filter: drop-shadow(0 0 0.6cqw rgba(255, 150, 60, 0.6)) drop-shadow(0 0.3cqw 0.3cqw rgba(0, 0, 0, 0.45)); }
+body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 0.3cqw rgba(0, 0, 0, 0.45)); }

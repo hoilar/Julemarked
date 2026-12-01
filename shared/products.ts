@@ -423,6 +423,8 @@ export const isSafe = (typeId: string) => {
   return t?.kind === 'container' && !!t.safe;
 };
 export const CODE_NOTE = 'kodelapp';
+/** Brevet fra Statistisk Lokal Byrå om feil svar (shared/slb.ts). */
+export const SLB_LETTER = 'brev_slb';
 export const LICENSE_DOC = 'skjenkebevilling'; // dokumentet fra kommunen – bevillingen gjelder så lenge du har det
 export const TEXT_NOTE = 'notat';
 export const NOTE_MAX = 140; // tegn på et notat
@@ -432,6 +434,7 @@ export const PHONE = 'telefon';
 export const DOCS: Doc[] = [
   { kind: 'doc', id: 'oppskrift', name: 'Avskrevet oppskrift', emoji: '📝', image: '/art/verktoy/oppskrift.png', size: { w: 2, h: 2 } },
   { kind: 'doc', id: 'skjenkebevilling', name: 'Skjenkebevilling', emoji: '📜', image: '/art/verktoy/skjenkebevilling.png', size: { w: 2, h: 2 } },
+  { kind: 'doc', id: 'brev_slb', name: 'Brev fra Statistisk Lokal Byrå', emoji: '✉️', image: '/art/verktoy/brev-slb.png', size: { w: 2, h: 2 } },
   { kind: 'doc', id: 'kodelapp', name: 'Kodelapp', emoji: '🔢', image: '/art/verktoy/kodelapp.png', size: { w: 2, h: 2 } },
   { kind: 'doc', id: 'notat', name: 'Notat', emoji: '🗒️', image: '/art/verktoy/notat.png', size: { w: 2, h: 2 } },
   { kind: 'doc', id: 'sapeavtrykk', name: 'Såpeavtrykk', emoji: '🧼', image: '/art/verktoy/sapeavtrykk.png', size: { w: 2, h: 2 } },
@@ -1173,6 +1176,10 @@ export interface Device {
   image?: string; // bilde i butikken (faste apparater som lyslenkene)
   light?: boolean; // en lyslenke: flere kunder når det er mørkt. Man kan bare ha én (en ny bytter ut den gamle).
   speakers?: boolean; // høyttaleranlegget: tegnes ved bodnavnskiltet, trekker bare strøm når kassettspilleren spiller
+  /** Kan ikke kjøpes: belønning fra Statistisk Lokal Byrå (shared/slb.ts). Tegnes på et fast sted (`spot`). */
+  reward?: boolean;
+  spot?: { x: number; y: number; w: number; front: boolean; back: boolean }; // bodpiksler (1536×1024): øvre venstre hjørne og bredde
+  sprites?: { off: string; on: string }; // bilde på `spot`
 }
 
 export const DEVICES: Device[] = [
@@ -1293,6 +1300,31 @@ export const DEVICES: Device[] = [
     layers: { off: '/art/devices/klokke-av.png', on: '/art/devices/klokke-pa.png' }, // til venstre for alarmen
     image: '/art/devices/ikon-klokke.png',
   },
+  // Belønningene fra Statistisk Lokal Byrå (shared/slb.ts). Kan ikke kjøpes.
+  {
+    id: 'varmeovn',
+    name: 'Varmeovn',
+    emoji: '♨️',
+    price: 0,
+    kw: 2,
+    effect: 'Holder deg varm bak disken: står den på, regnes du som til stede i 15 minutter etter at du gikk fra boden',
+    image: '/art/devices/varmeovn-av.png',
+    reward: true,
+    spot: { x: 272, y: 714, w: 116, front: false, back: true }, // på venstre bordben, under nøkkelen
+    sprites: { off: '/art/devices/varmeovn-av.png', on: '/art/devices/varmeovn-pa.png' },
+  },
+  {
+    id: 'terrassevarmer',
+    name: 'Terrassevarmer',
+    emoji: '🔥',
+    price: 0,
+    kw: 3,
+    effect: '+15 % kunder når det er kaldt eller snør (står foran boden, til høyre)',
+    image: '/art/devices/terrassevarmer-av.png',
+    reward: true,
+    spot: { x: 1385, y: 605, w: 109, front: true, back: true }, // foran boden, mellom boden og telefonen
+    sprites: { off: '/art/devices/terrassevarmer-av.png', on: '/art/devices/terrassevarmer-pa.png' },
+  },
 ];
 /** Alarmen: så mye mindre sjanse har tyven per vare når den er på. */
 export const ALARM_STEAL_FACTOR = 0.15;
@@ -1304,7 +1336,7 @@ export const DEVICE_BY_ID: Record<string, Device> = Object.fromEntries(DEVICES.m
  * Apparatene som henger på boden (lyslenker, alarm, klokke, høyttaleranlegg) kommer innpakket i pappkartongen
  * fra Klas Olsen som egne gjenstander. Trykk på en, så henges den opp. Selges ikke løst – bare som «device:<id>».
  */
-const HANG_SIZE: Record<string, { w: number; h: number }> = { hoyttaleranlegg: { w: 2, h: 2 }, alarm: { w: 1, h: 1 }, klokke: { w: 1, h: 1 } };
+const HANG_SIZE: Record<string, { w: number; h: number }> = { hoyttaleranlegg: { w: 2, h: 2 }, alarm: { w: 1, h: 1 }, klokke: { w: 1, h: 1 }, varmeovn: { w: 2, h: 2 }, terrassevarmer: { w: 1, h: 3 } };
 export const HANG_PACKS: Electric[] = DEVICES.filter((d) => !d.item).map((d) => ({
   kind: 'electric',
   id: `apparat_${d.id}`,

@@ -131,6 +131,7 @@ import { DEALER, DEALER_HOUR, DEALER_PICKUP_HOUR, DEALER_TIPS, isLuguber } from 
 import { BOOK_BY_ID, makerRecipeId } from '../shared/cookbook.ts';
 import { couponValid, dayRange, isSeasonCoupon } from '../shared/deals.ts';
 import { WEATHER, tempText } from '../shared/weather.ts';
+import { SLB, slbAsk, slbDayText } from '../shared/slb.ts';
 import { CUSTOMER_TYPES, HAGGLE_STEPS, chanceWord, customerType, haggleChance, hagglePrice } from '../shared/haggle.ts';
 import { regularChance, regularWants, type CounterOffer } from '../shared/regulars.ts';
 import { HANDBOOK, HANDBOOK_BY_ID, HANDBOOK_NAME, HANDBOOK_PUBLISHER, HANDBOOK_SECRET_TITLE, type HandbookPage } from '../shared/handbook.ts';
@@ -1671,6 +1672,17 @@ function powerView(stall: StallPublic, own: boolean): string {
       return shift ? `<div class="frame" style="${frameStyle(shift)}">${img}</div>` : img;
     })
     .join('');
+  // Belønningene fra Statistisk Lokal Byrå står på faste steder (varmeovnen bak disken, terrassevarmeren foran).
+  const spots = power.devices
+    .map((id) => DEVICE_BY_ID[id])
+    .filter((d) => d?.spot && d.sprites && (own ? d.spot.back : d.spot.front))
+    .map((d) => {
+      const on = powered.has(d.id);
+      const r = d.spot!;
+      return `<img class="device-spot ${d.id} ${on ? 'on' : ''}" src="${on ? d.sprites!.on : d.sprites!.off}" alt="" draggable="false" title="${esc(d.name)}${on ? '' : ' (uten strøm)'}"
+        style="left:${(r.x / 1536) * 100}%;top:${(r.y / 1024) * 100}%;width:${(r.w / 1536) * 100}%">`;
+    })
+    .join('');
   const kwText = (n: number) => n.toString().replace('.', ',');
   const speakers = power.devices.includes(SPEAKERS) ? speakersView(powered.has(SPEAKERS), stall.music) : '';
   const socketLabel = (i: number) => {
@@ -1682,7 +1694,7 @@ function powerView(stall: StallPublic, own: boolean): string {
   };
   const kw = totalKw(power, items);
   return `<div class="power ${power.on ? 'on' : ''}">
-    ${devices}${speakers}
+    ${devices}${spots}${speakers}
     ${own ? `<div class="strip-wrap" style="${frameStyle(SHIFT.strip)}">
     ${layer('/art/power/off.png')}${power.on && !power.blown ? layer('/art/power/on.png') : ''}
     ${power.sockets.map((d, i) => (d ? layer(`/art/power/s${i + 1}.png`) : '')).join('')}
@@ -4213,7 +4225,7 @@ function klasView(s: GameState): string {
   });
   // Maskiner er gjenstander (man kan ha flere); lyslenka og alarmen henger på boden (bare én). Alt kommer i pappkartonger.
   const devices = (machines: boolean) =>
-    DEVICES.filter((d) => !!d.item === machines).map((d) => {
+    DEVICES.filter((d) => !!d.item === machines && !d.reward).map((d) => {
       const id = `device:${d.id}`;
       const t = d.item ? ITEM_TYPES[d.item] : undefined;
       const owned = !d.item && !!myStall(s)?.power.devices.includes(d.id);
@@ -4985,6 +4997,7 @@ function regularView(s: GameState, visitId: string, charId: string): string {
   const here = s.me.regular?.visitId === visitId ? s.me.regular : null;
   if (here?.pickup) return regularHead(c, tags, c.order?.ask ?? c.quote) + pickupView(s, c, here.pickup);
   if (here?.gunn) return regularHead(c, '', c.quote) + gunnView(here.gunn.recipe);
+  if (here?.slb) return regularHead(c, '', c.quote) + slbView(here.slb);
   let deal = '';
   if (here?.ask && c.order) {
     const a = here.ask;
@@ -5019,6 +5032,19 @@ function regularView(s: GameState, visitId: string, charId: string): string {
       <p class="cust-hint">Prosenten er sjansen for ja. Fornøyde stamkunder gir omdømme, og mer jo rausere du er. Én sjanse per besøk.</p></div>`;
   }
   return regularHead(c, tags, here?.ask && c.order ? c.order.ask : c.quote) + deal + storyAtCounter(s, c);
+}
+
+/** Statistisk Lokal Byrå: ett spørsmål om en dag i avisa. Svaret skrives inn som et tall. */
+function slbView(q: { n: number; kind: 'temp' | 'power'; day: number }): string {
+  const unit = q.kind === 'temp' ? '°C' : 'kr/kWh';
+  const hint =
+    q.n === 1
+      ? `Hun betaler ${SLB.firstPay} kr for bryet uansett. Men byrået liker ikke usanne opplysninger.`
+      : 'Svaret står i avisa fra den dagen. Har du tatt vare på den? Byrået liker ikke usanne opplysninger.';
+  return `<div class="cust-section order-ask"><div class="cust-kicker">📋 ${esc(SLB.name)} · spørsmål ${q.n} av 3</div>
+      <p class="slb-ask">${esc(slbAsk(q.kind, q.day))}</p>
+      <form data-form="slb" class="slb-form"><input name="answer" type="text" inputmode="decimal" required autocomplete="off" aria-label="Svar i ${unit}" placeholder="${q.kind === 'temp' ? 'f.eks. −4' : 'f.eks. 1,25'}"><span class="slb-unit">${unit}</span><button class="primary">📋 Svar</button></form>
+      <p class="cust-hint">${hint}</p></div>`;
 }
 
 /** Bestemor Gunn vil ha en oppskriftslapp. Hun sier ikke hva hun gir tilbake, bare «jeg tror …». */
@@ -5164,6 +5190,15 @@ function itemView(s: GameState, it: Item): string {
       <p><b>Salg er bare tillatt etter kl. ${LIQUOR_FROM_HOUR}.</b> Brudd fører til at bevillingen inndras.</p>
       <small>Gjelder så lenge dokumentet er i bodens besittelse.</small></div>
       <p class="muted">Kaster du dokumentet, er bevillingen borte.</p>`;
+  }
+  if (it.slbLetter) {
+    const l = it.slbLetter;
+    const fmt = (v: number) => (l.kind === 'temp' ? tempText(v) : `${v.toFixed(2).replace('.', ',')} kr/kWh`);
+    return `<div class="note-sheet license-doc"><h2>✉️ ${esc(SLB.name)}</h2>
+      <p>Byrået viser til besøket og svaret ditt om ${l.kind === 'temp' ? 'temperaturen' : 'strømprisen'} ${slbDayText(l.asked)}: <b>${fmt(l.answer)}</b>.</p>
+      <p>Ifølge byråets tall var det <b>${fmt(l.truth)}</b>.</p>
+      <p>På grunn av usanne opplysninger vil byrået ikke lenger besøke boden din.</p>
+      <small>Med hilsen Tove Telle, seksjon for lokal telling</small></div>`;
   }
   if (it.note) {
     return `<div class="note-sheet ${it.note.kind === 'code' ? 'code' : ''}">
@@ -7010,6 +7045,18 @@ app.addEventListener('submit', async (e) => {
     } else {
       await act('/api/funnet/fill', { orderId: Number(data.order), itemId: Number(data.item) }, '📦 Solgt! Posten henter kartongen.');
     }
+    return;
+  }
+  if (form.dataset.form === 'slb' && modal?.kind === 'regular') {
+    const { visitId } = modal;
+    modal = null;
+    try {
+      const r = await api<{ line: string; reward: string | null }>('/api/slb', { visitId, answer: String(data.answer ?? '').trim() });
+      toast(`📋 ${r.line}`);
+    } catch (err) {
+      toast((err as Error).message, true);
+    }
+    await refresh();
     return;
   }
   if (form.dataset.form === 'chat') {

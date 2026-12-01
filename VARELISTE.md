@@ -174,7 +174,7 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🫠 Mislykket batch | `feilbatch` | 2×2 |  | — |  | `ravarer/feilbatch.png` |
 | 🪨 Svidd klump | `svidd` | 2×2 |  | — |  | `ravarer/svidd.png` |
 
-## Apparater (15)
+## Apparater (17)
 
 Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 
@@ -195,6 +195,8 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🚨 Alarmsystem | `alarm` | 349 kr | 0.1 | Skremmer bort nattetyven – men bare når det har strøm | henger på boden | `devices/ikon-alarm.png` ↓<br>`devices/alarm-av.png`<br>`devices/alarm-pa.png` |
 | 🔊 Høyttaleranlegg | `hoyttaleranlegg` | 899 kr | 0.3 | Kobles til kassettspilleren: høy lyd og flere kunder. Naboene hører det også – og liker det ikke | henger på boden | `maskiner/hoyttaleranlegg-av.png` ↓ |
 | 🕰️ Digitalklokke | `klokke` | 149 kr | 0.01 | Viser spilltida på boden. Mister den strømmen, blinker den «00:00» til du stiller den | henger på boden | `devices/ikon-klokke.png` ↓<br>`devices/klokke-av.png`<br>`devices/klokke-pa.png` |
+| ♨️ Varmeovn | `varmeovn` | 0 kr | 2 | Holder deg varm bak disken: står den på, regnes du som til stede i 15 minutter etter at du gikk fra boden | henger på boden | `devices/varmeovn-av.png` ↓ |
+| 🔥 Terrassevarmer | `terrassevarmer` | 0 kr | 3 | +15 % kunder når det er kaldt eller snør (står foran boden, til høyre) | henger på boden | `devices/terrassevarmer-av.png` ↓ |
 
 ## Esker, poser og biler (15)
 
@@ -276,7 +278,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 📜 Diplom fra Velforeningen | `pynt_vel_diplom` | 2×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h12-vel-diplom.png` ↓ |
 | 🏆 Vandrepokalen | `pynt_vel_pokal` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h12b-vel-pokal.png` ↓ |
 
-## Elektrisk (14)
+## Elektrisk (16)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -293,6 +295,8 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🚨 Alarmsystem | `apparat_alarm` | 1×1 | 349 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-alarm.png` ↓ |
 | 🔊 Høyttaleranlegg | `apparat_hoyttaleranlegg` | 2×2 | 899 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `maskiner/hoyttaleranlegg-av.png` ↓ |
 | 🕰️ Digitalklokke | `apparat_klokke` | 1×1 | 149 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/ikon-klokke.png` ↓ |
+| ♨️ Varmeovn | `apparat_varmeovn` | 2×2 | 0 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/varmeovn-av.png` ↓ |
+| 🔥 Terrassevarmer | `apparat_terrassevarmer` | 1×3 | 0 kr | Trykk på den for å henge den opp på boden. | Klas Olsen | `devices/terrassevarmer-av.png` ↓ |
 | 💥 Røket sikring | `sikring_roket` | 1×1 | 0 kr | Svidd. Hører hjemme i søpla. | Klas Olsen | `elektro/sikring-roket.png` ↓ |
 
 ## Batterier (3)
@@ -387,12 +391,13 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 📦 Sammenbretta REMA-pose | `remapose_brettet` | 1×1 |  |  | — | `goods/rema-pose-brettet.png` ↓ |
 | 📦 Flatpakket papp | `flatpakket_papp` | 2×1 |  |  | — | `goods/flatpakket-papp.png` ↓ |
 
-## Dokumenter og lapper (12)
+## Dokumenter og lapper (13)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
 | 📝 Avskrevet oppskrift | `oppskrift` | 2×2 |  |  | — | `verktoy/oppskrift.png` |
 | 📜 Skjenkebevilling | `skjenkebevilling` | 2×2 |  |  | — | `verktoy/skjenkebevilling.png` |
+| ✉️ Brev fra Statistisk Lokal Byrå | `brev_slb` | 2×2 |  |  | — | `verktoy/brev-slb.png` |
 | 🔢 Kodelapp | `kodelapp` | 2×2 |  |  | — | `verktoy/kodelapp.png` |
 | 🗒️ Notat | `notat` | 2×2 |  |  | — | `verktoy/notat.png` |
 | 🧼 Såpeavtrykk | `sapeavtrykk` | 2×2 |  |  | — | `verktoy/sapeavtrykk.png` |

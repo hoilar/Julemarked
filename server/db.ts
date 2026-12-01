@@ -228,6 +228,9 @@ if (!db.prepare("SELECT 1 FROM migrations WHERE name = 'omdomme-1000'").get()) {
   db.prepare("INSERT INTO migrations (name, at) VALUES ('omdomme-1000', ?)").run(Date.now());
 }
 // Kransekakekomiteen (shared/komite.ts): hvem som leverte kransekake til Velforeningen, i hvilken rekkefølge, per år.
+// Statistisk Lokal Byrå (shared/slb.ts): ett besøk per rad. n = 1–3, day = avisdagen, correct = 0/1,
+// letter = avisdagen brevet om feil svar skal ligge i postkassa (0 = levert eller ingen).
+db.exec('CREATE TABLE IF NOT EXISTS slb_visits (stall_id INTEGER NOT NULL, n INTEGER NOT NULL, day INTEGER NOT NULL, kind TEXT NOT NULL, asked INTEGER NOT NULL, answer REAL NOT NULL, truth REAL NOT NULL, correct INTEGER NOT NULL, letter INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (stall_id, n))');
 db.exec('CREATE TABLE IF NOT EXISTS komite_deliveries (market_id INTEGER NOT NULL, stall_id INTEGER NOT NULL, year INTEGER NOT NULL, rank INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (stall_id, year))');
 // Kundebestillinger (konseptet 12.4): figuren henter varen på due_day (ÅÅÅÅMMDD). status: open, done eller failed.
 db.exec("CREATE TABLE IF NOT EXISTS customer_orders (id INTEGER PRIMARY KEY, stall_id INTEGER NOT NULL, char_id TEXT NOT NULL, product_id TEXT NOT NULL, price INTEGER NOT NULL, ordered_day INTEGER NOT NULL, due_day INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL)");

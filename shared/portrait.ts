@@ -239,6 +239,30 @@ export const ACCESSORIES: Record<AccessoryId, { name: string; head: boolean; svg
 </g>`;
     },
   },
+  // Statistisk Lokal Byrå: adgangskort i snor og skriveplate med skjema.
+  adgangskort: {
+    name: 'Adgangskort i snor',
+    head: false,
+    svg: ({ color = '2b5d8a', color2 = 'f6f1e7' }) => `<g>
+  <path d="M146 286 L 176 336 M228 286 L 198 336" stroke="#${color}" stroke-width="7" stroke-linecap="round"/>
+  <rect x="181" y="330" width="12" height="10" rx="2" fill="#9aa3ad" stroke="#000" stroke-width="2.5"/>
+  <rect x="164" y="338" width="46" height="32" rx="4" fill="#${color2}" stroke="#000" stroke-width="3.5"/>
+  <rect x="169" y="343" width="14" height="16" rx="2" fill="#${color}" stroke="#000" stroke-width="2"/>
+  <path d="M188 346 L 204 346 M188 353 L 200 353" stroke="#${shade(color, 0.8)}" stroke-width="3" stroke-linecap="round"/>
+</g>`,
+  },
+  skriveplate: {
+    name: 'Skriveplate med skjema',
+    head: false,
+    svg: ({ color = 'a87a4a', color2 = 'fbf6e9' }) => `<g transform="rotate(-10 262 330)">
+  <rect x="226" y="290" width="74" height="96" rx="6" fill="#${color}" ${LINE}/>
+  <rect x="234" y="304" width="58" height="76" rx="2" fill="#${color2}" stroke="#000" stroke-width="3"/>
+  <rect x="248" y="282" width="30" height="16" rx="4" fill="#9aa3ad" stroke="#000" stroke-width="3.5"/>
+  ${[318, 332, 346, 360].map((y) => `<rect x="240" y="${y - 5}" width="8" height="8" fill="#fff" stroke="#000" stroke-width="2"/><path d="M252 ${y} L 284 ${y}" stroke="#7b8794" stroke-width="3" stroke-linecap="round"/>`).join('')}
+  <path d="M241 316 L 244 320 L 249 312 M241 330 L 244 334 L 249 326" fill="none" stroke="#c8102e" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M300 300 L 312 270" stroke="#c8102e" stroke-width="6" stroke-linecap="round"/>
+</g>`,
+  },
   formannskjede: {
     name: 'Formannskjede',
     head: false,

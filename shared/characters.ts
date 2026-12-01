@@ -26,7 +26,9 @@ export type AccessoryId =
   | 'lysekrone'
   | 'formannskjede'
   | 'harknute'
-  | 'heklesjal';
+  | 'heklesjal'
+  | 'skriveplate'
+  | 'adgangskort';
 
 export interface Accessory {
   id: AccessoryId;
@@ -749,6 +751,45 @@ export const CHARACTERS: Character[] = [
       'Vil ha én bestemt oppskriftslapp du har løs i boden. Heftene er trygge.',
       'Ja: lappen er borte (den havner hos en annen bod), og hun gir deg oftest sin hemmelige hostesaft-oppskrift. Ellers gullkuponger på bakevarer.',
       'Nei: hun takker og går.',
+    ],
+  },
+
+  {
+    id: 'slb',
+    name: 'Tove Telle',
+    title: 'Statistisk Lokal Byrå',
+    role: 'stamkunde',
+    personality:
+      'Teller alt som kan telles på markedet, og noe som ikke kan det. Har skjema i tre eksemplarer og en rød penn. Spør om ting som sto i avisa for noen dager siden, og liker ikke å bli løyet til.',
+    micah: {
+      ...base,
+      seed: 'Tove Telle SLB',
+      hair: ['full'],
+      hairColor: ['3b2a20'],
+      baseColor: ['f9c9b6'],
+      glasses: ['square'],
+      glassesProbability: 100,
+      glassesColor: ['2b5d8a'],
+      shirt: ['collared'],
+      shirtColor: ['4a5560'],
+      mouth: ['smirk'],
+      eyes: ['eyes'],
+      eyebrows: ['up'],
+      nose: ['pointed'],
+    },
+    accessories: [
+      { id: 'adgangskort', color: '2b5d8a', color2: 'f6f1e7' },
+      { id: 'skriveplate', color: 'a87a4a', color2: 'fbf6e9' },
+    ],
+    likes: [],
+    dislikes: ['usanne opplysninger'],
+    visits: 'Tre ganger i desember, mellom kl. 10 og 16, med minst to dager imellom.',
+    quote: '«Bare et par spørsmål til statistikken. Det tar ikke lang tid.»',
+    story: [
+      'Første besøk: spør om temperaturen eller strømprisen en dag for 2–5 dager siden. 1000 kr for innsatsen uansett.',
+      'Andre besøk: riktig svar gir en varmeovn.',
+      'Tredje besøk: riktig svar gir en terrassevarmer.',
+      'Feil svar: et brev i postkassa neste morgen, og byrået kommer aldri igjen.',
     ],
   },
 
