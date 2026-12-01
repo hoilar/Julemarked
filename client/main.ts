@@ -173,6 +173,7 @@ type Modal =
   | null
   | { kind: 'wholesale' }
   | { kind: 'taped'; itemId: number } // teipet kartong (Funnet.no)
+  | { kind: 'coming' } // pakkene som er på vei til boden
   | { kind: 'pricelist'; stallId: number } // hele prislista på fronten av disken
   | { kind: 'events' }
   | { kind: 'mail' }
@@ -1984,7 +1985,7 @@ function deliveriesView(s: GameState): string {
     })
     .join('');
   const more = bags.length > shown.length ? `<span class="delivery-more">+${bags.length - shown.length}</span>` : '';
-  const truck = coming > 0 ? `<span class="delivery-coming" title="${coming} ${coming === 1 ? 'pose' : 'poser'} på vei">🚚 ${coming}</span>` : '';
+  const truck = coming > 0 ? `<button class="delivery-coming" data-action="deliveries-coming" title="${coming} ${coming === 1 ? 'pakke' : 'pakker'} på vei – trykk for å se hva">🚚 ${coming}</button>` : '';
   return bags.length || coming ? `<div class="deliveries">${stack}${more}${truck}</div>` : '';
 }
 
@@ -4961,6 +4962,7 @@ function counterOffers(s: GameState): CounterOffer[] {
   const out = new Map<string, CounterOffer>();
   for (const i of s.me.items) {
     if (i.place !== 'counter' || !PRODUCT_BY_ID[i.typeId]) continue;
+    if (i.typeId === GINGER_HOUSE && i.boxName) continue; // navn på taket: bestilt av noen andre
     const o = out.get(i.typeId) ?? { productId: i.typeId, price: myPrice(s, i.typeId), homemade: false };
     if (i.label === 'home' || i.label === 'forged') o.homemade = true;
     out.set(i.typeId, o);
@@ -5249,7 +5251,20 @@ function modalView(s: GameState): string {
       <p class="muted">Flatpakket papp fra Brettemaskinen. Den kan ikke brettes ut til en hel kartong igjen.</p>`,
     );
   }
-  if (modal.kind === 'taped') {
+  if (modal.kind === 'coming') {
+    const on = s.me.items.filter((i) => i.place === 'transit').sort((a, b) => (a.arrives ?? 0) - (b.arrives ?? 0));
+    const rows = on
+      .map((b) => {
+        const t = ITEM_TYPES[b.typeId];
+        const goods = itemsIn(s.me.items, 'box', b.id);
+        const what = b.device ? (DEVICE_BY_ID[b.device]?.name ?? 'apparat') : goods.length ? goodsSummary(goods) : t.name;
+        return `<li class="coming-row"><span class="coming-icon">${sprite(t)}</span><div><b>${esc(b.taped ? `${t.name} (teipet)` : t.name)}</b><small>${esc(what)}</small></div><span class="coming-at">${b.arrives ? `kl. ${hhmm(b.arrives)}` : ''}</span></li>`;
+      })
+      .join('');
+    inner = `<h2>🚚 På vei til boden</h2>
+      ${rows ? `<ul class="coming-list">${rows}</ul>` : '<p class="muted">Ingenting er på vei akkurat nå.</p>'}
+      <p class="muted">Pakkene settes ved siden av boden når de kommer. Trykk på dem der for å ta dem inn.</p>`;
+  } else if (modal.kind === 'taped') {
     const id = modal.itemId;
     const it = s.me.items.find((i) => i.id === id);
     const t = it && ITEM_TYPES[it.typeId];
@@ -6817,6 +6832,10 @@ app.addEventListener('click', (e) => {
       })
       .catch((err) => toast((err as Error).message, true));
     return;
+  }
+  if (action === 'deliveries-coming') {
+    modal = { kind: 'coming' };
+    return render();
   }
   if (action === 'open-delivery') {
     api<{ name: string; device: string | null }>('/api/delivery/open', { itemId: Number(el.dataset.item) })

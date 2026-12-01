@@ -946,6 +946,16 @@ gjelder ikke grensa – da er det ditt ansvar å ikke pixelifisere et stort scen
 
 ## Gjenstående grafikk-ønsker
 
+### Bestilt 01.12.2026: varebil for pakker på vei
+
+Ved boden står det i dag en liten svart pille med «🚚 1» når noe er på vei. Den skal byttes ut med en tegnet varebil.
+
+- **Fil:** `client/public/art/ui/pakke-pa-vei.png`, **96 × 64 px** (lages gjerne 192 × 128 og skaleres ned).
+- **Motiv:** en liten hvit/rød varebil sett litt fra siden, med en pappeske synlig i den åpne bakdøra. Fartsstriper bak den.
+- Bilen vender mot høyre (mot boden). Spillet legger antallet i en liten rund merkelapp oppe til høyre, så **ingen tekst eller tall** i bildet.
+- Transparent bakgrunn, samme pikselstil og lysretning (oppe til venstre) som posene og kartongene ved boden. Myk skygge under hjulene.
+- Den skal leses tydelig på både dag- og nattbakgrunnen. Gi den en lys kontur (1–2 px) mot mørk himmel.
+
 ### ✅ I bruk (20.11.2026): prisliste på fronten av disken (grafikk klar 19.11.2026)
 
 Kundene ser boden forfra (`art/bod/<gate>-front.png`). Midt på fronten, under bordplata, henger en

@@ -935,7 +935,11 @@ function priceOf(prices: Record<string, number>, productId: string, homemade = f
 
 /** Står det en hjemmelaget (eller en med «Hjemmelaget» skrevet på) av varen på bordet? */
 function homemadeOnCounter(stallId: number, productId: string): boolean {
-  return !!one(db.prepare("SELECT 1 FROM items WHERE stall_id = ? AND place = 'counter' AND type_id = ? AND label IN ('home', 'forged')"), stallId, productId);
+  return !!one(
+    db.prepare(`SELECT 1 FROM items WHERE stall_id = ? AND place = 'counter' AND type_id = ? AND label IN ('home', 'forged') AND NOT (type_id = 'pepperkakehus' AND state LIKE '%"name"%')`),
+    stallId,
+    productId,
+  );
 }
 
 // ---------- Oppsett ----------
@@ -5302,7 +5306,7 @@ export function sellToRegular(player: PlayerRow, visitId: string, productId: str
     if (!c || !p) throw new GameError('Ukjent vare.');
     const homemade = homemadeOnCounter(stall.id, p.id);
     const price = priceOf(pricesOf(stall.id), p.id, homemade); // hen tar en hjemmelaget når det finnes
-    const onCounter = !!one(db.prepare("SELECT 1 FROM items WHERE stall_id = ? AND place = 'counter' AND type_id = ?"), stall.id, p.id);
+    const onCounter = all(q.counterUnits, stall.id, p.id, 1).length > 0; // et hus med navn på er ikke til salgs
     if (!onCounter) throw new GameError(`Det er ingen ${p.name.toLowerCase()} på bordet.`);
     if (!regularLikes(c, { productId: p.id, price, homemade })) throw new GameError(`Det vil ikke ${c.name} ha.`);
     const max = c.budget?.[1] ?? Infinity;
