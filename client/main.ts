@@ -1985,7 +1985,7 @@ function deliveriesView(s: GameState): string {
     })
     .join('');
   const more = bags.length > shown.length ? `<span class="delivery-more">+${bags.length - shown.length}</span>` : '';
-  const truck = coming > 0 ? `<button class="delivery-coming" data-action="deliveries-coming" title="${coming} ${coming === 1 ? 'pakke' : 'pakker'} på vei – trykk for å se hva">🚚 ${coming}</button>` : '';
+  const truck = coming > 0 ? `<button class="delivery-coming" data-action="deliveries-coming" title="${coming} ${coming === 1 ? 'pakke' : 'pakker'} på vei – trykk for å se hva"><img src="/art/ikoner/pakke-pa-vei.png" alt="🚚" draggable="false"><span class="coming-count">${coming}</span></button>` : '';
   return bags.length || coming ? `<div class="deliveries">${stack}${more}${truck}</div>` : '';
 }
 

@@ -1,5 +1,18 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Varebil for pakker på vei – grafikk klar og i bruk (01.12.2026)
+
+Ved boden står det i dag en liten svart pille med «🚚 1» når noe er på vei. Den skal byttes ut med en tegnet varebil.
+
+- **Fil:** `client/public/art/ikoner/pakke-pa-vei.png`, **96 × 64 px** (lages gjerne 192 × 128 og skaleres ned).
+- **Motiv:** en liten hvit/rød varebil sett litt fra siden, med en pappeske synlig i den åpne bakdøra. Fartsstriper bak den.
+- Bilen vender mot høyre (mot boden). Spillet legger antallet i en liten rund merkelapp oppe til høyre, så **ingen tekst eller tall** i bildet.
+- Transparent bakgrunn, samme pikselstil og lysretning (oppe til venstre) som posene og kartongene ved boden. Myk skygge under hjulene.
+- Den skal leses tydelig på både dag- og nattbakgrunnen. Gi den en lys kontur (1–2 px) mot mørk himmel.
+- Lever originaler og et kontrollark (på dag- og nattbakgrunn, i 96 × 64 og 48 × 32) til `GFX_assets/planlagte/pakke-pa-vei/`.
+
+**Lagt inn i spillet 01.12.2026:** bildet erstatter «🚚»-pillen i `deliveriesView`, med antallet i en rød merkelapp oppe til høyre. Originaler og kontrollark ligger i `GFX_assets/planlagte/pakke-pa-vei/`.
+
 ## Håndboka: tre nye sideikoner – grafikk klar (30.11.2026)
 
 Alle tre PNG-filer er levert til stiene under i 64 × 64 med transparent bakgrunn.
@@ -945,16 +958,6 @@ bilder. Ekte grid-varer er ≤512 px og går fint gjennom. Kjører du en enkeltf
 gjelder ikke grensa – da er det ditt ansvar å ikke pixelifisere et stort scene-asset.
 
 ## Gjenstående grafikk-ønsker
-
-### Bestilt 01.12.2026: varebil for pakker på vei
-
-Ved boden står det i dag en liten svart pille med «🚚 1» når noe er på vei. Den skal byttes ut med en tegnet varebil.
-
-- **Fil:** `client/public/art/ui/pakke-pa-vei.png`, **96 × 64 px** (lages gjerne 192 × 128 og skaleres ned).
-- **Motiv:** en liten hvit/rød varebil sett litt fra siden, med en pappeske synlig i den åpne bakdøra. Fartsstriper bak den.
-- Bilen vender mot høyre (mot boden). Spillet legger antallet i en liten rund merkelapp oppe til høyre, så **ingen tekst eller tall** i bildet.
-- Transparent bakgrunn, samme pikselstil og lysretning (oppe til venstre) som posene og kartongene ved boden. Myk skygge under hjulene.
-- Den skal leses tydelig på både dag- og nattbakgrunnen. Gi den en lys kontur (1–2 px) mot mørk himmel.
 
 ### ✅ I bruk (20.11.2026): prisliste på fronten av disken (grafikk klar 19.11.2026)
 

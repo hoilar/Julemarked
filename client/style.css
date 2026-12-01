@@ -294,12 +294,28 @@ body.night .power-layer.glow { filter: drop-shadow(0 0 0.6cqw rgba(255, 210, 120
   bottom: 2.5cqw; /* godt over kanten av bildet */
   border: 0;
   box-shadow: none;
-  font-size: max(11px, 1cqw);
-  padding: 0.25cqw 0.7cqw;
+  background: none;
+  padding: 0;
   pointer-events: auto;
   cursor: pointer;
 }
-.delivery-coming:hover { background: rgba(0, 0, 0, 0.85); }
+.delivery-coming img { display: block; width: 6.4cqw; height: auto; image-rendering: pixelated; }
+.delivery-coming:hover img { filter: brightness(1.1) drop-shadow(0 0 0.4cqw #ffe08a); }
+.coming-count {
+  position: absolute;
+  top: -0.5cqw;
+  right: -0.6cqw;
+  min-width: 1.5cqw;
+  padding: 0.1cqw 0.4cqw;
+  border-radius: 99px;
+  background: #c0392b;
+  color: #fff;
+  font-size: max(10px, 0.9cqw);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 0 0 0.15cqw #fff;
+}
 .coming-list { list-style: none; margin: 0.5rem 0; padding: 0; display: grid; gap: 0.4rem; }
 .coming-row { display: grid; grid-template-columns: 2.6rem 1fr auto; align-items: center; gap: 0.6rem; }
 .coming-row small { display: block; opacity: 0.75; }

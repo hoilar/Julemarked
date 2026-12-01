@@ -288,6 +288,10 @@ def main():
     if (ROOT/'GFX_assets/planlagte/hemmelige-oppskrifter/leveranse.json').exists():
         panel = (ROOT/'tools/hemmelige-varer-panel.html').read_text(encoding='utf-8')
         html = html.replace('<div class="table-wrap">', '<!-- HEMMELIGE-VARER-START -->'+panel+'<!-- HEMMELIGE-VARER-SLUTT --><div class="table-wrap">')
+    html = re.sub(r'<!-- PAKKE-PA-VEI-START -->[\s\S]*?<!-- PAKKE-PA-VEI-SLUTT -->', '', html)
+    if (ROOT/'GFX_assets/planlagte/pakke-pa-vei/leveranse.json').exists():
+        panel=(ROOT/'tools/pakke-pa-vei-panel.html').read_text(encoding='utf-8')
+        html=html.replace('<div class="table-wrap">','<!-- PAKKE-PA-VEI-START -->'+panel+'<!-- PAKKE-PA-VEI-SLUTT --><div class="table-wrap">')
     html = re.sub(r'<!-- HANDBOK-2-START -->[\s\S]*?<!-- HANDBOK-2-SLUTT -->', '', html)
     handbook2file=ROOT/'GFX_assets/planlagte/handbok-2/leveranse.json'
     if handbook2file.exists():
