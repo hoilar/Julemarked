@@ -24,8 +24,8 @@ export interface BillView {
 // transit = poser på vei fra nettbutikken; ground = levert, står ved siden av boden.
 // nail = hengt opp på spikeren under grenuttaket (bare etterlysninger).
 // carry = det du bærer (x 0/1 = hendene, 2 = ryggen); car = bilen som står parkert (bagasjerommet er place 'box' i den).
-// wall = på en hylle på bakveggen (shared/wall.ts).
-export type Place = 'storage' | 'counter' | 'box' | 'trash' | 'pot_in' | 'pot_out' | 'transit' | 'ground' | 'nail' | 'cell' | 'module' | 'fuse' | 'mail' | 'carry' | 'car' | 'funnet' | 'wall';
+// wall = på en hylle på bakveggen (shared/wall.ts); prize = på premiehylla øverst på bakveggen.
+export type Place = 'storage' | 'counter' | 'box' | 'trash' | 'pot_in' | 'pot_out' | 'transit' | 'ground' | 'nail' | 'cell' | 'module' | 'fuse' | 'mail' | 'carry' | 'car' | 'funnet' | 'wall' | 'prize';
 
 /** Dagens tilbud i en nettbutikk, med hvor mange du kan kjøpe til (lageret er per spiller). */
 export interface ShopView {
@@ -169,6 +169,7 @@ export interface StallPublic {
   music: { song: string; title: string; pirate: boolean; speakers: boolean } | null; // det som spilles ved boden nå
   decor: Record<string, string>; // pynten på fronten: plass-id → pynt-id (shared/decor.ts)
   wall: import('./wall.ts').WallState; // bakveggen (shared/wall.ts)
+  prizes: { typeId: string; x: number }[]; // premiene på premiehylla (synes forfra gjennom boden)
 }
 
 export interface MarketSlot {

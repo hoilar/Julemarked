@@ -2500,6 +2500,7 @@ body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 
 
 /* ---------- Bakveggen (konseptet 12.10). Grafikken (GRAFIKK.md, «Bakveggen») slås på med WALL_ART i main.ts ---------- */
 .wall-toggle { top: calc(1.5% + (max(30px, 3.2cqw) + 0.6cqw) * 2); display: grid; place-items: center; border-radius: 50%; background: rgba(60, 36, 18, 0.85); font-size: max(16px, 1.7cqw); }
+.wall-toggle.art { background: none; }
 .wall-toggle.open { outline: 2px solid #ffd76a; }
 .wall-panel { max-width: 96%; }
 .wall-empty { max-width: 28cqw; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
@@ -2516,14 +2517,30 @@ body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 
 .wall-grid.art.hovedgate { background-image: url('/art/bakvegg/vegg-hovedgate.png'); }
 .wall-grid.art.sidegate { background-image: url('/art/bakvegg/vegg-sidegate.png'); }
 .wall-grid.art.bakgate { background-image: url('/art/bakvegg/vegg-bakgate.png'); }
-.wall-prizes.art { min-height: 3.5cqw; color: #fff; text-shadow: 0 1px 2px #000; }
+.wall-prizes.art { min-height: 6.825cqw; display: grid; place-items: start center; color: #fff; text-shadow: 0 1px 2px #000; }
 .wall-prizes.art.hovedgate { background-image: url('/art/bakvegg/premiehylle-hovedgate.png'); }
 .wall-prizes.art.sidegate { background-image: url('/art/bakvegg/premiehylle-sidegate.png'); }
 .wall-prizes.art.bakgate { background-image: url('/art/bakvegg/premiehylle-bakgate.png'); }
-.wall-shelf.art { border: 0; background: bottom / 100% auto no-repeat; image-rendering: pixelated; }
-.wall-shelf.art.w10 { background-image: url('/art/bakvegg/hylle-10.png'); }
-.wall-shelf.art.w9 { background-image: url('/art/bakvegg/hylle-9.png'); }
-.wall-shelf.art.w7 { background-image: url('/art/bakvegg/hylle-7.png'); }
+.wall-shelf.art {
+  border: 0;
+  background:
+    var(--shelf-art) bottom / 100% auto no-repeat,
+    linear-gradient(to right, rgba(255, 220, 170, 0.15) 1px, transparent 1px) 0 0 / calc(100% / var(--cols)) 100%,
+    linear-gradient(to bottom, rgba(255, 220, 170, 0.15) 1px, transparent 1px) 0 0 / 100% calc(100% / var(--rows));
+  image-rendering: pixelated;
+}
+.wall-shelf.art.w10 { --shelf-art: url('/art/bakvegg/hylle-10.png'); }
+.wall-shelf.art.w9 { --shelf-art: url('/art/bakvegg/hylle-9.png'); }
+.wall-shelf.art.w7 { --shelf-art: url('/art/bakvegg/hylle-7.png'); }
 .wall-toggle img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .shelve-btn img { display: block; width: max(24px, 1.9cqw); height: max(24px, 1.9cqw); image-rendering: pixelated; }
-.wall-panel .btn-icon { width: 1.3em; height: 1.3em; vertical-align: -0.25em; image-rendering: pixelated; }
+.wall-panel .btn-icon { width: clamp(24px, 1.9cqw, 28px); height: clamp(24px, 1.9cqw, 28px); vertical-align: middle; image-rendering: pixelated; }
+
+/* Premiehylla (konseptet 12.10): i vinduet «Bakveggen», og forfra gjennom åpningen i boden. */
+.wall-prizes { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.prize-grid { position: relative; background: rgba(0, 0, 0, 0.15); border-bottom: 3px solid #3b2412; }
+.prize-hint { font-size: 0.65rem; opacity: 0.85; }
+.prize-row { position: absolute; left: 30%; width: 48%; top: 31%; height: 8%; z-index: 0; pointer-events: none; border-bottom: 0.5cqw solid #4a2c15; background: linear-gradient(transparent 70%, rgba(0, 0, 0, 0.25)); }
+.prize-row.art { border: 0; background: none; }
+.prize-front { position: absolute; bottom: 0; width: calc(100% / 6); height: 100%; display: grid; place-items: end center; pointer-events: auto; }
+.prize-front .sprite { max-width: 80%; max-height: 100%; font-size: 3.2cqw; line-height: 1; }

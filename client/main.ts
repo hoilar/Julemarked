@@ -1,6 +1,7 @@
 import { HOUR, formatClock, osloParts, phaseOf } from '../shared/clock.ts';
 import { makerWaiting, moduleEffectText, moduleFitsText, moduleIn } from '../shared/modules.ts';
 import { FATIGUE, fatigue, tapeIn } from '../shared/music.ts';
+import { PRIZE_GRID } from '../shared/products.ts';
 import { sections, shelfPrice, shelfRect, shelvesBought, wallPrice, WALL_GRID, WALL_KINDS, WALL_SHELVES, NO_WALL } from '../shared/wall.ts';
 import { findTrashSpot, gridOf, isTrashed, isTwoHanded, isUndelivered, itemsIn, placementError, boxTabs, planBoxToBox, planStash, tabContents, stashBoxes, stashSources, STALL_AREA, type Spot, type StashTo, type Street } from '../shared/items.ts';
 import { BACKPACK, CARRY_SLOTS, CARS, CAR_BY_ID, driveMinutes, TRADE_IN, tripFuelCost, tripPlaceName } from '../shared/car.ts';
@@ -1746,6 +1747,7 @@ function stallScene(s: GameState, stall: StallPublic, own: boolean): string {
     <div class="tint"></div>
     <div class="world">
     <div class="scene ${behind ? 'own' : 'visit'}" style="--bod: url('${art}')">
+      ${behind ? '' : prizeRow(stall)}
       <img class="bod-art" src="${art}" alt="" draggable="false">
       <img class="ground" src="/art/bakke.png" alt="" draggable="false">
       <div class="tint"></div>
@@ -1772,14 +1774,26 @@ function stallScene(s: GameState, stall: StallPublic, own: boolean): string {
 
 // ---------- Bakveggen (konseptet 12.10, shared/wall.ts) ----------
 
-/** Grafikken til bakveggen (GRAFIKK.md, «Bakveggen»). Settes til true når bildene er levert. */
-const WALL_ART = false;
+/** Grafikken til bakveggvinduet (GRAFIKK.md, «Bakveggen»). */
+const WALL_ART = true;
 
 const myWall = (s: GameState) => myStall(s)?.wall ?? NO_WALL;
 
+/** Premiene på premiehylla, sett forfra gjennom åpningen i boden (bak bodbildet). */
+function prizeRow(stall: StallPublic): string {
+  if (!stall.wall?.built) return '';
+  const imgs = (stall.prizes ?? [])
+    .map((p) => {
+      const t = ITEM_TYPES[p.typeId];
+      return t ? `<div class="prize-front" style="left:${(p.x / PRIZE_GRID.cols) * 100}%" title="${esc(t.name.replace(/^Premie: /, ''))}">${sprite(t)}</div>` : '';
+    })
+    .join('');
+  return `<div class="prize-row${WALL_ART ? ' art' : ''}">${imgs}</div>`;
+}
+
 /** Knappen under «Se fronten»: åpner bakveggen. */
 function wallToggle(): string {
-  return `<button class="front-toggle wall-toggle ${isOpen('wall') ? 'open' : ''}" data-action="toggle-wall" title="Bakveggen: hyller til esker, kasser og maskiner" aria-label="Bakveggen">${
+  return `<button class="front-toggle wall-toggle${WALL_ART ? ' art' : ''} ${isOpen('wall') ? 'open' : ''}" data-action="toggle-wall" title="Bakveggen: hyller til esker, kasser og maskiner" aria-label="Bakveggen">${
     WALL_ART ? '<img src="/art/ikoner/bakvegg.png" alt="" draggable="false">' : '<span>🪵</span>'
   }</button>`;
 }
@@ -1836,7 +1850,12 @@ function wallPanel(s: GameState, n: number): string {
       .join('');
     const all = WALL_SHELVES * wall.shelves.length;
     // Premiehylla øverst følger med veggen. Premiene kommer i del 2 (konseptet 12.10).
-    const prizes = `<div class="wall-prizes${WALL_ART ? ` art ${street}` : ''}" style="width:${area.w * cell}cqw" title="Premiene står her. Kundene ser dem gjennom boden.">🏆 Premiehylla · premiene kommer senere</div>`;
+    // Premiehylla øverst følger med veggen: 6 plasser à 2×2. Kundene ser premiene gjennom boden.
+    const pc = (area.w * cell) / PRIZE_GRID.cols;
+    const onShelf = itemsIn(s.me.items, 'prize', null).map((i) => gridItemView(i, PRIZE_GRID.cols, PRIZE_GRID.rows)).join('');
+    const prizes = `<div class="wall-prizes${WALL_ART ? ` art ${street}` : ''}" style="width:${area.w * cell}cqw" title="Premiehylla: kundene ser premiene gjennom boden.">
+      <div class="grid box-grid prize-grid" data-grid="prize" style="width:${PRIZE_GRID.cols * pc}cqw;height:${PRIZE_GRID.rows * pc}cqw;--cols:${PRIZE_GRID.cols};--rows:${PRIZE_GRID.rows}">${onShelf}</div>
+      ${onShelf ? '' : '<small class="prize-hint">🏆 Premiehylla. Vinner du en premie, kommer den i en premieeske. Dra premien hit.</small>'}</div>`;
     body = `${prizes}<div class="wall-grid${WALL_ART ? ` art ${street}` : ''}" style="width:${area.w * cell}cqw;height:${WALL_GRID.rows * cell}cqw">${shelves}</div>
       <div class="pot-label">${shelvesBought(wall)} av ${all} hyller${shelvesBought(wall) < all ? ` · neste koster ${kr(next)}` : ''}. Dra esker, kasser og maskiner hit, eller bruk ⬆️ i vinduet deres.</div>`;
   }

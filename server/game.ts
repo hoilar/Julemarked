@@ -269,6 +269,8 @@ import { EAT_CHANCE, NEIGHBOUR_HIT, PIRATE_FINE, PIRATE_REP_HIT, musicBoost, pla
 import { hash01 } from '../shared/hash.ts';
 import { ACCOUNTS, ACCOUNT_BY_KIND, CREDIT_RATE, SAVINGS_RATE, XMAS_PAYOUT_DAY, XMAS_RATE, creditLimit, pctText, xmasOpen, type StoredAccount } from '../shared/bank.ts';
 import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neighbourSlots, npcCounter, slotCode } from '../shared/marketmap.ts';
+import { PRIZES, type PrizeId } from '../shared/prizes.ts';
+import { PRIZE_BOX, isPrizeItem } from '../shared/products.ts';
 import { parseWall, shelfPrice, shelfRect, shelvesBought, wallPrice, WALL_KINDS, WALL_SECTIONS, WALL_SHELVES, type WallState } from '../shared/wall.ts';
 import { DECOR_BY_ID, DECOR_SLOTS, DEKORINGEN, decorBoost, decorDemand, decorOfPack, decorPackOf, decorPrice, isDarkHour } from '../shared/decor.ts';
 import { STORIES, STORY_BY_ID, STORY_OF_CHAR, STORY_RETRY_DAYS, stepNeed, storyStep, type StoryView } from '../shared/stories.ts';
@@ -2846,7 +2848,7 @@ export function loupeCell(player: PlayerRow, x: number, y: number): { found: boo
 
 /** Flytter én gjenstand til et nytt sted (lager, bord eller eske). En eske tar med seg innholdet. */
 export function moveItem(player: PlayerRow, itemId: number, place: Place, boxId: number | null, x: number, y: number) {
-  if (!['storage', 'counter', 'box', 'trash', 'pot_in', 'pot_out', 'nail', 'cell', 'module', 'fuse', 'mail', 'carry', 'wall'].includes(place)) throw new GameError('Ugyldig sted.');
+  if (!['storage', 'counter', 'box', 'trash', 'pot_in', 'pot_out', 'nail', 'cell', 'module', 'fuse', 'mail', 'carry', 'wall', 'prize'].includes(place)) throw new GameError('Ugyldig sted.');
   const stall = myStall(player);
   const items = itemsOf(stall.id);
   const item = items.find((i) => i.id === itemId);
@@ -2956,6 +2958,69 @@ export function shelveItem(player: PlayerRow, itemId: number) {
   return { place: spot.place };
 }
 
+// ---------- Premiene (konseptet 12.10, shared/prizes.ts) ----------
+
+/**
+ * Gir spilleren premien (én gang per premie). Premieeska med premien havner i boden spilleren er i: under disken
+ * hvis det er plass, ellers ved boden. Gir true hvis premien er ny.
+ */
+function awardPrize(market: MarketRow, playerId: number, id: PrizeId, t: number): boolean {
+  const def = PRIZES[id];
+  const r = db.prepare('INSERT OR IGNORE INTO prizes (market_id, player_id, prize_id, won_at, tapet) VALUES (?, ?, ?, ?, ?)').run(market.id, playerId, id, t, def.tapet ?? null);
+  if (!r.changes) return false;
+  const player = one<PlayerRow>(db.prepare('SELECT * FROM players WHERE id = ?'), playerId);
+  const stall = player && currentStall(player);
+  if (!stall) return true; // ingen bod: premien er vunnet, men eska har ingen steder å komme
+  const items = itemsOf(stall.id);
+  const free = findFree(PRIZE_BOX.size.w, PRIZE_BOX.size.h, itemsIn(items, 'storage', null), storageGrid(streetOf(stall.id)));
+  const boxId = Number(q.insertItem.run(stall.id, PRIZE_BOX.id, free ? 'storage' : 'ground', null, free?.x ?? 0, free?.y ?? 0, null).lastInsertRowid);
+  q.insertItem.run(stall.id, def.item, 'box', boxId, 0, 0, null);
+  const where = free ? 'står under disken' : 'står ved boden';
+  const tapet = def.tapet ? ' Den eksklusive tapeten kommer når tapetene er på plass.' : '';
+  event(market, playerId, t, `🏆 Du har vunnet premien «${def.name}»! Premieeska ${where}. Sett premien på premiehylla på bakveggen.${tapet}`);
+  if (def.announce) event(market, null, t, `🏆 «${stall.name}» fikk premien «${def.name}».`);
+  return true;
+}
+
+/** De som ligger øverst (alle ved likt), hvis verdien er over null. */
+function topOf<T>(rows: T[], val: (r: T) => number): T[] {
+  const best = Math.max(0, ...rows.map(val));
+  return best > 0 ? rows.filter((r) => val(r) === best) : [];
+}
+
+/** Ved midnatt: dagens beste, sesongens leder, folkets bod og historiefortelleren. */
+function dailyPrizes(market: MarketRow, t: number) {
+  const rows = leaderboardAt(market, t - HOUR, t);
+  for (const r of topOf(rows, (x) => x.today)) awardPrize(market, r.playerId, 'dagens_beste', t);
+  for (const r of topOf(rows, (x) => x.total)) awardPrize(market, r.playerId, 'sesongens_leder', t);
+  const rep = all<{ owner_id: number; rep: number }>(
+    db.prepare('SELECT owner_id, MAX(reputation) AS rep FROM stalls WHERE market_id = ? AND owner_id IS NOT NULL GROUP BY owner_id'),
+    market.id,
+  );
+  for (const r of topOf(rep, (x) => x.rep)) awardPrize(market, r.owner_id, 'folkets_bod', t);
+  const stories = all<{ owner_id: number; n: number }>(
+    db.prepare('SELECT s.owner_id, COUNT(*) AS n FROM story_progress p JOIN stalls s ON s.id = p.stall_id WHERE s.market_id = ? AND p.done_day IS NOT NULL GROUP BY s.owner_id'),
+    market.id,
+  );
+  for (const r of stories) if (r.n >= PRIZES.historieforteller.stories!) awardPrize(market, r.owner_id, 'historieforteller', t);
+}
+
+/** Kl. 08: Nattens konge, den som solgte mest lugubert i natt (kl. 21–08). Kunngjøres ikke for hele markedet. */
+function nightPrize(market: MarketRow, t: number) {
+  const from = t - 11 * HOUR;
+  const sales = all<{ owner_id: number; product_id: string; amount: number }>(
+    db.prepare(
+      "SELECT s.owner_id, tx.product_id, SUM(tx.amount) AS amount FROM transactions tx JOIN stalls s ON s.id = tx.from_stall WHERE tx.market_id = ? AND tx.kind = 'npc_sale' AND tx.game_time >= ? AND tx.game_time < ? GROUP BY s.owner_id, tx.product_id",
+    ),
+    market.id,
+    from,
+    t,
+  );
+  const per = new Map<number, number>();
+  for (const r of sales) if (r.product_id && isLuguber(r.product_id)) per.set(r.owner_id, (per.get(r.owner_id) ?? 0) + r.amount);
+  for (const [pid] of topOf([...per], ([, v]) => v)) awardPrize(market, pid, 'nattens_konge', t);
+}
+
 /** Legger en gjenstand i første ledige plass i søppelkassa. Den kan tas opp igjen til søppelbilen kommer. */
 export function discardItem(player: PlayerRow, itemId: number): string {
   const stall = myStall(player);
@@ -2969,6 +3034,7 @@ export function discardItem(player: PlayerRow, itemId: number): string {
   if (items.some((i) => i.place === 'box' && i.boxId === item.id)) throw new GameError(`Tøm ${ITEM_TYPES[item.typeId].name} før du kaster den.`);
   if (item.place === 'trash') throw new GameError('Den ligger allerede i søpla.');
   if (item.typeId === PHONE) throw new GameError('Telefonen kaster du ikke – den trenger du.');
+  if (isPrizeItem(item.typeId)) throw new GameError('Premien kaster du ikke. Den er din.');
   if (carOf(items, item)) notAway(stall, nowFor(marketOf(player)));
   const spot = findTrashSpot(items, item.typeId);
   if (!spot)
@@ -3070,6 +3136,23 @@ function dayStartOf(t: number): number {
   return t - (p.hour * HOUR + p.minute * 60_000) - (t % 60_000);
 }
 
+/** Omsetningen per spiller: «today» = fra starten av spilldøgnet `dayOf` til `until`, «total» = til `until`. */
+function leaderboardAt(market: MarketRow, dayOf: number, until: number): LeaderRow[] {
+  const kinds = REVENUE_KINDS.map(() => '?').join(', ');
+  const sums = all<{ owner_id: number; today: number; total: number }>(
+    db.prepare(
+      `SELECT s.owner_id, SUM(CASE WHEN tx.game_time >= ? THEN tx.amount ELSE 0 END) AS today, SUM(tx.amount) AS total
+       FROM transactions tx JOIN stalls s ON s.id = tx.from_stall
+       WHERE tx.market_id = ? AND tx.game_time < ? AND tx.kind IN (${kinds}) GROUP BY s.owner_id`,
+    ),
+    dayStartOf(dayOf),
+    market.id,
+    until,
+    ...REVENUE_KINDS,
+  );
+  return sums.map((x) => ({ playerId: x.owner_id, name: '', stalls: [], today: x.today ?? 0, total: x.total ?? 0 }));
+}
+
 export function leaderboard(market: MarketRow, t: number): LeaderRow[] {
   const dayStart = dayStartOf(t);
   const hit = leaderCache.get(market.id);
@@ -3168,6 +3251,7 @@ export function getState(player: PlayerRow): GameState {
         music: musicPublic(market, s, t),
         decor: decorOf(s),
         wall: parseWall(s.wall),
+        prizes: shown.filter((i) => i.place === 'prize').map((i) => ({ typeId: i.typeId, x: i.x })),
       },
       npc: null,
     };
@@ -4838,6 +4922,7 @@ export function revealLotto(player: PlayerRow, key: unknown) {
       t,
       `🎟️ ${drawLabel(k)}: ${numsOf(draw.nums).join(' · ')}. ${list.length === 1 ? 'Loddet ditt' : `Dine ${list.length} lodd`}: ${list.length === 1 ? '' : 'beste var '}${best} riktig${best === 1 ? '' : 'e'}. ${text ? `${text[0].toUpperCase()}${text.slice(1)}!` : 'Ingen premie denne gangen.'}`,
     );
+    if (best >= 2) awardPrize(market, player.id, 'lotterivinner', t);
     // Jackpot: hele markedet får vite det når vinneren har trukket.
     const jackpot = list.filter((tk) => tk.hits === 3).reduce((n, tk) => n + (tk.prize ?? 0), 0);
     if (jackpot > 0) event(market, null, t, `🎉 «${lottoStall(list[0])?.name ?? player.name}» fikk jackpot i julelotteriet (${drawLabel(k).toLowerCase()}): ${jackpot} kr!`);
@@ -7554,6 +7639,8 @@ function processHour(market: MarketRow, hour: number) {
   deliverArrived(market, t);
   deliverShipCoupons(market, hour, t);
   runLotto(market, t); // julelotteriet: tirsdag og lørdag kl. 18, julaften kl. 11
+  if (parts.hour === 0) dailyPrizes(market, t); // premiene for dagen som gikk
+  if (parts.hour === 8) nightPrize(market, t); // Nattens konge
   expireOrders(market, t); // bestillinger som ikke ble hentet
 
   // Kjelene koker og posebrettere bretter døgnet rundt så lenge de står på.

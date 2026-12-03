@@ -1015,6 +1015,23 @@ Premiene står på premiehylla øverst på bakveggen, som følger med veggen.
   - **Premiehylla har 6 plasser** til å begynne med.
   - **Eksklusiv tapet:** sesongens beste omsetning gir Gulltapet, jackpot i lotteriet gir Lykketapet og mest luguberte salg gir Nattapet.
   - **Uten bakvegg** kommer premieeska likevel, og premien kan settes opp når veggen er kjøpt. Dette erstatter «uten bakvegg får man ikke premier» og «plassen står tom» over.
+- **✅ Bygd 04.12.2026 (del 2 av bakveggen)** (`shared/prizes.ts`, `PRIZE_ITEMS` og `PRIZE_BOX` i `shared/products.ts`, `awardPrize`, `dailyPrizes` og `nightPrize` i `server/game.ts`, tabellen `prizes`, stedet `prize`):
+
+  | Premie | Får du når | Tapet |
+  |---|---|---|
+  | Dagens beste | Høyest omsetning i spilldøgnet (gjøres opp ved midnatt) | – |
+  | Sesongens leder | Leder sesongen i omsetning ved midnatt | Gulltapet |
+  | Folkets bod | Høyest omdømme i markedet ved midnatt | – |
+  | Historieforteller | Har fullført 3 historier med stamkundene (sjekkes ved midnatt) | – |
+  | Lotterivinner | Jackpot eller andrepremie, når du trykker «Trekk vinner» | Lykketapet |
+  | Nattens konge | Mest luguberte salg i natt (kl. 21–08, gjøres opp kl. 08) | Nattapet |
+
+  - Ved likt får alle premien. Premien gis bare når verdien er over null.
+  - Premieeska kommer under disken i boden du er i, eller ved boden hvis det er fullt. Premien kan ikke kastes eller selges.
+  - Premiehylla i vinduet «Bakveggen» har 6 plasser. Forfra ser kundene premiene gjennom boden, under taket.
+  - Hele markedet får vite om premiene, unntatt Nattens konge.
+  - De eksklusive tapetene er notert i tabellen `prizes` (kolonnen `tapet`) og leveres når tapetene er bygd.
+  - Snokere tar ikke premier fra premiehylla.
 
 ### 12.11 Ansatte (idé, 03.12.2026, mål 2027)
 

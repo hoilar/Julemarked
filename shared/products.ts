@@ -1413,8 +1413,28 @@ export const DECOR_PACKS: Tool[] = DECOR.map((d) => ({
   decor: d.id,
 }));
 
+// ---------- Premiene (konseptet 12.10, shared/prizes.ts) ----------
+// Premiene er gjenstander (verktøy: ikke til salgs, pris 0 så Funnet ikke tar dem). De kommer i en premieeske
+// og settes på premiehylla på bakveggen (stedet 'prize'). Grafikken er bestilt (GRAFIKK.md, «Premiene»):
+// bildene settes på her når de er levert (til da: emoji).
+const prize = (id: string, name: string, emoji: string, blurb: string): Tool => ({ kind: 'tool', id, name, emoji, price: 0, size: { w: 2, h: 2 }, blurb });
+export const PRIZE_ITEMS: Tool[] = [
+  prize('premie_dagens_beste', 'Premie: Dagens beste', '🥈', 'Høyest omsetning i markedet på ett spilldøgn.'),
+  prize('premie_sesongens_leder', 'Premie: Sesongens leder', '🏆', 'Ledet hele markedet i omsetning denne sesongen.'),
+  prize('premie_folkets_bod', 'Premie: Folkets bod', '⭐', 'Høyest omdømme i markedet.'),
+  prize('premie_historieforteller', 'Premie: Historieforteller', '📖', 'Fullførte tre historier med stamkundene.'),
+  prize('premie_lotterivinner', 'Premie: Lotterivinner', '🎱', 'Vant i julelotteriet.'),
+  prize('premie_nattens_konge', 'Premie: Nattens konge', '🌙', 'Solgte mest om natta av det som ikke tåler dagslys.'),
+];
+export const PRIZE_ITEM_IDS: ReadonlySet<string> = new Set(PRIZE_ITEMS.map((p) => p.id));
+export const isPrizeItem = (typeId: string) => PRIZE_ITEM_IDS.has(typeId);
+/** Premieeska: premien kommer i den. Kan ikke kjøpes. */
+export const PRIZE_BOX: Container = { kind: 'container', id: 'premieeske', name: 'Premieeske', emoji: '🎁', price: 0, size: { w: 3, h: 3 }, inner: { cols: 2, rows: 2 } };
+/** Premiehylla øverst på bakveggen: 6 plasser à 2×2. */
+export const PRIZE_GRID: GridSize = { cols: 12, rows: 2 };
+
 export const ITEM_TYPES: Record<string, ItemType> = Object.fromEntries(
-  [...PRODUCTS, ...CONTAINERS, NEWSPAPER, ...INGREDIENTS, KETTLE, ...FOLDERS, ...FOLDED_BAGS, FLATPACK, ...POLICIES, ...TOOLS, ...DECOR_PACKS, ...DOCS, ...ELECTRICS, ...HANG_PACKS, BLOWN_FUSE, ...MAKERS, ...BATTERIES, CHARGER, ...MODULES, CASSETTE_PLAYER, ...TAPES].map((t) => [t.id, t]),
+  [...PRODUCTS, ...CONTAINERS, NEWSPAPER, ...INGREDIENTS, KETTLE, ...FOLDERS, ...FOLDED_BAGS, FLATPACK, ...POLICIES, ...TOOLS, ...DECOR_PACKS, ...DOCS, ...ELECTRICS, ...HANG_PACKS, BLOWN_FUSE, ...MAKERS, ...BATTERIES, CHARGER, ...MODULES, CASSETTE_PLAYER, ...TAPES, ...PRIZE_ITEMS, PRIZE_BOX].map((t) => [t.id, t]),
 );
 
 /**

@@ -1,7 +1,7 @@
 // Regler for hvor gjenstander kan ligge. Brukes av serveren (autoritativt)
 // og klienten (grønn/rød forhåndsvisning).
 import { findFree, fits, type GridSize, type Rect } from './grid.ts';
-import { MODULE_GRID } from './products.ts';
+import { MODULE_GRID, PRIZE_GRID, isPrizeItem, PRIZE_BOX } from './products.ts';
 import { moduleFits, moduleFitsText } from './modules.ts';
 import { COOKIE_BOX, COOKIE_SORTS, PLASTIC_BOX, CELL_GRID, FOLDER_BY_ID, FOLD_OUTPUT, PHONE, FUSE, fuseboxKind, isFusebox, FUSE_GRID, MAIL_GRID, NEWSPAPER, COUNTER_GRID, ITEM_TYPES, NAIL_GRID, STORAGE_GRID, TRASH_GRID, WANTED } from './products.ts';
 import type { Item, MarketSlot, Place } from './types.ts';
@@ -51,6 +51,7 @@ export function gridOf(items: Item[], street: Street, place: Place, boxId: numbe
   if (place === 'storage') return storageGrid(street);
   if (place === 'counter') return counterGrid(street);
   if (place === 'wall') return wallGrid(street);
+  if (place === 'prize') return PRIZE_GRID;
   if (place === 'trash') return TRASH_GRID;
   if (place === 'nail') return NAIL_GRID;
   if (place === 'mail') return MAIL_GRID;
@@ -172,6 +173,12 @@ export function placementError(items: Item[], street: Street, item: { id?: numbe
     if (!wall.built) return 'Boden har ingen bakvegg.';
     if (!onShelf(STALL_AREA[street].counter, wall, { x: spot.x, y: spot.y, w: t.size.w, h: t.size.h })) return 'Det må stå helt på én hylle.';
   }
+  if (spot.place === 'prize') {
+    if (!isPrizeItem(t.id)) return 'På premiehylla står bare premier.';
+    if (!wall.built) return 'Premiehylla følger med bakveggen. Kjøp bakveggen først.';
+  }
+  if (isPrizeItem(t.id) && spot.place === 'trash') return 'Premien kaster du ikke. Den er din.';
+  if (spot.place === 'box' && items.find((b) => b.id === spot.boxId)?.typeId === PRIZE_BOX.id && !isPrizeItem(t.id)) return 'I premieeska er det bare plass til premien.';
   const boxKind = (id: number | null) => (id == null ? null : ITEM_TYPES[items.find((b) => b.id === id)?.typeId ?? '']?.kind);
   // En tom butikkpose kan legges i posebretterens (eller makuleringsmaskinens) inn-felt.
   const intoFolder = spot.place === 'pot_in' && boxKind(spot.boxId) === 'folder';
