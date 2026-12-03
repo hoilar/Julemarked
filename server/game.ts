@@ -4710,35 +4710,68 @@ function runLotto(market: MarketRow, t: number) {
     'INSERT INTO lotto_draws (market_id, draw_key, nums, drawn_at, pot, jackpot_each, winners, second, third, carried, donated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(market.id, key, nums.join(','), t, pot, each, JSON.stringify(winners), second.length, third.length, left, donated);
 
-  // Hendelsesloggen: for alle, og hver spiller får sitt eget resultat.
-  const balls = nums.join(' · ');
-  const jackText = jack.length
-    ? `Jackpot til ${[...new Set(winners)].map((n) => `«${n}»`).join(' og ')}: ${each} kr per lodd!`
-    : donated
-      ? `Ingen fikk jackpot. Potten på ${donated} kr går til ${LOTTO_CHARITY}.`
-      : `Ingen fikk jackpot. Potten på ${left} kr går videre til neste trekning.`;
-  event(market, null, t, `🎟️ Julelotteriet ${drawLabel(key).toLowerCase()}: ${balls}. ${jackText}${second.length ? ` ${second.length} lodd med 2 riktige vant ${LOTTO_SECOND} kr.` : ''}`);
-  const players = new Map<number, LottoTicketRow[]>();
-  for (const tk of tickets) players.set(tk.player_id, [...(players.get(tk.player_id) ?? []), tk]);
-  for (const [pid, list] of players) {
-    const won = list.reduce((n, tk) => n + (prize.get(tk.id) ?? 0), 0);
-    const free = list.filter((tk) => hits.get(tk.id) === 1).length;
-    const best = Math.max(...list.map((tk) => hits.get(tk.id)!));
-    const parts = [
-      won ? `du vant ${won} kr` : '',
-      free && after !== null ? `${free} gratis lodd til neste trekning` : '',
-    ].filter(Boolean);
+  // Hendelsesloggen røper ikke tallene: den som har lodd, trekker selv i Lotteri-appen (revealLotto).
+  // Pengene og gratisloddene er alt på plass, så den som er borte, taper ingenting.
+  event(
+    market,
+    null,
+    t,
+    `🎟️ Julelotteriet ${drawLabel(key).toLowerCase()} er trukket. Potten var ${pot} kr. Har du lodd, kan du trykke «Trekk vinner» i Lotteri-appen.`,
+  );
+  for (const pid of new Set(tickets.map((tk) => tk.player_id))) event(market, pid, t, '🎲 Trekningen er klar! Åpne Lotteri-appen og trykk «Trekk vinner».');
+}
+
+const isRevealed = (marketId: number, key: number, playerId: number) =>
+  !!one(db.prepare('SELECT 1 FROM lotto_reveals WHERE market_id = ? AND draw_key = ? AND player_id = ?'), marketId, key, playerId);
+
+/** «Trekk vinner» i Lotteri-appen: viser trekningen for spilleren, og skriver resultatet i hendelsesloggen. */
+export function revealLotto(player: PlayerRow, key: unknown) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  const k = Number(key);
+  return tx(() => {
+    const draw = one<LottoDrawRow>(db.prepare('SELECT * FROM lotto_draws WHERE market_id = ? AND draw_key = ?'), market.id, k);
+    if (!draw) throw new GameError('Den trekningen finnes ikke.');
+    const list = lottoTickets(market.id, k).filter((tk) => tk.player_id === player.id);
+    if (!list.length) throw new GameError('Du hadde ingen lodd i den trekningen.');
+    if (isRevealed(market.id, k, player.id)) return { key: k };
+    db.prepare('INSERT INTO lotto_reveals (market_id, draw_key, player_id) VALUES (?, ?, ?)').run(market.id, k, player.id);
+    const won = list.reduce((n, tk) => n + (tk.prize ?? 0), 0);
+    const free = nextDraw(drawTime(k)) === null ? 0 : list.filter((tk) => tk.hits === 1).length;
+    const best = Math.max(...list.map((tk) => tk.hits ?? 0));
+    const parts = [won ? `du vant ${won} kr` : '', free ? `${free} gratis lodd til neste trekning` : ''].filter(Boolean);
+    const text = parts.join(' og ');
     event(
       market,
-      pid,
+      player.id,
       t,
-      `🎟️ ${list.length === 1 ? 'Loddet ditt' : `Dine ${list.length} lodd`}: ${list.length === 1 ? '' : 'beste var '}${best} riktig${best === 1 ? '' : 'e'}. ${parts.length ? `${parts.join(' og ')[0].toUpperCase()}${parts.join(' og ').slice(1)}!` : 'Ingen premie denne gangen.'}`,
+      `🎟️ ${drawLabel(k)}: ${numsOf(draw.nums).join(' · ')}. ${list.length === 1 ? 'Loddet ditt' : `Dine ${list.length} lodd`}: ${list.length === 1 ? '' : 'beste var '}${best} riktig${best === 1 ? '' : 'e'}. ${text ? `${text[0].toUpperCase()}${text.slice(1)}!` : 'Ingen premie denne gangen.'}`,
     );
-  }
+    // Jackpot: hele markedet får vite det når vinneren har trukket.
+    const jackpot = list.filter((tk) => tk.hits === 3).reduce((n, tk) => n + (tk.prize ?? 0), 0);
+    if (jackpot > 0) event(market, null, t, `🎉 «${lottoStall(list[0])?.name ?? player.name}» fikk jackpot i julelotteriet (${drawLabel(k).toLowerCase()}): ${jackpot} kr!`);
+    return { key: k };
+  });
 }
 
 function lottoDrawView(r: LottoDrawRow, playerId: number | null, marketId: number): LottoDrawView {
   const mine = playerId === null ? [] : lottoTickets(marketId, r.draw_key).filter((tk) => tk.player_id === playerId);
+  // Har du lodd du ikke har trukket ennå, får du ikke se resultatet (verken i appen eller avisa).
+  if (mine.length && !isRevealed(marketId, r.draw_key, playerId!))
+    return {
+      key: r.draw_key,
+      label: drawLabel(r.draw_key),
+      nums: [],
+      pot: r.pot,
+      jackpot: { names: [], each: 0 },
+      second: 0,
+      third: 0,
+      carried: 0,
+      donated: 0,
+      final: isFinalDraw(r.draw_key),
+      hidden: true,
+      mine: { tickets: mine.length, won: 0, free: 0, best: 0, lodd: [] },
+    };
   return {
     key: r.draw_key,
     label: drawLabel(r.draw_key),
@@ -4755,8 +4788,9 @@ function lottoDrawView(r: LottoDrawRow, playerId: number | null, marketId: numbe
           mine: {
             tickets: mine.length,
             won: mine.reduce((n, tk) => n + (tk.prize ?? 0), 0),
-            free: mine.filter((tk) => tk.hits === 1).length,
+            free: nextDraw(drawTime(r.draw_key)) === null ? 0 : mine.filter((tk) => tk.hits === 1).length,
             best: Math.max(...mine.map((tk) => tk.hits ?? 0)),
+            lodd: mine.map((tk) => ({ nums: numsOf(tk.nums), hits: tk.hits ?? 0, prize: tk.prize ?? 0 })),
           },
         }
       : {}),

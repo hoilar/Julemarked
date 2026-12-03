@@ -1,5 +1,44 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Lotteri-reveal: knapp, konfetti, stempel og trommel – grafikk bestilt (03.12.2026)
+
+Lotteri-appen har fått knappen **«🎲 Trekk vinner»** (konseptet 12.10, `lottoReveal` i `client/main.ts`). Den som har lodd,
+ser ikke resultatet før hen trykker. Da åpner det seg et vindu midt på skjermen. Tre store lotterikuler spinner
+gjennom tilfeldige tall og låser seg én og én. Loddene dine lyser opp der de treffer. Så kommer feiringen:
+
+- **Jackpot:** pikselkonfetti over hele skjermen og et vindu som gløder i gull.
+- **Andrepremie:** litt konfetti inne i vinduet.
+- **Tredjepremie (gratis lodd):** et stempel slås i vinduet.
+- **Ingen premie:** bare tekst.
+
+Alt virker i dag uten grafikk: knappen er CSS, konfettien er firkanter tegnet av spillet, og stempelet er tekst
+med ramme. Grafikken slås på med `REVEAL_ART = true` i `client/main.ts`, og da brukes alle filene under.
+Kulene finnes fra før (`lotteri/kule.png`, `kule-treff.png`).
+
+Legg originaler, beskrivelser og kontrollark i `GFX_assets/planlagte/lotteri-reveal/`.
+
+| # | Fil | Størrelse | Motiv | Brukes |
+|---|---|---|---|---|
+| L1 | `client/public/art/lotteri/knapp-trekk.png` | 240×64 | Bred, avlang knapp i julerødt med gullkant og mørk kontur, litt buet og blank i overkant. En liten lotterikule (som `kule-treff.png`) til venstre. Ellers tom midtflate, **ingen tekst** (spillet skriver «Trekk vinner» oppå med hvit tekst) | Knappen i appen og avisa |
+| L2 | `client/public/art/lotteri/knapp-trekk-trykket.png` | 240×64 | Samme knapp trykket ned: 2–3 px lavere, mørkere rødt, ingen glans | Mens knappen holdes nede |
+| L3 | `client/public/art/lotteri/konfetti.png` | 96×16 | Konfettiark: 12 små biter på 8×8 px i én rad, og under hver bit den samme biten vendt på kant (smalere) i rad to. Biter: røde, grønne, gull- og hvite papirstrimler og firkanter, en liten gullstjerne, et snøkrystall, en bitte liten gaveeske og en polkagrisbit. Transparent bakgrunn, ingen kontur på de minste bitene | Konfettien (tegnes i 16×16 px på skjermen) |
+| L4 | `client/public/art/lotteri/stempel.png` | 96×96 | Rundt gummistempelavtrykk i rødt med ujevne, «blekkete» kanter og en stjerne eller et lite lodd i midten. Litt gjennomskinnelig blekk. **Ingen tekst** (spillet skriver «Gratis lodd!» under) | Tredjepremien |
+| L5 | `client/public/art/lotteri/trommel.png` | 240×90 | To bilder side om side (120×90 hver): en lotteritrommel i messing og rødt på et lite stativ med sveiv, med gule og røde kuler inni. Rute 2 er samme trommel dreid en åttendedel rundt, med kulene flyttet | Øverst i vinduet. Veksler mens kulene spinner, og står stille etterpå |
+
+L1 og L2 må ha nøyaktig samme ytre form. Bitene i L3 må stå midt i hver 8×8-rute, så de ikke hopper når de vender.
+
+```text
+Pixel art for "Julemarked Simulator", a cozy Norwegian Christmas market game. Match the attached references
+(lotteri/kule.png, lotteri/kule-treff.png, lotteri/banner.png and the app icon app-lotteri): same pixel size,
+dark outline, warm Christmas palette (deep red, gold, pine green, snow white), light from the upper left.
+Transparent background. No readable text.
+Canvas: [W]×[H]. Make: [motiv].
+```
+
+**Kontroll:** knappen i 160×44 px på mørk telefonbakgrunn og på avispapir, konfettien i 16 px over mørk blå
+bakgrunn, stempelet i 96 px over vinduet (mørk blå med gullkant), og trommelen i 120×90 med begge rutene.
+Kjør `tools/spillbilder.py` etter levering.
+
 ## Julekaffe og julete – grafikk klar og i bruk (03.12.2026)
 
 To nye drikker fra kjelen og to nye råvarer fra matbutikkene. Alle fire har egne bilder

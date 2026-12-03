@@ -1264,8 +1264,18 @@ const lottoIcon = () => (LOTTO_ART ? appIcon('lotteri') : '<span class="app-emoj
 const lottoBalls = (nums: number[], drawn: number[] = []) =>
   `<span class="lotto-balls">${nums.map((n) => `<span class="lotto-ball${lottoArt} ${drawn.includes(n) ? 'hit' : ''}">${n}</span>`).join('')}</span>`;
 
+/** Grafikken til «Trekk vinner» (GRAFIKK.md, «Lotteri-reveal»). Settes til true når bildene er levert. */
+const REVEAL_ART = false;
+
+/** Knappen «Trekk vinner» (appen og avisa). */
+const revealButton = (key: number) =>
+  `<button class="lotto-reveal-btn${REVEAL_ART ? ' art' : ''}" data-action="lotto-reveal" data-key="${key}">🎲 Trekk vinner</button>`;
+
 /** Resultatet av én trekning: kulene, jackpot, andre- og tredjepremie og hvordan det gikk med dine lodd. */
 function lottoDrawResult(d: LottoDrawView): string {
+  if (d.hidden)
+    return `<div class="lotto-draw lotto-draw-hidden"><small>${esc(d.label)} · potten var ${kr(d.pot)}</small>
+      <small>${d.mine?.tickets === 1 ? 'Du hadde ett lodd' : `Du hadde ${d.mine?.tickets ?? 0} lodd`} i trekningen. Hvordan gikk det?</small>${revealButton(d.key)}</div>`;
   const jack = d.jackpot.names.length
     ? `🏆 Jackpot til ${[...new Set(d.jackpot.names)].map((n) => `«${esc(n)}»`).join(' og ')}: <b>${kr(d.jackpot.each)}</b>${d.jackpot.names.length > 1 ? ' per lodd' : ''}`
     : d.donated
@@ -1315,6 +1325,166 @@ function lottoPage(s: GameState): string {
     3 riktige: jackpot (hele potten, delt hvis flere vinner). 2 riktige: ${kr(LOTTO_SECOND)}. 1 riktig: et gratis lodd til neste trekning.
     Potten er alt som er kjøpt lodd for, pluss alle bøter som er betalt i markedet. Julemarkedet tar ingenting. Blir det ingen jackpot julaften, går potten til ${esc(LOTTO_CHARITY)}.</p>`;
   return `${head}${pot}${mine}${buy}${draws}${rules}`;
+}
+
+// ---------- «Trekk vinner»: trekningen spilles av (konseptet 12.10) ----------
+// Trekningen har alt skjedd på serveren kl. 18 og pengene er utbetalt. Dette er bare forestillingen.
+// Vinduet ligger utenfor #app, så det overlever at spillet tegnes på nytt.
+
+let revealing = false;
+const pause = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+
+async function lottoReveal(key: number) {
+  if (revealing) return;
+  revealing = true;
+  const root = document.createElement('div');
+  root.className = 'lotto-reveal-backdrop';
+  root.innerHTML = `<div class="lotto-reveal" role="dialog" aria-label="Trekningen i julelotteriet">
+    ${REVEAL_ART ? '<span class="lotto-drum spin" aria-hidden="true"></span>' : ''}
+    <b class="lotto-reveal-title">🎟️ Julelotteriet</b><small class="lotto-reveal-label"></small>
+    <div class="lotto-reveal-balls">${[0, 1, 2].map(() => `<span class="lotto-ball${lottoArt} big spin">?</span>`).join('')}</div>
+    <p class="lotto-reveal-status">Trommelen går rundt …</p>
+    <ul class="lotto-tickets lotto-reveal-tickets"></ul>
+    <button class="lotto-reveal-close" hidden>Lukk</button>
+  </div>`;
+  document.body.append(root);
+  const card = root.querySelector<HTMLElement>('.lotto-reveal')!;
+  const status = root.querySelector<HTMLElement>('.lotto-reveal-status')!;
+  const balls = [...root.querySelectorAll<HTMLElement>('.lotto-reveal-balls .lotto-ball')];
+  const spin = setInterval(() => {
+    for (const b of balls) if (b.classList.contains('spin')) b.textContent = String(1 + Math.floor(Math.random() * LOTTO_NUMBERS));
+  }, 70);
+  let done = false;
+  const close = () => {
+    clearInterval(spin);
+    root.remove();
+    document.removeEventListener('keydown', onKey);
+    revealing = false;
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && done) close();
+  };
+  document.addEventListener('keydown', onKey);
+  root.addEventListener('click', (e) => {
+    if (done && (e.target === root || (e.target as HTMLElement).closest('.lotto-reveal-close'))) close();
+  });
+
+  let draw: LottoDrawView | undefined;
+  try {
+    await api('/api/lotto/reveal', { key });
+    await refresh();
+    draw = state?.lotto.draws.find((d) => d.key === key);
+  } catch (err) {
+    toast((err as Error).message, true);
+    close();
+    return;
+  }
+  const mine = draw?.mine;
+  if (!draw || draw.hidden || !mine) {
+    close();
+    return;
+  }
+  root.querySelector('.lotto-reveal-label')!.textContent = `${draw.label} · potten var ${kr(draw.pot)}`;
+  const list = root.querySelector('.lotto-reveal-tickets')!;
+  list.innerHTML = mine.lodd
+    .map((t) => `<li data-hits="${t.hits}"><span class="lotto-balls">${t.nums.map((n) => `<span class="lotto-ball${lottoArt}" data-n="${n}">${n}</span>`).join('')}</span></li>`)
+    .join('');
+
+  // Kulene låser seg én og én.
+  await pause(1100);
+  for (let i = 0; i < balls.length; i++) {
+    const n = draw.nums[i];
+    balls[i].classList.remove('spin');
+    balls[i].classList.add('hit', 'lock');
+    balls[i].textContent = String(n);
+    for (const b of list.querySelectorAll<HTMLElement>(`[data-n="${n}"]`)) b.classList.add('hit');
+    status.textContent = i < balls.length - 1 ? `${i + 1}. kule: ${n}` : 'Alle tre kulene er trukket!';
+    await pause(i < balls.length - 1 ? 900 : 600);
+  }
+  clearInterval(spin);
+  root.querySelector('.lotto-drum')?.classList.remove('spin');
+  for (const li of list.querySelectorAll<HTMLElement>('li')) if (Number(li.dataset.hits) > 0) li.classList.add('won');
+
+  // Feiringen etter den beste premien: jackpot over hele skjermen, andrepremie i vinduet, gratislodd som stempel.
+  if (mine.best === 3) {
+    card.classList.add('jackpot');
+    status.innerHTML = `🎉 <b>JACKPOT!</b> Du vant ${kr(mine.won)}!`;
+    playSound('betaling');
+    confetti(root, 320, 6000);
+  } else if (mine.best === 2) {
+    status.innerHTML = `✨ <b>Andrepremie!</b> Du vant ${kr(mine.won)}.`;
+    playSound('betaling');
+    confetti(card, 70, 3500);
+  } else if (mine.best === 1 && mine.free) {
+    status.innerHTML = `1 riktig: ${mine.free === 1 ? 'et gratis lodd' : `${mine.free} gratis lodd`} til neste trekning.`;
+    card.insertAdjacentHTML(
+      'beforeend',
+      REVEAL_ART ? '<img class="lotto-stamp art" src="/art/lotteri/stempel.png" alt=""><span class="lotto-stamp-text">Gratis lodd!</span>' : '<span class="lotto-stamp">Gratis lodd!</span>',
+    );
+  } else if (mine.best === 1) {
+    status.textContent = '1 riktig, men det var årets siste trekning.';
+  } else {
+    status.textContent = 'Ingen riktige denne gangen. Bedre lykke neste gang!';
+  }
+  done = true;
+  root.querySelector<HTMLElement>('.lotto-reveal-close')!.hidden = false;
+}
+
+/** Konfetti i pikselstil over `host` (hele skjermen eller vinduet). Med REVEAL_ART brukes konfettiarket. */
+const CONFETTI_COLORS = ['#d4322c', '#ffd76a', '#3f9b4f', '#ffffff', '#8e1712', '#f2a93b', '#7fc6e8'];
+const CONFETTI_FRAMES = 12; // konfetti.png: 12 biter på 8×8 px, to rader (to vendinger av hver bit)
+let confettiSheet: HTMLImageElement | null = null;
+
+function confetti(host: HTMLElement, count: number, ms: number) {
+  const SCALE = 2; // hver konfettipiksel blir 2×2 skjermpiksler
+  const c = document.createElement('canvas');
+  c.className = 'lotto-confetti';
+  host.append(c);
+  const W = (c.width = Math.ceil(host.clientWidth / SCALE));
+  const H = (c.height = Math.ceil(host.clientHeight / SCALE));
+  const ctx = c.getContext('2d')!;
+  if (REVEAL_ART && !confettiSheet) {
+    confettiSheet = new Image();
+    confettiSheet.src = '/art/lotteri/konfetti.png';
+  }
+  const sheet = REVEAL_ART && confettiSheet?.complete ? confettiSheet : null;
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  const parts = Array.from({ length: count }, () => ({
+    x: rnd(0, W),
+    y: rnd(-H * 0.8, -4),
+    vx: rnd(-0.35, 0.35),
+    vy: rnd(0.35, 0.9),
+    s: Math.random() < 0.3 ? 3 : 2,
+    c: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+    f: Math.floor(Math.random() * CONFETTI_FRAMES),
+    ph: rnd(0, Math.PI * 2),
+  }));
+  const start = performance.now();
+  const fade = 900;
+  const frame = (now: number) => {
+    if (!c.isConnected) return;
+    const t = now - start;
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalAlpha = t > ms - fade ? Math.max(0, (ms - t) / fade) : 1;
+    for (const p of parts) {
+      p.ph += 0.12;
+      p.x += p.vx + Math.sin(p.ph) * 0.25;
+      p.y += p.vy;
+      if (p.y > H && t < ms - fade * 2) {
+        p.y = -4;
+        p.x = rnd(0, W);
+      }
+      const flip = Math.cos(p.ph) > 0;
+      if (sheet) ctx.drawImage(sheet, p.f * 8, flip ? 0 : 8, 8, 8, Math.round(p.x), Math.round(p.y), 4, 4);
+      else {
+        ctx.fillStyle = p.c;
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), flip ? p.s : 1, p.s); // vender seg: smal annenhver gang
+      }
+    }
+    if (t < ms) requestAnimationFrame(frame);
+    else c.remove();
+  };
+  requestAnimationFrame(frame);
 }
 
 // ---------- Bodeierhåndboka (telefonen) ----------
@@ -1535,7 +1705,7 @@ function phoneWindow(s: GameState): string {
            ${mine ? app('phone-page', appIcon('historier'), 'Historier', 'data-page="historier"') : ''}
            ${mine ? app('funnet-open', appIcon('funnet'), 'Funnet') : ''}
            ${mine && s.me.funnet.black ? app('funnet-open', appIcon('svartebors'), 'Svartebørs', 'data-black="1"') : ''}
-           ${s.lotto ? app('phone-page', lottoIcon(), 'Lotteri', 'data-page="lotteri"', s.lotto.mine.length) : ''}
+           ${s.lotto ? app('phone-page', lottoIcon(), 'Lotteri', 'data-page="lotteri"', s.lotto.draws.filter((d) => d.hidden).length || s.lotto.mine.length) : ''}
            ${app('phone-page', handbookIcon(), 'Håndboka', 'data-page="handbok"', handbookNew(s))}
          </div>
          <div class="phone-kicker">Siste varsler</div>
@@ -4619,7 +4789,9 @@ function paperView(s: GameState, p: Paper | undefined, page: number): string {
     <div class="paper-kicker">🎟️ Julelotteriet</div>
     ${LOTTO_ART ? '<img class="paper-art wide" src="/art/avis/lotteri.png" alt="" draggable="false">' : ''}
     ${
-      lotto?.draw
+      lotto?.draw?.hidden
+        ? `<h3 class="paper-h">Trekningen er klar</h3><p>Du hadde lodd ${esc(lotto.draw.label.toLowerCase())}. Avisa røper ikke tallene før du har trukket selv.</p>${revealButton(lotto.draw.key)}`
+        : lotto?.draw
         ? `<h3 class="paper-h">${
             lotto.draw.jackpot.names.length
               ? `Jackpot! ${[...new Set(lotto.draw.jackpot.names)].map((x) => `«${esc(x)}»`).join(' og ')} vant ${kr(lotto.draw.jackpot.each)}`
@@ -6351,6 +6523,10 @@ app.addEventListener('click', (e) => {
   if (action === 'book-tab') {
     bookTab = { id: Number(el.dataset.item), n: Number(el.dataset.n) || 0 };
     return render();
+  }
+  if (action === 'lotto-reveal') {
+    void lottoReveal(Number(el.dataset.key));
+    return;
   }
   if (action === 'lotto-pick') {
     const n = Number(el.dataset.n);

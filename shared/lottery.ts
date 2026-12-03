@@ -1,7 +1,8 @@
 // Julelotteriet (konseptet 12.2): lodd på telefonen (appen «Lotteri»), trekning hver tirsdag og lørdag kl. 18.00
 // og en siste julaftentrekning kl. 11.00, før markedet stenger. Velg 3 ulike tall fra 1 til 20.
 // Potten er alt som er kjøpt lodd for, pluss bøtene som er betalt i markedet. Julemarkedet tar ingenting.
-// Vinnerne står i hendelsesloggen med en gang og i avisa samme dag (og dagen etter).
+// Den som har lodd, ser resultatet først når hen trykker «Trekk vinner» i appen (revealLotto). Da kommer det i
+// hendelsesloggen, og avisa viser det samme dag (og dagen etter). Pengene er utbetalt ved trekningen.
 import { SEASON_END } from './clock.ts';
 
 export const LOTTO_PRICE = 35;

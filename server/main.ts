@@ -4,6 +4,7 @@ import { extname, join, normalize } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import {
   buyLotto,
+  revealLotto,
   GameError,
   seasonOver,
   placeKlasOrder,
@@ -320,6 +321,7 @@ const routes: Record<string, Handler> = {
   'POST /api/label': action((p, b) => ({ label: relabel(p, Number(b.itemId)) })),
   'POST /api/police/tip': action((p, b) => tipPolice(p, String(b.seed ?? ''))),
   'POST /api/lotto/buy': action((p, b) => buyLotto(p, b.nums, Number(b.quick ?? 0))),
+  'POST /api/lotto/reveal': action((p, b) => revealLotto(p, b.key)),
   'POST /api/price': action((p, b) => setPrice(p, String(b.productId), Number(b.price), b.homemade === true)),
   'POST /api/buy': action((p, b) => buyFromStall(p, Number(b.stallId), String(b.productId), Number(b.qty), typeof b.homemade === 'boolean' ? b.homemade : undefined)),
 };

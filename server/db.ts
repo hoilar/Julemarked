@@ -338,4 +338,10 @@ db.exec('CREATE INDEX IF NOT EXISTS lotto_tickets_draw ON lotto_tickets (market_
 // Bodeierhåndboka (shared/handbook.ts): de hemmelige sidene spilleren har låst opp.
 db.exec('CREATE TABLE IF NOT EXISTS handbook_pages (player_id INTEGER NOT NULL, page_id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, PRIMARY KEY (player_id, page_id))');
 // Trekningene. winners = JSON-navnene på bodene med jackpot. Pengene ligger i transactions (lotto_ticket, lotto_prize, lotto_donation; bøter er «bot»).
+// Lotteri-revealen (konseptet 12.10): trekningene spilleren har trukket selv med «Trekk vinner» i Lotteri-appen.
+// Første gang tabellen lages, regnes trekningene fra før knappen fantes som trukket.
+if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'lotto_reveals'").get()) {
+  db.exec('CREATE TABLE lotto_reveals (market_id INTEGER NOT NULL, draw_key INTEGER NOT NULL, player_id INTEGER NOT NULL, PRIMARY KEY (market_id, draw_key, player_id))');
+  db.exec('INSERT OR IGNORE INTO lotto_reveals SELECT DISTINCT market_id, draw_key, player_id FROM lotto_tickets WHERE hits IS NOT NULL');
+}
 db.exec(`CREATE TABLE IF NOT EXISTS lotto_draws (market_id INTEGER NOT NULL, draw_key INTEGER NOT NULL, nums TEXT NOT NULL, drawn_at INTEGER NOT NULL, pot INTEGER NOT NULL, jackpot_each INTEGER NOT NULL DEFAULT 0, winners TEXT NOT NULL DEFAULT '[]', second INTEGER NOT NULL DEFAULT 0, third INTEGER NOT NULL DEFAULT 0, carried INTEGER NOT NULL DEFAULT 0, donated INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (market_id, draw_key))`);

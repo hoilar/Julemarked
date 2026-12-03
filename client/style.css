@@ -2344,6 +2344,61 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 .paper .lotto-draw { background: rgba(0, 0, 0, 0.05); color: inherit; }
 .paper .lotto-mine.won { color: #2f7d3a; }
 
+/* «Trekk vinner» (konseptet 12.10). Grafikken (GRAFIKK.md, «Lotteri-reveal») slås på med REVEAL_ART i main.ts. */
+.lotto-reveal-btn {
+  align-self: flex-start; padding: 6px 14px; font-weight: 800; color: #fff; border: 2px solid #ffd76a; border-radius: 10px;
+  background: linear-gradient(#e0473f, #a3201b); box-shadow: 0 3px 0 #5e0f0c; animation: reveal-pulse 1.6s ease-in-out infinite;
+}
+.lotto-reveal-btn:active { translate: 0 2px; box-shadow: 0 1px 0 #5e0f0c; }
+.lotto-reveal-btn.art {
+  min-width: 160px; min-height: 44px; border: 0; border-radius: 0; box-shadow: none; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  background: url('/art/lotteri/knapp-trekk.png') center / 100% 100% no-repeat; image-rendering: pixelated;
+}
+.lotto-reveal-btn.art:active { background-image: url('/art/lotteri/knapp-trekk-trykket.png'); translate: none; }
+@keyframes reveal-pulse { 50% { filter: brightness(1.25); } }
+.lotto-draw-hidden { border: 1px dashed rgba(255, 215, 106, 0.6); }
+
+.lotto-reveal-backdrop {
+  position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 16px;
+  background: rgba(8, 10, 28, 0.72);
+}
+.lotto-reveal {
+  position: relative; overflow: hidden; width: min(380px, 100%); max-height: 90vh; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 16px 14px;
+  color: #fff; text-align: center; border-radius: 16px; border: 3px solid #ffd76a;
+  background: linear-gradient(#262b4d, #14173a); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+.lotto-reveal-title { font-size: 1.2rem; color: #ffd76a; }
+.lotto-reveal-label { opacity: 0.8; font-size: 0.75rem; }
+.lotto-reveal-balls { display: flex; gap: 12px; margin: 6px 0; }
+.lotto-ball.big { width: 56px; height: 56px; font-size: 1.4rem; }
+.lotto-ball.big.spin { animation: ball-shake 0.14s linear infinite; }
+.lotto-ball.big.lock { animation: ball-lock 0.35s ease-out; }
+@keyframes ball-shake { 0%, 100% { translate: 0 0; } 25% { translate: -2px 1px; } 75% { translate: 2px -1px; } }
+@keyframes ball-lock { 0% { scale: 1.45; } 100% { scale: 1; } }
+.lotto-reveal-status { margin: 2px 0; min-height: 1.4em; font-size: 0.95rem; }
+.lotto-reveal-tickets { max-height: 30vh; overflow-y: auto; width: 100%; align-items: center; }
+.lotto-reveal-tickets li { padding: 2px 8px; border-radius: 8px; }
+.lotto-reveal-tickets li.won { background: rgba(159, 224, 168, 0.18); }
+.lotto-reveal-close { margin-top: 4px; }
+.lotto-reveal.jackpot { border-color: #fff; animation: jackpot-glow 0.8s ease-in-out infinite alternate; }
+.lotto-reveal.jackpot .lotto-reveal-status { font-size: 1.25rem; color: #ffd76a; }
+@keyframes jackpot-glow { to { box-shadow: 0 0 40px 8px rgba(255, 215, 106, 0.75); } }
+.lotto-confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+.lotto-stamp {
+  position: absolute; top: 46%; right: 14px; rotate: -14deg; padding: 4px 10px; pointer-events: none;
+  font-weight: 900; font-size: 1.05rem; text-transform: uppercase; color: #ff6b5e;
+  border: 3px solid #ff6b5e; border-radius: 6px; animation: stamp-in 0.3s ease-out;
+}
+.lotto-stamp.art { padding: 0; border: 0; width: 96px; height: 96px; image-rendering: pixelated; }
+.lotto-stamp-text { position: absolute; top: calc(46% + 38px); right: 22px; rotate: -14deg; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
+@keyframes stamp-in { from { scale: 2.2; opacity: 0; } }
+.lotto-drum {
+  width: 120px; height: 90px; background: url('/art/lotteri/trommel.png') 0 0 / 200% 100% no-repeat; image-rendering: pixelated;
+}
+.lotto-drum.spin { animation: drum-spin 0.25s steps(2) infinite; }
+@keyframes drum-spin { to { background-position: -240px 0; } }
+
 /* ---------- Funnet.no (shared/funnet.ts): egen fullside ---------- */
 .funnet-page { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; background: linear-gradient(180deg, #e8f1fb 0%, #d4e4f5 100%); color: #1d2a3a; overflow: hidden; }
 .funnet-head { display: flex; align-items: center; gap: 14px; }

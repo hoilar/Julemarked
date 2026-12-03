@@ -925,11 +925,14 @@ Ingenting her er bestemt. Oversikten og rekkefølgen står i `VEIKART.md`. Julek
   - **Andrepremie:** litt konfetti inne i telefonen og «+250 kr».
   - **Tredjepremie:** et stempel «Gratis lodd!» på loddet, uten konfetti.
   - **Ingen premie:** tallene blir stående, og et lite «Bedre lykke neste gang».
-- **Forslag til løsning:** trekningen skjer fortsatt på serveren kl. 18, likt for alle, så ingen kan trekke på nytt. Knappen spiller bare av den trekningen som allerede har skjedd. Pengene kommer i banken kl. 18 som før, så den som er borte, taper ingenting.
-- **Åpne spørsmål:**
-  - Hendelsesloggen og avisa røper resultatet med en gang. Skal ditt eget resultat holdes tilbake til du har trykket? Forslag: loggen sier «Trekningen er klar – åpne Lotteri-appen» til deg, men nevner andre vinnere som før.
-  - Røper banken det (transaksjonen «Lottogevinst»)? Forslag: den vises først når du har trukket, eller neste morgen.
-  - Skal knappen bli borte etter en stund, for eksempel ved neste trekning? Forslag: nei, den står til du har trykket.
+- **✅ Bygd 03.12.2026** (`revealLotto` i `server/game.ts`, `lottoReveal` og `confetti` i `client/main.ts`, tabellen `lotto_reveals`):
+  - Trekningen skjer fortsatt på serveren kl. 18, likt for alle, så ingen kan trekke på nytt. Knappen spiller bare av den trekningen som allerede har skjedd. Pengene og gratisloddene kommer kl. 18 som før, så den som er borte, taper ingenting.
+  - **Hendelsesloggen** sier bare at lotteriet er trukket og hvor stor potten var, uten tall og vinnere. Den som har lodd, får «Trekningen er klar! Åpne Lotteri-appen og trykk ‹Trekk vinner›». Resultatet kommer i loggen når du har trukket.
+  - **Jackpot** kunngjøres for hele markedet i det vinneren trykker «Trekk vinner».
+  - **Har du lodd du ikke har trukket**, skjuler både appen og avisa tall og vinnere for deg, og viser knappen i stedet. Appikonet viser hvor mange trekninger som venter. Den som ikke hadde lodd, ser resultatet som før.
+  - **Knappen** står til du har trykket. Trekninger fra før knappen fantes, regnes som trukket.
+  - **Banken** viser bare saldoen, ikke transaksjonene, så den røper bare at pengene har økt.
+  - Grafikk er bestilt (GRAFIKK.md, «Lotteri-reveal»). Til den er klar, brukes CSS og tegnede firkanter som konfetti.
 
 **Bakvegg i boden**
 

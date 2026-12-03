@@ -30,7 +30,7 @@ Status: 💡 idé · 🗣️ avklares · ✅ bygd. Størrelse: S (en kveld), M (
 | Idé | Hjem | Status | Mål | Størrelse | Henger sammen med |
 |---|---|---|---|---|---|
 | Julekaffe og julete | VAREPLAN, ☕ Drikke | ✅ 03.12.2026 (grafikk i bruk) | Des 2026 | S | Kjelen, været (kaldt gir mer drikke), ansatte (kaffe) |
-| Lotteri: «Trekk vinner» med spinner og konfetti | Konsept 12.10 | 💡 | Des 2026 | S–M | 12.2, hendelsesloggen, avisa |
+| Lotteri: «Trekk vinner» med spinner og konfetti | Konsept 12.10 | ✅ 03.12.2026 (grafikk bestilt) | Des 2026 | S–M | 12.2, hendelsesloggen, avisa |
 | Premier (vandrepokaler, bare pynt) | Konsept 12.10 | Avklart | 2027 | M | Krever bakvegg. Topplisten, lotteriet, det luguberte |
 | Bakvegg med hyller | Konsept 12.10 | Avklart | 2027 | L | 12.3 bodtyper, fronten (samme bredde), leie av lager (12.9), strøm, snoking, Tilsynsmannen, ny grafikk |
 | Ansatte | Konsept 12.11 | 💡 | 2027 | XL | 12.1, 12.5, 12.7, snoking, det luguberte, julekaffe |
@@ -48,7 +48,7 @@ Status: 💡 idé · 🗣️ avklares · ✅ bygd. Størrelse: S (en kveld), M (
 **Resten av desember 2026** (testen går, så bare små ting som ikke krever ny bodgrafikk):
 
 1. ✅ **Julekaffe og julete** (bygd 03.12.2026). To nye drikker i kjelen.
-2. **Lotteri-reveal.** Neste trekning er lørdag 5.12 kl. 18. Den er morsom å ha før de siste trekningene og julaftentrekningen.
+2. ✅ **Lotteri-reveal** (bygd 03.12.2026), klar til trekningen lørdag 5.12 kl. 18.
 
 Premiene kommer ikke i testen, for uten bakvegg får man ikke premier (avklart 03.12.2026).
 

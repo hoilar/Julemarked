@@ -249,7 +249,10 @@ export interface LottoDrawView {
   carried: number; // overført til neste trekning
   donated: number; // julaften uten jackpot: til veldedighet
   final: boolean;
-  mine?: { tickets: number; won: number; free: number; best: number }; // dine lodd i trekningen
+  /** Du har lodd i trekningen, men har ikke trykket «Trekk vinner» ennå: tallene og vinnerne er skjult. */
+  hidden?: boolean;
+  /** Dine lodd i trekningen. `lodd` er hvert lodd med tallene og treffene (tom når trekningen er skjult). */
+  mine?: { tickets: number; won: number; free: number; best: number; lodd: { nums: number[]; hits: number; prize: number }[] };
 }
 
 /** Julelotteriet på telefonen (shared/lottery.ts). */
