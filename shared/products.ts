@@ -477,6 +477,9 @@ export const INGREDIENTS: Ingredient[] = [
   { kind: 'ingredient', id: 'treemne', name: 'Treemne', emoji: '🪵', image: '/art/ravarer/treemne.png', price: 7, size: { w: 2, h: 2 } },
   { kind: 'ingredient', id: 'sirup', name: 'Sirup', emoji: '🍯', image: '/art/ravarer/sirup.png', price: 8, size: { w: 2, h: 2 } },
   { kind: 'ingredient', id: 'kakaopulver', name: 'Kakaopulver', emoji: '🟤', image: '/art/ravarer/kakaopulver.png', price: 10, size: { w: 2, h: 2 } },
+  // Råvarer til julekaffe og julete.
+  { kind: 'ingredient', id: 'kaffe', name: 'Filterkaffe', emoji: '🫘', image: '/art/ravarer/kaffe.png', price: 20, size: { w: 2, h: 2 } },
+  { kind: 'ingredient', id: 'te', name: 'Teposer', emoji: '🍃', image: '/art/ravarer/te.png', price: 15, size: { w: 2, h: 2 } },
   { kind: 'ingredient', id: 'epler', name: 'Epler', emoji: '🍏', image: '/art/ravarer/epler.png', price: 4, size: { w: 2, h: 2 } },
   { kind: 'ingredient', id: 'eplemost', name: 'Eplemost', emoji: '🧃', image: '/art/ravarer/eplemost.png', price: 15, size: { w: 2, h: 2 } },
   { kind: 'ingredient', id: 'polser', name: 'Pølser (pakke)', emoji: '🌭', image: '/art/ravarer/polser.png', price: 35, size: { w: 2, h: 2 } },
@@ -1066,6 +1069,9 @@ export const PRODUCTS: Product[] = [
   }),
   // Drikke
   vare('kakao', 'Varm kakao', '☕', 2, 2, 6, 39, 2.0, 'Hjemmelaget', 'drikke', crafted),
+  // Drikker fra kjelen (shared/recipes.ts).
+  vare('julekaffe', 'Julekaffe', '☕', 2, 2, 7, 45, 1.6, 'Hjemmelaget', 'drikke', crafted),
+  vare('julete', 'Julete', '🍵', 2, 2, 5, 35, 1.4, 'Hjemmelaget', 'drikke', crafted),
   vare('julebrus', 'Julebrus', '🥤', 1, 2, 12, 35, 1.6, 'Bryggeriet', 'drikke'),
   // Alkohol (krever skjenkebevilling, se shared/liquor.ts). Vodka og rødvin er også råvarer i kjelen.
   vare('vodka', 'Vodka', '🍸', 2, 3, 180, 499, 0.3, 'Nordlys Brenneri', 'alkohol', { sprite: 1.15 }), // bildet på bordet som før (1 rute bred)

@@ -40,7 +40,7 @@
 ## Ikke bygd fra den opprinnelige planen
 
 - **Nattavtale:** et hemmelig B2B-tilbud som gjøres opp kl. 08. Ikke bygd.
-- **Tilbud og meldinger mellom spillere:** Ikke bygd. Meldinger-appen snakker bare med Fyren. Se Chat og Funnet.no under.
+- **Tilbud og meldinger mellom spillere:** erstattet av Chat og Funnet.no, begge bygd 30.11.2026 (se under).
 - **Årsrapport på julaften:** Vinnersiden med pallen dekker det viktigste. En fullstendig rapport er ikke bygd.
 
 ## Idéer som venter (lagt inn 26.11.2026)
@@ -48,13 +48,21 @@
 Detaljene står i `julemarked_simulator_konsept.md`, avsnitt 12.9. Ingenting er bestemt for desembertesten ennå.
 
 1. **Plassere pynt selv:** åpne pakken, velge plass på fronten, eller legge pynten på disken, under disken eller i en eske. All pynt kan selges, også historiepynt (egen høy pris, og historien kan spilles på nytt når pynten er solgt).
-2. **Funnet.no** (erstatter Fantdet, bestemt 30.11.2026): et marked med ordrebok, der spillerne handler med hverandre gjennom teipede kartonger og kjøpsordre. Funnet selv kjøper og selger alt til ekstremt dårlige priser, og Fyren selger tilgang til en svartebørs. Se 12.9.
+2. ✅ **Funnet.no** (erstatter Fantdet, bestemt og bygd 30.11.2026): et marked med ordrebok, der spillerne handler med hverandre gjennom teipede kartonger og kjøpsordre. Funnet selv kjøper og selger alt til ekstremt dårlige priser, og Fyren selger tilgang til en svartebørs. Se 12.9.
 3. **MF-appen (markedsføring):** DM-stikk i postkassene og SOME-annonse.
-4. **Chat-appen:** spillerne kan chatte med hverandre, både én til én og i en felles kanal for markedet.
+4. ✅ **Chat-appen:** bygd 30.11.2026. Spillerne kan chatte med hverandre, både én til én og i en felles kanal for markedet.
 5. ✅ **Julelotteri:** bygd 26.11.2026 (Lotteri-appen og avissiden; se 12.2). Grafikken er bestilt.
 6. **Brekkjern fra Fyren:** innbrudd i en stengt bod om natta. Det er en sjanse for at alarmen går, og finlandshetta senker den noe.
 7. **Leie av lager:** ekstra lagerplass mot en forholdsvis dyr dagsleie.
 8. ✅ **Framdriftslinje på alle maskiner:** bygd 27.11.2026. Kjelen, posebretteren, makuleringsmaskinen, ladestasjonen (én per batteri) og nøkkelmaskinen har fått linje, og alle glir med klokka.
+
+**Lagt inn 03.12.2026** (oversikten står i `VEIKART.md`):
+
+9. ✅ **Julekaffe og julete:** bygd 03.12.2026. To nye drikker i kjelen (VAREPLAN, ☕ Drikke). Grafikken er i bruk.
+10. **Lotteri-reveal:** knappen «Trekk vinner» med spinner, og konfetti ved jackpot (konseptet 12.10). Kan tas inn i testen.
+11. **Premier:** vandrepokaler for dagens og sesongens beste omsetning m.m., bare til pynt (12.10). De står på bakveggen, så de kommer i 2027.
+12. **Bakvegg med hyller** (12.10): 2027, krever bodtypene (12.3) og ny grafikk.
+13. **Ansatte** (12.11): 2027.
 
 ## Bevisst utelatt
 

@@ -31,7 +31,10 @@ export const RECIPES: Recipe[] = [
   { id: 'mandler', name: 'Brente mandler', inputs: { mandler: 1, sukker: 1 }, outputs: { brente_mandler: 1 }, level: 2 },
   { id: 'marsipan', name: 'Marsipangriser', inputs: { mandler: 1, sukker: 1 }, outputs: { marsipangris: 3 }, level: 1 },
   { id: 'eplemost', name: 'Varm eplemost', inputs: { eplemost: 1 }, outputs: { eplemost_varm: 4 }, level: 1 },
+  // Julekaffen står før kakaoen: begge bruker fløte på styrke 2.
+  { id: 'julekaffe', name: 'Julekaffe', inputs: { kaffe: 1, sirup: 1, flote: 1 }, outputs: { julekaffe: 6 }, level: 2 },
   { id: 'kakao', name: 'Varm kakao', inputs: { kakaopulver: 1, flote: 1 }, outputs: { kakao: 4 }, level: 2 },
+  { id: 'julete', name: 'Julete', inputs: { te: 1, sukker: 1 }, outputs: { julete: 4 }, level: 1 },
   { id: 'polse', name: 'Pølse i lompe', inputs: { polser: 1, lomper: 1 }, outputs: { polse_lompe: 4 }, level: 2 },
   // Fudge står før karamellene: samme råvarer pluss smør, så den mest spesifikke oppskriften må vinne.
   { id: 'fudge', name: 'Fudge', inputs: { flote: 1, sukker: 1, smor: 1 }, outputs: { fudge: 6 }, level: 3 },

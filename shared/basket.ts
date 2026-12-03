@@ -7,7 +7,7 @@ import { PRODUCT_BY_ID } from './products.ts';
 /** Har du noe fra begge gruppene på bordet, selger begge litt bedre. */
 export const PAIRS: { name: string; a: string[]; b: string[] }[] = [
   { name: 'Gløgg og pepperkaker', a: ['glogg', 'koseglogg', 'styrkeglogg', 'gloggflaske'], b: ['pepperkake_hjerte', 'pepperkake_stjerne', 'pepperkakepose'] },
-  { name: 'Kakao og bakst', a: ['kakao', 'rolfs_kakao'], b: ['lussekatt', 'krumkake', 'sandkake', 'berlinerkrans', 'serinakake', 'sirupssnipp', 'fattigmann'] },
+  { name: 'Varm drikke og bakst', a: ['kakao', 'rolfs_kakao', 'julekaffe', 'julete'], b: ['lussekatt', 'krumkake', 'sandkake', 'berlinerkrans', 'serinakake', 'sirupssnipp', 'fattigmann'] },
   { name: 'Pølse og brus', a: ['polse_lompe'], b: ['julebrus'] },
   { name: 'Grøt og syltetøy', a: ['risengrynsgrot', 'rommegrot'], b: ['syltetoy'] },
   { name: 'Genser og lue', a: ['julegenser', 'lusekofte'], b: ['nisselue', 'votter', 'skjerf', 'pulsvarmere'] },

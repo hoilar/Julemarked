@@ -229,6 +229,20 @@ Feltene **til venstre og høyre for prislista** holdes ledige til dekor:
 | Julebrus | Nettbutikk |
 | Varm eplemost | Kjele: eplemost, styrke 1 |
 
+**✅ Julekaffe og julete (bygd 03.12.2026):**
+
+| Vare | Oppskrift | Kundepris | Merknad |
+|---|---|---|---|
+| Julekaffe | Kjele: 1 filterkaffe + 1 sirup + 1 fløte, styrke 2, gir 6 | 45 kr | Ny råvare: filterkaffe (20 kr). Kan bli kaffen de ansatte drikker (konseptet 12.11) |
+| Julete | Kjele: 1 teposer + 1 sukker, styrke 1, gir 4 | 35 kr | Ny råvare: teposer (15 kr). Billigst av de varme drikkene |
+
+- Begge selges mer i kaldt vær og snø, som de andre drikkene (kategorien `drikke` i `shared/weather.ts`).
+- Begge er med i paret «Varm drikke og bakst» (het før «Kakao og bakst») i `shared/basket.ts`: de selger bedre med bakst på bordet.
+- Oppskriftene kommer i avisa («Dagens oppskrift») på lik linje med de andre.
+- Råvarene selges i KIWI, REMA 1000 og Extra.
+- Drikkene og råvarene har egne bilder. Se GRAFIKK.md («Julekaffe og julete»).
+- Krydder (kanel, nellik) er ikke en egen råvare. Det er med i kaffen og teen.
+
 ## Kuponger og grenuttak (13.11.2026)
 
 Grafikken er bestilt i `GRAFIKK.md` («Nye ønsker (13.11.2026)»).

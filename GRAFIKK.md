@@ -1,5 +1,36 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Julekaffe og julete – grafikk klar og i bruk (03.12.2026)
+
+To nye drikker fra kjelen og to nye råvarer fra matbutikkene. Alle fire har egne bilder
+i spillet og varekatalogen. Opplegget står i `VAREPLAN.md` (☕ Drikke).
+
+- **Julekaffe:** kjele på styrke 2 med 1 filterkaffe + 1 sirup + 1 fløte, gir 6 kopper.
+- **Julete:** kjele på styrke 1 med 1 teposer + 1 sukker, gir 4 kopper.
+
+Originaler, beskrivelser og kontrollark ligger i `GFX_assets/planlagte/julekaffe-julete/`.
+
+**Varene** (128×128, som de andre i `goods/`, 2×2 ruter)
+
+| # | Fil | Motiv | Brukes |
+|---|---|---|---|
+| D1 | `client/public/art/goods/julekaffe.png` | Kaffekopp med hank, mørk kaffe med en kremtopp av fløte og et lite drypp sirup, en kanelstang og litt damp. Rød kopp med hvite julemønstre (snøkrystaller), så den skiller seg fra kakaoen | Julekaffe |
+| D2 | `client/public/art/goods/julete.png` | Glasskopp eller lys keramikkopp med gyllen-rød te, en tepose-snor med lapp hengende over kanten, en appelsinskive og litt damp. Grønn eller hvit kopp, så den skiller seg fra kaffen og kakaoen | Julete |
+
+**Råvarene** (128×128, som de andre i `ravarer/`, 2×2 ruter)
+
+| # | Fil | Motiv | Brukes |
+|---|---|---|---|
+| R1 | `client/public/art/ravarer/kaffe.png` | Vakuumpakket pose med filterkaffe, mørkebrun med en kremfarget etikett uten tekst og et par kaffebønner foran | Filterkaffe |
+| R2 | `client/public/art/ravarer/te.png` | Liten pappeske med teposer, lokket åpent, to–tre teposer med snor og lapp synlige. Dempet grønn eske uten tekst | Teposer |
+
+**Stil:** samme varme pikselstil som `goods/kakao.png` og `goods/eplemost-varm.png`, med mørk kontur, lys fra øvre venstre,
+transparent bakgrunn og ingen tekst. De tre varme drikkene må kunne skilles fra hverandre i 40 px på bordet,
+først og fremst på fargen på koppen. Kontrollarket viser alle drikkene i 40 px på lys og mørk bakgrunn.
+
+**Lagt inn i spillet:** drikkene bruker standard bildesti og råvarene har egne bildestier i
+`shared/products.ts`. Spillbilder, varelisten og HTML-katalogen er oppdatert.
+
 ## Brev fra Statistisk Lokal Byrå – grafikk klar (01.12.2026)
 
 Levert til `client/public/art/verktoy/brev-slb.png` i 128 × 128 med transparent bakgrunn.

@@ -315,7 +315,7 @@ Mulige kåringer: Årets kremmer, Årets lokalskatt, Årets svindler, Årets nab
 
 **Åpne spørsmål:**
 
-- Hva følger med når en bod selges: tom bod, eller lager, disk, lås og safe slik de står?
+- Hva følger med når en bod selges: tom bod, eller lager, disk, lås og safe slik de står? (Delvis avklart 03.12.2026: bakveggen og hyllene blir med boden. Selges den med innholdet, blir det også. Premiene blir med spilleren, se 12.10.)
 - Kan man selge boden mens det er gjeld eller ubetalte regninger på den?
 - Kan man legge ut en bod for salg til alle, eller bare tilby den til én bestemt spiller?
 
@@ -911,6 +911,120 @@ Appen har to varianter:
 - **Fargene deler etterspørsel:** alle smultringene trekker fra samme kundestrøm. Glasur og gull gir høyere pris, ikke flere kunder.
 - Prisforslag (kundene forventer): smultring ~25 kr, glasert ~39 kr, gull ~69 kr.
 - **Strøssel** kommer etterpå og krever glasur.
+
+### 12.10 Nye idéer (03.12.2026): lotteri-reveal, bakvegg og premier
+
+Ingenting her er bestemt. Oversikten og rekkefølgen står i `VEIKART.md`. Julekaffe og julete står i VAREPLAN (☕ Drikke).
+
+**Lotteriet: «Trekk vinner» med spinner og konfetti**
+
+- I dag trekkes tallene på serveren kl. 18 (`runLotto` i `server/game.ts`), og resultatet står med en gang i Lotteri-appen, hendelsesloggen og avisa.
+- Ønsket: en knapp **«🎲 Trekk vinner»** i Lotteri-appen. Masse tilfeldige tall spinner rundt, og de tre tallene låser seg ett og ett. Loddene dine lyser opp når de treffer.
+- **Feiringen etter premien:**
+  - **Jackpot (1. premie):** konfetti over hele skjermen, ikke bare telefonen, og en stor tekst med beløpet.
+  - **Andrepremie:** litt konfetti inne i telefonen og «+250 kr».
+  - **Tredjepremie:** et stempel «Gratis lodd!» på loddet, uten konfetti.
+  - **Ingen premie:** tallene blir stående, og et lite «Bedre lykke neste gang».
+- **Forslag til løsning:** trekningen skjer fortsatt på serveren kl. 18, likt for alle, så ingen kan trekke på nytt. Knappen spiller bare av den trekningen som allerede har skjedd. Pengene kommer i banken kl. 18 som før, så den som er borte, taper ingenting.
+- **Åpne spørsmål:**
+  - Hendelsesloggen og avisa røper resultatet med en gang. Skal ditt eget resultat holdes tilbake til du har trykket? Forslag: loggen sier «Trekningen er klar – åpne Lotteri-appen» til deg, men nevner andre vinnere som før.
+  - Røper banken det (transaksjonen «Lottogevinst»)? Forslag: den vises først når du har trukket, eller neste morgen.
+  - Skal knappen bli borte etter en stund, for eksempel ved neste trekning? Forslag: nei, den står til du har trykket.
+
+**Bakvegg i boden**
+
+En vegg man kan kjøpe til boden, med hyller oppå. Den fyller bare bodrammen og ligger som et lag bak boden, så kundene ser den gjennom boden fra forsiden.
+
+- **Knapp:** egen knapp under «Se boden din slik kundene ser den» (`front-toggle` i `client/main.ts`).
+- **Kjøp i to steg:**
+  1. Selve bakveggen må kjøpes.
+  2. Hylleseksjonene må kjøpes hver for seg.
+- **Pris etter gate:** billigst i bakgata, dyrest i hovedgata. Første hylle koster x, og hver neste blir eksponentielt dyrere. *Forslag:* x = 500 kr i bakgata, 1000 i sidegata og 2000 i hovedgata, og hver neste hylle koster det dobbelte.
+- **To seksjoner:**
+  - **Øverst** (det som synes over boden): hyller for premier (se under). De er ferdig montert og kan ikke brukes til noe annet.
+  - **Nederst:** hyller for bokser, esker, poser eller råvaremaskiner. Høyst 3 hyller i høyden, og hver hylle er 4 ruter høy (avklart 03.12.2026).
+- **Bredden** er den samme som fronten av boden (avklart 03.12.2026), så den blir ulik i hovedgata, sidegata og bakgata når bodtypene kommer (se 12.3).
+- **Samsvar og avhengigheter:**
+  - **12.3 Bodtyper** må bestemmes først. I dag har alle bodene samme rutenett.
+  - **Leie av lager (12.9)** gir også mer plass. Én av dem bør bli billigere per rute, eller lageret droppes.
+  - **Grafikk:** bakveggen og hyllene trengs som egne lag i bodrammen. Den nye scenelayouten trengs ikke.
+- **Avklart 03.12.2026:**
+  - **Maskiner på hylla** får strøm fra grenuttaket i boden, som de andre maskinene.
+  - **Snokere** kan ta ting fra bakveggen.
+  - **Tilsynsmannen** ser luguberte ting på bakveggen. Bakveggen er altså et dårlig gjemmested.
+  - **Bakveggen hører til boden.** Den blir stående når man flytter eller selger boden. Selger man boden med innholdet, blir hyllene og det som står på dem, med på kjøpet.
+  - **Premiene hører til spilleren**, ikke boden. De står i alle bodene spilleren har bakvegg i. Selger man en bod, forsvinner premiene fra den.
+  - **Kundene** kjøper ikke fra bakveggen, bare det som står på bordet (som før). Fra forsiden ser de gjennom boden, men bare premiene på den øverste delen. De nederste hyllene og det som står der, synes ikke.
+
+**Premier (vandrepokaler)**
+
+Premiene står på den øverste hylla på bakveggen, som er ferdig montert. Premiene kommer og går etter hvem som leder. Taper du førsteplassen, flytter pokalen til den nye vinneren.
+
+- **Forslag til premier:**
+
+| Premie | Hvem får den | Data finnes? |
+|---|---|---|
+| Dagens beste omsetning | Høyest i dag på topplisten, flyttes ved midnatt | Ja (topplisten) |
+| Sesongens beste omsetning | Høyest hele sesongen, flyttes med en gang | Ja (topplisten) |
+| Lotterivinneren | Vant jackpot (eller andrepremie) i forrige trekning. Flere kan ha den samtidig hvis de delte potten, fram til neste trekning. Den vises først når vinneren har åpnet Lotteri-appen | Ja (lotteriet) |
+| Mest luguberte salg | Mest solgt av luguberte varer | Må telles |
+| Flest fullførte historier | Flest stamkundehistorier | Trolig |
+| Beste omdømme | Høyest omdømme | Ja |
+
+- **Det luguberte trofeet røper hvem som selger lugubert**, og det kolliderer med det skjulte (avsnitt 8). Forslag: det vises bare om natta, eller bare for dem med tilgang til svartebørsen, og Tilsynsmannen kan ikke bruke det som bevis. Han kan likevel komme oftere.
+- **Avklart 03.12.2026:**
+  - Premiene er **bare pynt**. De gir ikke omdømme eller kunder.
+  - **Uten bakvegg får man ikke premier.** Premiene kommer derfor ikke før bakveggen (2027).
+  - Leder en spiller uten bakvegg, **står premieplassen tom**. Premien går ikke videre til nestemann.
+  - **Premiene forsvinner etter julaften.** Ingen beholder dem til vinnersiden eller neste sesong.
+
+### 12.11 Ansatte (idé, 03.12.2026, mål 2027)
+
+Bygger videre på 12.1 («Ubemannet bod og ansatte»). Ansatte er ute av desembertesten (TESTPLAN, «Bevisst utelatt»). Kilden er et innspill med et ansattkartotek i koselig pikselstil, og en blanding av Sims, Stardew Valley og tycoon. Forslagene er ikke regler.
+
+**Hva en ansatt har:**
+
+- **Ferdigheter (1–5 stjerner):** salg, småprat, kasse, matlaging, rydding og stresståling.
+- **Personlighet:** én positiv og én negativ egenskap. Eksempler: *Kaffedrevet* (+15 % arbeidsfart etter pause), *Godt humør* (+5 humør til kollegaene), *Konkurranseinstinkt* (raskere når hun er best i boden).
+- **Behov:** mat, kaffe, hvile, varme og sosial kontakt.
+- **Lønn:** dagslønn, rundt 220–250 kr (må balanseres). Lønnskrav og forhandlinger.
+- **Ansettelse:** sesongarbeider, fast eller tilkalling.
+- **Utvikling:** ferdighetene blir bedre med erfaring.
+- **Relasjoner:** venner, rivaler og sjalusi.
+
+**Eksempler på kartotekkort:** Tora Krumkake (245 kr/dag, matlaging ★★★★★, salg ★★★★☆, kaffedrevet), Egil Bjelle (220 kr/dag, salg ★★★★☆, småprat ★★★☆☆, godt humør), Ronja Riskrem (235 kr/dag, matlaging ★★★★★, salg ★★☆☆☆, konkurranseinstinkt).
+
+**Hvordan de passer inn i spillet:**
+
+| Mekanikk | I spillet |
+|---|---|
+| Bemanning | Boden selger nesten som når du står der selv, også når du er logget ut (12.1). Mer enn Selvbetjent |
+| Påfylling | Fyller bordet fra under disken (12.7) |
+| Snoking | Vanskeligere å snoke i en bemannet bod (12.1). En sladrete ansatt kan lekke koden til safen |
+| Det luguberte | Noen nekter å selge lugubert om natta. Andre har tvilsomme kontakter |
+| Rekruttering | Andre boder kan lokke over de gode ansatte dine med høyere lønn |
+| Sladder | Ansatte sprer rykter (Ryktebørsen i avisa) |
+| Julekaffe | Ansatte med kaffebehov kan drikke julekaffen du lager selv |
+
+**Drama:** hendelser med valg, for eksempel: «Tora har oppdaget at Ronja tjener mer per time. Hun krever lønnsøkning og nekter å steke flere krumkaker.» Valg: gi lønnsøkning, tilby ekstra kaffepause, eller avslå. Eller: «Naboboden tilbyr Tora 50 kr mer og ubegrenset kaffe. Samtidig vet hun hvor du egentlig kjøper den ‹lokalproduserte› honningen din.»
+
+**Må passe med spillrytmen:** spillet skal tåle fravær. Hver hendelse må ha et standardsvar som skjer av seg selv hvis du ikke svarer innen en frist (for eksempel at hun stryker en dag, ikke at hun slutter). Behovene må være enkle, så ingen trenger å passe på de ansatte hver time.
+
+**Forslag til trinn:**
+
+1. **Grunnmuren:** et kartotek (app på telefonen) med noen få ansatte, dagslønn, bemanning og påfylling. To ferdigheter og én egenskap per ansatt.
+2. **Hendelser og lønnskrav** med valg og standardsvar. Enkle behov (kaffe og varme).
+3. **Det sosiale mellom spillerne:** rekruttering fra andre boder, lekkasjer og sladder, og at noen nekter det lyssky.
+4. **Langtid:** erfaring, relasjoner mellom ansatte, forfremmelse til bodsjef, ansatte som kommer tilbake neste sesong, og sjeldne, legendariske sesongarbeidere.
+
+**Grafikk:** portretter og kartotekkort i pikselstil (trepanel, varme farger, julepynt). Karakterene i 12.8 er laget med DiceBear, og ansatte kan bruke samme løsning til tegnet grafikk finnes.
+
+**Åpne spørsmål:**
+
+- Hvor mange ansatte per bod? Står den ansatte i boden, eller er det bare en verdi i regnskapet?
+- Kan en ansatt stå i boden mens du selv er der (to i boden)?
+- Hva skjer med de ansatte når du går konkurs?
+- Kan ansatte finne opp nye varer eller oppskrifter?
 
 ## 13. Teknisk retning (foreløpig forslag)
 

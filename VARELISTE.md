@@ -4,7 +4,7 @@
 
 Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/`. ⚠️ = bildefila mangler (emoji brukes). ↓ = har nedskalert kopi i `art/spill/` (`py tools/spillbilder.py`).
 
-## Salgsvarer (83)
+## Salgsvarer (85)
 
 ### 🎄 Dekor (11)
 
@@ -97,13 +97,15 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🍖 Fenalår | `fenalaar` | 1×3 | 300 kr | 1 490 kr | 0.1 | Fjellspekeriet | Nettbutikkene, sjelden (10 % av dagene) | sjelden | `goods/fenalaar.png` ↓ |
 | 🐟 Lutefisk | `lutefisk` | 1×2 | 70 kr | 349 kr | 0.25 | Fiskemottaket | Nettbutikkene, sjelden (15 % av dagene) | sjelden | `goods/lutefisk.png` ↓ |
 
-### ☕ Drikke (6)
+### ☕ Drikke (8)
 
 | Vare | id | Str. | Innkjøp | Kundepris | Ettersp. | Produsent | Skaffes | Merknad | Bilde |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 🍷 Gløgg (kopp) | `glogg` | 2×2 | 12 kr | 45 kr | 2.2 | Glødeverket | Lages: Kokeplate med kjele (Varm gløgg, 4 stk) | kan bare lages | `goods/glogg-kopp.png` |
 | 🍷 Gløgg (flaske) | `gloggflaske` | 2×3 | 50 kr | 169 kr | 0.6 | Glødeverket | Nettbutikkene |  | `goods/glogg-flaske.png` |
 | ☕ Varm kakao | `kakao` | 2×2 | 6 kr | 39 kr | 2 | Hjemmelaget | Lages: Kokeplate med kjele (Varm kakao, 4 stk) | kan bare lages | `goods/kakao.png` |
+| ☕ Julekaffe | `julekaffe` | 2×2 | 7 kr | 45 kr | 1.6 | Hjemmelaget | Lages: Kokeplate med kjele (Julekaffe, 6 stk) | kan bare lages | `goods/julekaffe.png` |
+| 🍵 Julete | `julete` | 2×2 | 5 kr | 35 kr | 1.4 | Hjemmelaget | Lages: Kokeplate med kjele (Julete, 4 stk) | kan bare lages | `goods/julete.png` |
 | 🥤 Julebrus | `julebrus` | 1×2 | 12 kr | 35 kr | 1.6 | Bryggeriet | Nettbutikkene |  | `goods/julebrus.png` ↓ |
 | 🍵 Varm eplemost | `eplemost_varm` | 1×1 | 4 kr | 35 kr | 1.6 | Hjemmelaget | Lages: Kokeplate med kjele (Varm eplemost, 4 stk) | kan bare lages | `goods/eplemost-varm.png` ↓ |
 | ☕ Rolfs pendlerkakao | `rolfs_kakao` | 2×2 | 6 kr | 55 kr | 1.8 | Hjemmelaget | Lages: Kokeplate med kjele (Rolfs pendlerkakao, 5 stk) | kan bare lages | `goods/rolfs-kakao.png` |
@@ -134,7 +136,7 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🧴 Bestemors hostesaft | `hostesaft` | 1×2 | 60 kr | 329 kr | 0.8 | Hjemmelaget | Lages: Kokeplate med kjele (Bestemors hostesaft, 4 stk) | kan bare lages | `goods/hostesaft.png` ↓ |
 | 🌙 Noras nattsnaps | `noras_snaps` | 1×2 | 30 kr | 349 kr | 0.5 | Hjemmelaget | Lages: Kokeplate med kjele (Noras nattsnaps, 3 stk) | kan bare lages, kan avsløres | `goods/noras-snaps.png` ↓ |
 
-## Råvarer (35)
+## Råvarer (37)
 
 | Råvare | id | Str. | Pris | Skaffes | Merknad | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -153,6 +155,8 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🪵 Treemne | `treemne` | 2×2 | 7 kr | Nettbutikkene |  | `ravarer/treemne.png` |
 | 🍯 Sirup | `sirup` | 2×2 | 8 kr | Nettbutikkene |  | `ravarer/sirup.png` |
 | 🟤 Kakaopulver | `kakaopulver` | 2×2 | 10 kr | Nettbutikkene |  | `ravarer/kakaopulver.png` |
+| 🫘 Filterkaffe | `kaffe` | 2×2 | 20 kr | Nettbutikkene |  | `ravarer/kaffe.png` |
+| 🍃 Teposer | `te` | 2×2 | 15 kr | Nettbutikkene |  | `ravarer/te.png` |
 | 🍏 Epler | `epler` | 2×2 | 4 kr | Nettbutikkene |  | `ravarer/epler.png` |
 | 🧃 Eplemost | `eplemost` | 2×2 | 15 kr | Nettbutikkene |  | `ravarer/eplemost.png` |
 | 🌭 Pølser (pakke) | `polser` | 2×2 | 35 kr | Nettbutikkene |  | `ravarer/polser.png` |
