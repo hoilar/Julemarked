@@ -269,6 +269,7 @@ import { EAT_CHANCE, NEIGHBOUR_HIT, PIRATE_FINE, PIRATE_REP_HIT, musicBoost, pla
 import { hash01 } from '../shared/hash.ts';
 import { ACCOUNTS, ACCOUNT_BY_KIND, CREDIT_RATE, SAVINGS_RATE, XMAS_PAYOUT_DAY, XMAS_RATE, creditLimit, pctText, xmasOpen, type StoredAccount } from '../shared/bank.ts';
 import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neighbourSlots, npcCounter, slotCode } from '../shared/marketmap.ts';
+import { parseWall, shelfPrice, shelfRect, shelvesBought, wallPrice, WALL_KINDS, WALL_SECTIONS, WALL_SHELVES, type WallState } from '../shared/wall.ts';
 import { DECOR_BY_ID, DECOR_SLOTS, DEKORINGEN, decorBoost, decorDemand, decorOfPack, decorPackOf, decorPrice, isDarkHour } from '../shared/decor.ts';
 import { STORIES, STORY_BY_ID, STORY_OF_CHAR, STORY_RETRY_DAYS, stepNeed, storyStep, type StoryView } from '../shared/stories.ts';
 import { KOMITE, komiteOpen, type KomiteView } from '../shared/komite.ts';
@@ -384,6 +385,7 @@ interface StallRow {
   bypass_kwh: number; // strøm gjennom forbikoblet sikringsboks som ikke er målt
   car_trip: string | null; // JSON (CarTrip): handleturen bilen er på
   decor: string; // JSON: pynten på fronten, plass-id → pynt-id
+  wall: string | null; // JSON: bakveggen (shared/wall.ts)
 }
 
 /** En handletur med bilen. Varene lages når du kommer tilbake, på plassene som ble satt av i bagasjerommet. */
@@ -2391,7 +2393,7 @@ function snoopable(items: Item[], sess: SnoopSession): Item[] {
     if (it.safe && !sess.unlocked.has(it.id)) return;
     for (const c of items.filter((i) => i.place === 'box' && i.boxId === it.id)) add(c);
   };
-  for (const it of items.filter((i) => i.place === 'storage')) add(it);
+  for (const it of items.filter((i) => i.place === 'storage' || i.place === 'wall')) add(it);
   return out;
 }
 
@@ -2411,7 +2413,7 @@ function snoopView(market: MarketRow, mine: StallRow, other: StallRow, sess: Sno
     return {
       id: it.id,
       typeId: p.typeId,
-      place: it.place === 'box' ? ('box' as const) : ('storage' as const),
+      place: it.place === 'box' ? ('box' as const) : it.place === 'wall' ? ('wall' as const) : ('storage' as const),
       boxId: it.place === 'box' ? it.boxId : null,
       x: it.x,
       y: it.y,
@@ -2426,7 +2428,7 @@ function snoopView(market: MarketRow, mine: StallRow, other: StallRow, sess: Sno
       ...(yours ? { yours } : {}),
     };
   });
-  return { stallId: other.id, stallName: other.name, key: other.sign !== 'closed', keyed: sess.keyed, since: sess.since, big: sess.big, alarm: alarmOn(market, other, t), items: out };
+  return { stallId: other.id, stallName: other.name, key: other.sign !== 'closed', keyed: sess.keyed, since: sess.since, big: sess.big, alarm: alarmOn(market, other, t), items: out, wall: parseWall(other.wall) };
 }
 
 /** Hent pågående snoke-runde hos `stallId`, eller kast. */
@@ -2539,7 +2541,7 @@ export function snoopMove(player: PlayerRow, stallId: number, itemId: number, pl
     if (isFusebox(it.typeId)) throw new GameError('Sikringsboksen er skrudd fast i veggen.');
     const spot = snoopSpot(items, sess, place, boxId, x, y);
     if (spot.boxId === it.id) throw new GameError('Den kan ikke ligge oppi seg selv.');
-    const err = placementError(items, streetOf(other.id), it, spot);
+    const err = placementError(items, streetOf(other.id), it, spot, parseWall(other.wall));
     if (err) throw new GameError(err);
     db.prepare('UPDATE items SET place = ?, box_id = ?, x = ?, y = ? WHERE id = ?').run(spot.place, spot.boxId, spot.x, spot.y, it.id);
     return { view: snoopView(market, mine, other, sess, t) };
@@ -2554,7 +2556,7 @@ export function snoopPlant(player: PlayerRow, stallId: number, itemId: number, p
     if (!it || !isCarried(myItems, it) || (it.place === 'carry' && it.x === 2)) throw new GameError('Du kan bare legge inn ting du har i hendene eller i ryggsekken.');
     const items = itemsOf(other.id);
     const spot = snoopSpot(items, sess, place, boxId, x, y);
-    const err = placementError(items, streetOf(other.id), it, spot);
+    const err = placementError(items, streetOf(other.id), it, spot, parseWall(other.wall));
     if (err) throw new GameError(err);
     moveToStall(myItems, it, other.id, spot);
     const trace = one<TraceRow>(db.prepare('SELECT * FROM snoop_traces WHERE id = ?'), sess.traceId);
@@ -2844,7 +2846,7 @@ export function loupeCell(player: PlayerRow, x: number, y: number): { found: boo
 
 /** Flytter én gjenstand til et nytt sted (lager, bord eller eske). En eske tar med seg innholdet. */
 export function moveItem(player: PlayerRow, itemId: number, place: Place, boxId: number | null, x: number, y: number) {
-  if (!['storage', 'counter', 'box', 'trash', 'pot_in', 'pot_out', 'nail', 'cell', 'module', 'fuse', 'mail', 'carry'].includes(place)) throw new GameError('Ugyldig sted.');
+  if (!['storage', 'counter', 'box', 'trash', 'pot_in', 'pot_out', 'nail', 'cell', 'module', 'fuse', 'mail', 'carry', 'wall'].includes(place)) throw new GameError('Ugyldig sted.');
   const stall = myStall(player);
   const items = itemsOf(stall.id);
   const item = items.find((i) => i.id === itemId);
@@ -2855,7 +2857,7 @@ export function moveItem(player: PlayerRow, itemId: number, place: Place, boxId:
   if (isUndelivered(items, item)) throw new GameError('Posen står ved boden. Trykk på den for å ta den inn.');
   const spot: Spot = { place, boxId: NESTED.has(place) ? boxId : null, x: int(x, 'plass'), y: int(y, 'plass') };
   if (spot.place === 'carry' && spot.x < 2 && isTwoHanded(item.typeId)) spot.x = 0; // begge hendene
-  const err = placementError(items, streetOf(stall.id), item, spot);
+  const err = placementError(items, streetOf(stall.id), item, spot, parseWall(stall.wall));
   if (err) throw new GameError(err);
   const installing = isFusebox(item.typeId) && isTrashed(items, item) && spot.place !== 'trash';
   q.moveItem.run(spot.place, spot.boxId, spot.x, spot.y, item.id);
@@ -2864,6 +2866,94 @@ export function moveItem(player: PlayerRow, itemId: number, place: Place, boxId:
     const market = marketOf(player);
     if (old) event(market, player.id, nowFor(market), `🎛️ ${ITEM_TYPES[item.typeId].name} er satt inn. Den gamle sikringsboksen ligger i søpla, og skrusikringene ligger under disken.`);
   }
+}
+
+// ---------- Bakveggen (konseptet 12.10, shared/wall.ts) ----------
+
+function saveWall(stallId: number, wall: WallState) {
+  db.prepare('UPDATE stalls SET wall = ? WHERE id = ?').run(JSON.stringify(wall), stallId);
+}
+
+/** Kjøper bakveggen til boden du står i. */
+export function buyWall(player: PlayerRow) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const stall = myStall(player);
+    const wall = parseWall(stall.wall);
+    if (wall.built) throw new GameError('Boden har allerede en bakvegg.');
+    const cost = wallPrice(streetOf(stall.id));
+    if (stall.cash < cost) throw new GameError(`Bakveggen koster ${cost} kr. Du har ${Math.floor(stall.cash)} kr.`);
+    q.addCash.run(-cost, stall.id);
+    q.insertTx.run(market.id, t, 'bakvegg', stall.id, null, null, 1, cost);
+    saveWall(stall.id, { ...wall, built: true });
+    event(market, player.id, t, `🪵 Bakveggen er satt opp i «${stall.name}». ${cost} kr. Nå kan du kjøpe hyller til den.`);
+    return { cost };
+  });
+}
+
+/** Kjøper neste hylle (nedenfra) i seksjon `section` (0–2). */
+export function buyShelf(player: PlayerRow, section: unknown) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  const s = int(Number(section), 'seksjon');
+  if (s < 0 || s >= WALL_SECTIONS) throw new GameError('Ukjent hylleseksjon.');
+  return tx(() => {
+    const stall = myStall(player);
+    const wall = parseWall(stall.wall);
+    if (!wall.built) throw new GameError('Kjøp bakveggen først.');
+    if (wall.shelves[s] >= WALL_SHELVES) throw new GameError(`Seksjonen har allerede ${WALL_SHELVES} hyller.`);
+    const cost = shelfPrice(streetOf(stall.id), shelvesBought(wall));
+    if (stall.cash < cost) throw new GameError(`Hylla koster ${cost} kr. Du har ${Math.floor(stall.cash)} kr.`);
+    q.addCash.run(-cost, stall.id);
+    q.insertTx.run(market.id, t, 'bakvegg', stall.id, null, null, 1, cost);
+    const shelves = wall.shelves.map((n, i) => (i === s ? n + 1 : n));
+    saveWall(stall.id, { ...wall, shelves });
+    event(market, player.id, t, `🪵 Ny hylle på bakveggen i «${stall.name}». ${cost} kr.`);
+    return { cost };
+  });
+}
+
+/**
+ * Knappen i vinduet til en eske eller maskin: flytter den til første ledige plass på hyllene på bakveggen,
+ * eller tilbake under disken hvis den står på veggen. Innholdet blir med.
+ */
+export function shelveItem(player: PlayerRow, itemId: number) {
+  const stall = myStall(player);
+  const items = itemsOf(stall.id);
+  const item = items.find((i) => i.id === itemId);
+  if (!item) throw new GameError('Fant ikke gjenstanden.');
+  const t = ITEM_TYPES[item.typeId];
+  const street = streetOf(stall.id);
+  const wall = parseWall(stall.wall);
+  let spot: Spot | null = null;
+  if (item.place === 'wall') {
+    const free = findFree(item.w, item.h, itemsIn(items, 'storage', null).filter((o) => o.id !== item.id), storageGrid(street));
+    if (!free) throw new GameError('Det er ikke plass under disken.');
+    spot = { place: 'storage', boxId: null, ...free };
+  } else {
+    if (item.place !== 'storage') throw new GameError('Sett den under disken først.');
+    if (!WALL_KINDS.has(t.kind)) throw new GameError('På hyllene står bare esker, kasser, poser og maskiner.');
+    if (!wall.built) throw new GameError('Boden har ingen bakvegg. Kjøp den med knappen under «Se fronten».');
+    const area = STALL_AREA[street].counter;
+    // Nederste hylle først, så seksjon for seksjon.
+    search: for (let k = 0; k < WALL_SHELVES; k++)
+      for (let s = 0; s < WALL_SECTIONS; s++) {
+        if (wall.shelves[s] <= k) continue;
+        const r = shelfRect(area, s, k);
+        for (let y = r.y; y + item.h <= r.y + r.h; y++)
+          for (let x = r.x; x + item.w <= r.x + r.w; x++) {
+            const cand: Spot = { place: 'wall', boxId: null, x, y };
+            if (!placementError(items, street, item, cand, wall)) {
+              spot = cand;
+              break search;
+            }
+          }
+      }
+    if (!spot) throw new GameError(shelvesBought(wall) ? 'Det er ikke plass på hyllene.' : 'Bakveggen har ingen hyller ennå.');
+  }
+  q.moveItem.run(spot.place, null, spot.x, spot.y, item.id);
+  return { place: spot.place };
 }
 
 /** Legger en gjenstand i første ledige plass i søppelkassa. Den kan tas opp igjen til søppelbilen kommer. */
@@ -3077,6 +3167,7 @@ export function getState(player: PlayerRow): GameState {
         serving: servingOf(s),
         music: musicPublic(market, s, t),
         decor: decorOf(s),
+        wall: parseWall(s.wall),
       },
       npc: null,
     };

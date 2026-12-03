@@ -24,7 +24,8 @@ export interface BillView {
 // transit = poser på vei fra nettbutikken; ground = levert, står ved siden av boden.
 // nail = hengt opp på spikeren under grenuttaket (bare etterlysninger).
 // carry = det du bærer (x 0/1 = hendene, 2 = ryggen); car = bilen som står parkert (bagasjerommet er place 'box' i den).
-export type Place = 'storage' | 'counter' | 'box' | 'trash' | 'pot_in' | 'pot_out' | 'transit' | 'ground' | 'nail' | 'cell' | 'module' | 'fuse' | 'mail' | 'carry' | 'car' | 'funnet';
+// wall = på en hylle på bakveggen (shared/wall.ts).
+export type Place = 'storage' | 'counter' | 'box' | 'trash' | 'pot_in' | 'pot_out' | 'transit' | 'ground' | 'nail' | 'cell' | 'module' | 'fuse' | 'mail' | 'carry' | 'car' | 'funnet' | 'wall';
 
 /** Dagens tilbud i en nettbutikk, med hvor mange du kan kjøpe til (lageret er per spiller). */
 export interface ShopView {
@@ -119,7 +120,7 @@ export interface Power {
 export interface SnoopItem {
   id: number;
   typeId: string; // det den ser ut som (en byttet etikett viser den vanlige varen)
-  place: 'storage' | 'box';
+  place: 'storage' | 'box' | 'wall'; // wall = på en hylle på bakveggen
   boxId: number | null;
   x: number;
   y: number;
@@ -142,6 +143,7 @@ export interface SnoopView {
   big: number; // store ting du har tatt
   alarm: boolean; // alarmsystemet er på
   items: SnoopItem[];
+  wall: import('./wall.ts').WallState; // bakveggen deres (hyllene)
 }
 
 /** Svar fra snoke-handlinger: ny utsikt, eller at Tyttebærpolitiet tok deg. */
@@ -166,6 +168,7 @@ export interface StallPublic {
   prices: Record<string, number>; // pris per vare
   music: { song: string; title: string; pirate: boolean; speakers: boolean } | null; // det som spilles ved boden nå
   decor: Record<string, string>; // pynten på fronten: plass-id → pynt-id (shared/decor.ts)
+  wall: import('./wall.ts').WallState; // bakveggen (shared/wall.ts)
 }
 
 export interface MarketSlot {

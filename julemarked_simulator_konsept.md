@@ -942,13 +942,18 @@ En vegg man kan kjøpe til boden, med hyller oppå. Den fyller bare bodrammen og
 - **Kjøp i to steg:**
   1. Selve bakveggen må kjøpes.
   2. Hylleseksjonene må kjøpes hver for seg.
-- **Pris etter gate:** billigst i bakgata, dyrest i hovedgata. Første hylle koster x, og hver neste blir eksponentielt dyrere. *Forslag:* x = 500 kr i bakgata, 1000 i sidegata og 2000 i hovedgata, og hver neste hylle koster det dobbelte.
+- **Pris etter gate (bestemt 04.12.2026):** billigst i bakgata, dyrest i hovedgata.
+  - **Selve veggen:** 3 000 kr i bakgata, 5 000 i sidegata og 10 000 i hovedgata.
+  - **Hyllene:** første hylle koster 3 000 / 6 000 / 12 000 kr, og hver neste koster 1,5 ganger så mye som den forrige (rundet til nærmeste 50 kr). I bakgata: 3 000, 4 500, 6 750, 10 150 … og den niende 76 900. Alle ni koster rundt 228 000 kr i bakgata. Prisene er satt høyt fordi flere hadde nær 100 000 kr i omsetning allerede 3. desember.
 - **To seksjoner:**
   - **Øverst** (det som synes over boden): hyller for premier (se under). De er ferdig montert og kan ikke brukes til noe annet.
-  - **Nederst:** hyller for bokser, esker, poser eller råvaremaskiner. Høyst 3 hyller i høyden, og hver hylle er 4 ruter høy (avklart 03.12.2026).
-- **Bredden** er den samme som fronten av boden (avklart 03.12.2026), så den blir ulik i hovedgata, sidegata og bakgata når bodtypene kommer (se 12.3).
+  - **Nederst:** hyller for bokser, esker, poser eller råvaremaskiner. Høyst 3 hyller i høyden, og hver hylle er 4 ruter høy (avklart 03.12.2026). Alt i spillet er høyst 4 ruter høyt (kjelen og plastkassa er 4×4).
+- **Bredden** er den samme som fronten av boden (avklart 03.12.2026). Bordet er alt ulikt per gate (`STALL_AREA` i `shared/items.ts`): 31 ruter i hovedgata, 27 i sidegata og 23 i bakgata.
+- **Tre seksjoner overalt (bestemt 04.12.2026):** 10 ruter brede i hovedgata, 9 i sidegata og 7 i bakgata. Med 3 hyller i hver blir det 9 hyller å kjøpe i alle gatene. Hyllene i en seksjon kjøpes nedenfra.
+- **Premiehylla** øverst følger med veggen (bestemt 04.12.2026).
+- **Grafikken** lages i egne lag: veggen, premiehylla og hver hylle for seg, så bare de kjøpte hyllene tegnes (bestemt 04.12.2026).
 - **Samsvar og avhengigheter:**
-  - **12.3 Bodtyper** må bestemmes først. I dag har alle bodene samme rutenett.
+  - **12.3 Bodtyper:** bordet har alt ulik bredde per gate, så bakveggen trenger ikke vente på resten av 12.3.
   - **Leie av lager (12.9)** gir også mer plass. Én av dem bør bli billigere per rute, eller lageret droppes.
   - **Grafikk:** bakveggen og hyllene trengs som egne lag i bodrammen. Den nye scenelayouten trengs ikke.
 - **Avklart 03.12.2026:**
@@ -958,6 +963,13 @@ En vegg man kan kjøpe til boden, med hyller oppå. Den fyller bare bodrammen og
   - **Bakveggen hører til boden.** Den blir stående når man flytter eller selger boden. Selger man boden med innholdet, blir hyllene og det som står på dem, med på kjøpet.
   - **Premiene hører til spilleren**, ikke boden. De står i alle bodene spilleren har bakvegg i. Selger man en bod, forsvinner premiene fra den.
   - **Kundene** kjøper ikke fra bakveggen, bare det som står på bordet (som før). Fra forsiden ser de gjennom boden, men bare premiene på den øverste delen. De nederste hyllene og det som står der, synes ikke.
+- **✅ Del 1 bygd 04.12.2026** (`shared/wall.ts`, `buyWall`, `buyShelf` og `shelveItem` i `server/game.ts`, `wallPanel` i `client/main.ts`, kolonnen `stalls.wall`, stedet `wall` for gjenstander):
+  - Knappen 🪵 under «Se fronten» åpner vinduet «Bakveggen». Der kjøpes veggen og hyllene, og hver kjøpte hylle er et rutenett. Esker, kasser, poser, safer og maskiner kan dras dit, men ikke løse varer, apparater eller bilen. En ting må stå helt på én hylle.
+  - Vinduet til en eske, kasse eller maskin har knappen **⬆️ Til hylla** (første ledige plass, nederste hylle først) eller **⬇️ Under disken** hvis den står på veggen.
+  - Varemenyen («Legg i …») og «legg alt på bordet» regner esker og maskiner på veggen som en del av boden.
+  - Snokere ser raden «På bakveggen» og kan ta med det som står der, eller dra det ned under disken. Tilsynsmannen finner luguberte ting der som overalt ellers.
+  - Premiehylla vises øverst i vinduet. Premiene kommer i del 2.
+  - **Ikke bygd ennå:** veggen bak boden på scenen (fra forsiden og bak disken). Den kommer med grafikken, se GRAFIKK.md («Bakveggen»).
 
 **Premier (vandrepokaler)**
 

@@ -1,5 +1,52 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Bakveggen: vegg, premiehylle og hyller – grafikk bestilt (04.12.2026)
+
+Boden kan få en **bakvegg** (konseptet 12.10, `shared/wall.ts`, `wallPanel` i `client/main.ts`). Den kjøpes til boden.
+Øverst står **premiehylla**, som følger med veggen og som kundene ser gjennom boden (premiene kommer senere).
+Under den kan man kjøpe **hyller** i tre seksjoner, opptil tre hyller i hver. Hver hylle er 4 ruter høy, og der står
+esker, kasser og maskiner. Seksjonene er 10 ruter brede i hovedgata, 9 i sidegata og 7 i bakgata.
+
+**Alt er egne lag** (bestemt 04.12.2026): veggen, premiehylla og hver hylle for seg. Spillet tegner bare de hyllene
+spilleren har kjøpt, oppå veggen. Til grafikken er klar, bruker vinduet CSS-mønster. Bildene slås på med
+`WALL_ART = true` i `client/main.ts`. Legg originaler, beskrivelser og kontrollark i `GFX_assets/planlagte/bakvegg/`.
+
+**I vinduet «Bakveggen»** (dette bruker koden nå)
+
+| # | Fil | Størrelse | Motiv |
+|---|---|---|---|
+| W1 | `client/public/art/bakvegg/vegg-hovedgate.png` | 1984×768 (31×12 ruter à 64 px) | Bakvegg av stående, varme treplanker med mørke fuger. Ingen hyller, ingen tekst. Rolig flate, siden rutenettet tegnes over. Samme tre og farge som stolpene i `bod/hovedgate.png` |
+| W2 | `client/public/art/bakvegg/vegg-sidegate.png` | 1728×768 (27×12) | Samme vegg, tre som i `bod/sidegate.png` |
+| W3 | `client/public/art/bakvegg/vegg-bakgate.png` | 1472×768 (23×12) | Samme vegg, enklere og litt slitt, tre som i `bod/bakgate.png` |
+| W4 | `client/public/art/bakvegg/hylle-10.png` | 640×256 (10×4) | Én hylle: ei tykk hyllehylle nederst (ca. 20 px) med to jernkonsoller, og ellers **transparent** over (der tingene står). Tegnes oppå veggen, nederst i hylla |
+| W5 | `client/public/art/bakvegg/hylle-9.png` | 576×256 (9×4) | Samme hylle, 9 ruter bred |
+| W6 | `client/public/art/bakvegg/hylle-7.png` | 448×256 (7×4) | Samme hylle, 7 ruter bred |
+| W7 | `client/public/art/bakvegg/premiehylle-hovedgate.png` | 1984×224 | Premiehylla: ei pyntet hylle med granbar og en liten lyslenke langs kanten, tom oppå (premiene settes der senere). Transparent bakgrunn |
+| W8 | `client/public/art/bakvegg/premiehylle-sidegate.png` | 1728×224 | Samme, sidegata |
+| W9 | `client/public/art/bakvegg/premiehylle-bakgate.png` | 1472×224 | Samme, bakgata (enklere pynt) |
+| W10 | `client/public/art/ikoner/bakvegg.png` | 128×128 | Rund knapp i samme stil som `ikoner/se-fronten.png`: en liten treplankevegg med to hyller og en eske på den ene |
+
+**På scenen** (bestilles nå, kobles inn etterpå): veggen skal også ligge som et lag bak boden, så kundene ser
+premiehylla gjennom åpningen mellom stolpene og under taket.
+
+| # | Fil | Størrelse | Motiv |
+|---|---|---|---|
+| W11 | `client/public/art/bakvegg/scene-hovedgate.png` | 1536×1024 (samme lerret som `bod/hovedgate-front.png`) | Bakveggen og premiehylla slik de synes gjennom åpningen i boden forfra. Fyller bare innsiden av bodrammen. Alt utenfor er transparent |
+| W12 | `client/public/art/bakvegg/scene-sidegate.png` | 1536×1024 | Samme for `bod/sidegate-front.png` |
+| W13 | `client/public/art/bakvegg/scene-bakgate.png` | 1536×1024 | Samme for `bod/bakgate-front.png` |
+
+W4–W6 må ha samme hylleplate og konsoller, bare ulik bredde. W1–W3 og W7–W9 må passe sammen i bredden.
+
+```text
+Pixel art for "Julemarked Simulator", a cozy Norwegian Christmas market game. Match the attached references
+(bod/hovedgate-front.png, bod/hovedgate.png and the item art in goods/): same pixel size, dark outline, warm
+wood palette, light from the upper left. Transparent background unless stated. No readable text.
+Canvas: [W]×[H]. Make: [motiv].
+```
+
+**Kontroll:** veggen med 1, 4 og 9 hyller oppå, og en plastkasse (4×4) og kjelen (4×4) på hylla, i alle tre gatene.
+Scenelagene W11–W13 bak `bod/*-front.png`. Kjør `tools/spillbilder.py` etter levering.
+
 ## Lotteri-reveal: knapp, konfetti, stempel og trommel – grafikk klar og i bruk (03.12.2026)
 
 Lotteri-appen har fått knappen **«🎲 Trekk vinner»** (konseptet 12.10, `lottoReveal` i `client/main.ts`). Den som har lodd,

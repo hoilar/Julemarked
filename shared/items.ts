@@ -6,6 +6,7 @@ import { moduleFits, moduleFitsText } from './modules.ts';
 import { COOKIE_BOX, COOKIE_SORTS, PLASTIC_BOX, CELL_GRID, FOLDER_BY_ID, FOLD_OUTPUT, PHONE, FUSE, fuseboxKind, isFusebox, FUSE_GRID, MAIL_GRID, NEWSPAPER, COUNTER_GRID, ITEM_TYPES, NAIL_GRID, STORAGE_GRID, TRASH_GRID, WANTED } from './products.ts';
 import type { Item, MarketSlot, Place } from './types.ts';
 import { BACKPACK, CAR_BY_ID } from './car.ts';
+import { NO_WALL, onShelf, WALL_GRID, WALL_KINDS, type WallState } from './wall.ts';
 
 export interface Spot {
   place: Place;
@@ -40,10 +41,16 @@ export const storageGrid = (street: Street): GridSize => ({ ...STORAGE_GRID, are
 /** Bordet i en bod i denne gata. */
 export const counterGrid = (street: Street): GridSize => ({ ...COUNTER_GRID, area: STALL_AREA[street].counter });
 
+/** Bakveggen i en bod i denne gata: like bred som bordet, 12 rader. Hyllene avgjør hvor noe kan stå (onShelf). */
+export const wallGrid = (street: Street): GridSize => ({ ...WALL_GRID, area: { x: STALL_AREA[street].counter.x, y: 0, w: STALL_AREA[street].counter.w, h: WALL_GRID.rows } });
+/** Står den i boden: under disken eller på en hylle på bakveggen? */
+export const inStall = (place: Place) => place === 'storage' || place === 'wall';
+
 /** Rutenettet for et sted. Null hvis eska/kjelen ikke finnes. Gata avgjør hvor stort lageret og bordet er. */
 export function gridOf(items: Item[], street: Street, place: Place, boxId: number | null): GridSize | null {
   if (place === 'storage') return storageGrid(street);
   if (place === 'counter') return counterGrid(street);
+  if (place === 'wall') return wallGrid(street);
   if (place === 'trash') return TRASH_GRID;
   if (place === 'nail') return NAIL_GRID;
   if (place === 'mail') return MAIL_GRID;
@@ -157,8 +164,14 @@ export function isTrashed(items: Item[], item: Item): boolean {
 }
 
 /** Kan gjenstanden `item` (ev. ny, uten id) ligge på `spot`? Returnerer feilmelding eller null. */
-export function placementError(items: Item[], street: Street, item: { id?: number; typeId: string }, spot: Spot): string | null {
+/** `wall` = bakveggen i boden (shared/wall.ts); uten den kan ingenting stå på hyllene. */
+export function placementError(items: Item[], street: Street, item: { id?: number; typeId: string }, spot: Spot, wall: WallState = NO_WALL): string | null {
   const t = ITEM_TYPES[item.typeId];
+  if (spot.place === 'wall') {
+    if (!WALL_KINDS.has(t.kind) || (t.kind === 'container' && t.car)) return 'På hyllene står bare esker, kasser, poser og maskiner.';
+    if (!wall.built) return 'Boden har ingen bakvegg.';
+    if (!onShelf(STALL_AREA[street].counter, wall, { x: spot.x, y: spot.y, w: t.size.w, h: t.size.h })) return 'Det må stå helt på én hylle.';
+  }
   const boxKind = (id: number | null) => (id == null ? null : ITEM_TYPES[items.find((b) => b.id === id)?.typeId ?? '']?.kind);
   // En tom butikkpose kan legges i posebretterens (eller makuleringsmaskinens) inn-felt.
   const intoFolder = spot.place === 'pot_in' && boxKind(spot.boxId) === 'folder';
@@ -214,7 +227,7 @@ export function placementError(items: Item[], street: Street, item: { id?: numbe
       if (item.id && contentsOf(items, item.id).length > 0) return 'Tøm pappkartongen før du legger den i ryggsekken.';
     } else if (intoFolder && shredder && t.shopBag) {
       if (item.id && contentsOf(items, item.id).length > 0) return `Tøm ${t.name} før du makulerer den.`;
-    } else if (spot.place !== 'storage' && spot.place !== 'trash') {
+    } else if (spot.place !== 'storage' && spot.place !== 'wall' && spot.place !== 'trash') {
       return intoFolder ? (shredder ? 'Makuleringsmaskinen tar papir og tomme plastposer.' : 'Brettemaskinen tar tomme handleposer og pappkartonger.') : 'Esker må stå under disken.';
     }
   }
@@ -350,7 +363,7 @@ function underCounter(items: Item[], i: Item): boolean {
   if (i.place === 'storage') return true;
   if (i.place !== 'box') return false;
   const box = items.find((b) => b.id === i.boxId);
-  return !!box && box.place === 'storage' && !box.safe?.locked;
+  return !!box && inStall(box.place) && !box.safe?.locked;
 }
 
 /** Eskene varemenyen kan legge ting i (ikke poser, safer, sekker eller dokumentmappa). */
@@ -376,7 +389,7 @@ export function boxNames(items: Item[]): Map<number, string> {
 export function stashBoxes(items: Item[]): { box: Item; tab: number | null; name: string }[] {
   const names = boxNames(items);
   return items
-    .filter((i) => i.place === 'storage' && STASH_BOX_TYPES.has(i.typeId) && !i.device)
+    .filter((i) => inStall(i.place) && STASH_BOX_TYPES.has(i.typeId) && !i.device)
     .sort((a, b) => a.id - b.id)
     .flatMap((box): { box: Item; tab: number | null; name: string }[] => {
       const name = names.get(box.id)!;
@@ -393,7 +406,7 @@ export function stashSources(items: Item[], typeId: string, to: StashTo, boxId: 
   const boxed = mine.filter((i) => i.place === 'box' && underCounter(items, i));
   // Ferdige varer i maskinene under disken (kjelen, bakemaskinen …) og det som står ved boden: tas først,
   // så maskinene får plass til neste omgang.
-  const ready = mine.filter((i) => i.place === 'ground' || (i.place === 'pot_out' && items.find((m) => m.id === i.boxId)?.place === 'storage'));
+  const ready = mine.filter((i) => i.place === 'ground' || (i.place === 'pot_out' && inStall(items.find((m) => m.id === i.boxId)?.place ?? 'transit')));
   if (to === 'counter') return [...ready, ...loose, ...boxed];
   if (to === 'storage') return [...ready, ...counter, ...boxed];
   return [...ready, ...loose, ...counter, ...boxed.filter((i) => i.boxId !== boxId)];

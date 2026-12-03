@@ -31,8 +31,8 @@ Status: 💡 idé · 🗣️ avklares · ✅ bygd. Størrelse: S (en kveld), M (
 |---|---|---|---|---|---|
 | Julekaffe og julete | VAREPLAN, ☕ Drikke | ✅ 03.12.2026 (grafikk i bruk) | Des 2026 | S | Kjelen, været (kaldt gir mer drikke), ansatte (kaffe) |
 | Lotteri: «Trekk vinner» med spinner og konfetti | Konsept 12.10 | ✅ 03.12.2026 (grafikk bestilt) | Des 2026 | S–M | 12.2, hendelsesloggen, avisa |
-| Premier (vandrepokaler, bare pynt) | Konsept 12.10 | Avklart | 2027 | M | Krever bakvegg. Topplisten, lotteriet, det luguberte |
-| Bakvegg med hyller | Konsept 12.10 | Avklart | 2027 | L | 12.3 bodtyper, fronten (samme bredde), leie av lager (12.9), strøm, snoking, Tilsynsmannen, ny grafikk |
+| Premier (vandrepokaler, bare pynt) | Konsept 12.10 | Avklart | Des 2026 (del 2 av bakveggen) | M | Krever bakvegg. Topplisten, lotteriet, det luguberte |
+| Bakvegg med hyller | Konsept 12.10 | ✅ Del 1 04.12.2026 (grafikk bestilt) | Des 2026 | L | 12.3 bodtyper, fronten (samme bredde), leie av lager (12.9), strøm, snoking, Tilsynsmannen, ny grafikk |
 | Ansatte | Konsept 12.11 | 💡 | 2027 | XL | 12.1, 12.5, 12.7, snoking, det luguberte, julekaffe |
 | Plassere pynt selv | Konsept 12.9 | 🗣️ | Usikkert | M | Fronten, historiepynt |
 | MF-appen | Konsept 12.9 | 🗣️ | Usikkert | M | Kundene |
@@ -49,21 +49,19 @@ Status: 💡 idé · 🗣️ avklares · ✅ bygd. Størrelse: S (en kveld), M (
 
 1. ✅ **Julekaffe og julete** (bygd 03.12.2026). To nye drikker i kjelen.
 2. ✅ **Lotteri-reveal** (bygd 03.12.2026), klar til trekningen lørdag 5.12 kl. 18.
+3. ✅ **Bakveggen, del 1** (bygd 04.12.2026): veggen, hyllene og flytting til og fra hyllene. Bordet var alt ulikt per gate, så den trengte ikke vente på 12.3. Grafikken er bestilt.
+4. **Bakveggen, del 2: premiene** på premiehylla.
 
-Premiene kommer ikke i testen, for uten bakvegg får man ikke premier (avklart 03.12.2026).
+**2027:**
 
-**2027, i denne rekkefølgen fordi de bygger på hverandre:**
-
-1. **Bodtyper (12.3)** først. Bakveggen skal være like bred som rutenettet, og bredden per gate bestemmes her.
-2. **Bakvegg med hyller.** Trenger ny grafikk (eget lag bak boden).
-3. **Premier på hylla.** Flyttes fra topplisten til den øverste delen av bakveggen.
-4. **Ansatte**, trinn for trinn (se 12.11). Trinn 1 kan komme før bakveggen hvis det haster mer.
+1. **Bodtyper (12.3):** resten (strøm per gate).
+2. **Ansatte**, trinn for trinn (se 12.11).
 
 ## Samsvar med det som står fra før (sjekket 03.12.2026)
 
 - **Ansatte** er i dag «bevisst utelatt» fra testen (TESTPLAN) og beskrevet kort i 12.1. Den nye planen (12.11) bygger videre på 12.1 og bryter ikke med noe. Merk at 12.5 sier at ansatte ikke får kundedialog, og 12.7 at påfylling fra under disken kan være jobben deres.
 - **Bakveggen** overlapper med **leie av lager** (12.9). Begge gir mer plass. Lageret bør da enten bli billigere per rute for store mengder, eller droppes.
-- **Bakveggens bredde** er den samme som fronten. Den blir ulik per gate først når bodtypene (12.3) er bygd.
+- **Bakveggens bredde** er den samme som fronten, og bordet er alt ulikt per gate (31/27/23 ruter). Det som sto om at alle bodene har samme rutenett, var feil (rettet 04.12.2026).
 - **Bakveggen er ny grafikk i et eget lag.** Det passer med regelen om at dynamiske ting skal være egne lag. Den er ikke den nye scenelayouten, som fortsatt venter.
 - **Lotteriet** trekkes i dag på serveren kl. 18, og vinnerne står med en gang i hendelsesloggen og avisa. Knappen «Trekk vinner» må derfor vise en trekning som allerede har skjedd, og loggen må ikke røpe ditt eget resultat før du har trykket (se 12.10).
 - **Premien for mest luguberte salg** røper hvem som selger lugubert. Det kolliderer med det skjulte (avsnitt 8) og med Tilsynsmannen (se 12.10).

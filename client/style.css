@@ -2497,3 +2497,31 @@ button.funnet-group:hover { color: #1d2a3a; }
 .device-spot { position: absolute; height: auto; image-rendering: pixelated; filter: drop-shadow(0 0.3cqw 0.3cqw rgba(0, 0, 0, 0.45)); }
 .device-spot.on { filter: drop-shadow(0 0 0.6cqw rgba(255, 150, 60, 0.6)) drop-shadow(0 0.3cqw 0.3cqw rgba(0, 0, 0, 0.45)); }
 body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 0.3cqw rgba(0, 0, 0, 0.45)); }
+
+/* ---------- Bakveggen (konseptet 12.10). Grafikken (GRAFIKK.md, «Bakveggen») slås på med WALL_ART i main.ts ---------- */
+.wall-toggle { top: calc(1.5% + (max(30px, 3.2cqw) + 0.6cqw) * 2); display: grid; place-items: center; border-radius: 50%; background: rgba(60, 36, 18, 0.85); font-size: max(16px, 1.7cqw); }
+.wall-toggle.open { outline: 2px solid #ffd76a; }
+.wall-panel { max-width: 96%; }
+.wall-empty { max-width: 28cqw; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+.wall-empty p { margin: 0; font-size: 0.8rem; }
+.wall-prizes { box-sizing: border-box; padding: 6px 8px; margin-bottom: 4px; border-radius: 4px; font-size: 0.75rem; text-align: center; color: #ffe7a8; background: repeating-linear-gradient(90deg, #6b4425 0 14px, #5e3b1f 14px 28px); border-bottom: 4px solid #3b2412; }
+.wall-grid { position: relative; background: repeating-linear-gradient(90deg, #7a4f2b 0 18px, #6c4524 18px 36px); border-radius: 4px; }
+.wall-shelf { border-bottom: 3px solid #3b2412; background: rgba(255, 240, 210, 0.08); }
+.wall-slot { position: absolute; display: grid; place-items: center; border: 1px dashed rgba(255, 231, 168, 0.35); box-sizing: border-box; }
+.wall-slot.locked { border-color: rgba(255, 255, 255, 0.08); background: rgba(0, 0, 0, 0.18); }
+.wall-slot button { font-size: 0.7rem; padding: 3px 6px; }
+.shelve-btn { white-space: nowrap; font-size: 0.7rem; }
+/* Med grafikken: veggen, premiehylla og hver hylle er egne lag (bare de kjøpte hyllene tegnes). */
+.wall-grid.art, .wall-prizes.art { background: center / 100% 100% no-repeat; image-rendering: pixelated; border: 0; }
+.wall-grid.art.hovedgate { background-image: url('/art/bakvegg/vegg-hovedgate.png'); }
+.wall-grid.art.sidegate { background-image: url('/art/bakvegg/vegg-sidegate.png'); }
+.wall-grid.art.bakgate { background-image: url('/art/bakvegg/vegg-bakgate.png'); }
+.wall-prizes.art { min-height: 3.5cqw; color: #fff; text-shadow: 0 1px 2px #000; }
+.wall-prizes.art.hovedgate { background-image: url('/art/bakvegg/premiehylle-hovedgate.png'); }
+.wall-prizes.art.sidegate { background-image: url('/art/bakvegg/premiehylle-sidegate.png'); }
+.wall-prizes.art.bakgate { background-image: url('/art/bakvegg/premiehylle-bakgate.png'); }
+.wall-shelf.art { border: 0; background: bottom / 100% auto no-repeat; image-rendering: pixelated; }
+.wall-shelf.art.w10 { background-image: url('/art/bakvegg/hylle-10.png'); }
+.wall-shelf.art.w9 { background-image: url('/art/bakvegg/hylle-9.png'); }
+.wall-shelf.art.w7 { background-image: url('/art/bakvegg/hylle-7.png'); }
+.wall-toggle img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }

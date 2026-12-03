@@ -1,6 +1,7 @@
 import { HOUR, formatClock, osloParts, phaseOf } from '../shared/clock.ts';
 import { makerWaiting, moduleEffectText, moduleFitsText, moduleIn } from '../shared/modules.ts';
 import { FATIGUE, fatigue, tapeIn } from '../shared/music.ts';
+import { sections, shelfPrice, shelfRect, shelvesBought, wallPrice, WALL_GRID, WALL_KINDS, WALL_SHELVES, NO_WALL } from '../shared/wall.ts';
 import { findTrashSpot, gridOf, isTrashed, isTwoHanded, isUndelivered, itemsIn, placementError, boxTabs, planBoxToBox, planStash, tabContents, stashBoxes, stashSources, STALL_AREA, type Spot, type StashTo, type Street } from '../shared/items.ts';
 import { BACKPACK, CARRY_SLOTS, CARS, CAR_BY_ID, driveMinutes, TRADE_IN, tripFuelCost, tripPlaceName } from '../shared/car.ts';
 import {
@@ -262,8 +263,8 @@ function markPhoneSeen(s: GameState) {
 let paperPos: { x: number; y: number } | null = null; // px fra øvre venstre hjørne, huskes
 let paperDrag: { dx: number; dy: number; el: HTMLElement } | null = null;
 // Åpne eske-/pose-vinduer (og søppelkassa). Rekkefølgen er stablingen: sist = øverst.
-type PanelKey = number | 'trash' | 'mail' | 'sort';
-const panelKeyOf = (v: string | undefined): PanelKey => (v === 'trash' || v === 'mail' || v === 'sort' ? v : Number(v));
+type PanelKey = number | 'trash' | 'mail' | 'sort' | 'wall';
+const panelKeyOf = (v: string | undefined): PanelKey => (v === 'trash' || v === 'mail' || v === 'sort' || v === 'wall' ? v : Number(v));
 let openPanels: PanelKey[] = [];
 const panelPos = new Map<PanelKey, { x: number; y: number }>(); // venstre/topp i % av scenen, huskes
 const isOpen = (k: PanelKey) => openPanels.includes(k);
@@ -421,7 +422,7 @@ async function refresh() {
     }
     if (state.me.stallId === null && screen.kind === 'stall') screen = { kind: 'map' };
     const items = state.me.items;
-    openPanels = openPanels.filter((k) => k === 'trash' || k === 'mail' || k === 'sort' || items.some((i) => i.id === k));
+    openPanels = openPanels.filter((k) => k === 'trash' || k === 'mail' || k === 'sort' || k === 'wall' || items.some((i) => i.id === k));
   } catch (err) {
     if ((err as Error).message === 'Ikke innlogget.') {
       token = null;
@@ -1754,7 +1755,7 @@ function stallScene(s: GameState, stall: StallPublic, own: boolean): string {
       <div class="sign"><span>${esc(stall.name)}</span></div>
       ${shopSign(s, stall, behind)}
       ${musicButton(stall.music)}
-      ${own ? frontToggle(behind) : sellerView(stall)}
+      ${own ? frontToggle(behind) + (behind ? wallToggle() : '') : sellerView(stall)}
       ${counterView(stall, behind, !own)}
       ${
         behind
@@ -1766,6 +1767,83 @@ function stallScene(s: GameState, stall: StallPublic, own: boolean): string {
     </div>
     </div>
     ${phoneSprite(s, false)}
+  </div>`;
+}
+
+// ---------- Bakveggen (konseptet 12.10, shared/wall.ts) ----------
+
+/** Grafikken til bakveggen (GRAFIKK.md, «Bakveggen»). Settes til true når bildene er levert. */
+const WALL_ART = false;
+
+const myWall = (s: GameState) => myStall(s)?.wall ?? NO_WALL;
+
+/** Knappen under «Se fronten»: åpner bakveggen. */
+function wallToggle(): string {
+  return `<button class="front-toggle wall-toggle ${isOpen('wall') ? 'open' : ''}" data-action="toggle-wall" title="Bakveggen: hyller til esker, kasser og maskiner" aria-label="Bakveggen">${
+    WALL_ART ? '<img src="/art/ikoner/bakvegg.png" alt="" draggable="false">' : '<span>🪵</span>'
+  }</button>`;
+}
+
+/** «⬆️ Til hylla» / «⬇️ Under disken» i vinduet til en eske, kasse eller maskin. */
+function shelveButton(s: GameState, item: Item): string {
+  const t = ITEM_TYPES[item.typeId];
+  if (!WALL_KINDS.has(t.kind) || (t.kind === 'container' && t.car)) return '';
+  if (item.place === 'wall')
+    return `<button class="small ghost shelve-btn" data-action="shelve" data-item="${item.id}" data-to="storage" title="Flytt den ned under disken" aria-label="Under disken">⬇️ Under disken</button>`;
+  const wall = myWall(s);
+  if (item.place !== 'storage' || !wall.built || !shelvesBought(wall)) return '';
+  return `<button class="small ghost shelve-btn" data-action="shelve" data-item="${item.id}" data-to="wall" title="Sett den på første ledige hylle på bakveggen" aria-label="Til bakveggen">⬆️ Til hylla</button>`;
+}
+
+/** Legger knappen inn i tittellinja til et maskinvindu (før ✕). */
+function withShelve(s: GameState, item: Item, html: string): string {
+  const btn = shelveButton(s, item);
+  return btn ? html.replace('<button class="small ghost" data-action="close-box"', `${btn}<button class="small ghost" data-action="close-box"`) : html;
+}
+
+/** Bakveggen: tre seksjoner med opptil tre hyller hver. Hver kjøpte hylle er et rutenett (data-grid="wall"). */
+function wallPanel(s: GameState, n: number): string {
+  const street = myStreet(s);
+  const wall = myWall(s);
+  const area = STALL_AREA[street].counter;
+  const cell = BOX_CELL;
+  if (!panelPos.has('wall')) panelPos.set('wall', { x: Math.max(1, 50 - (area.w * cell) / 2), y: 8 });
+  const pos = panelPos.get('wall')!;
+  let body: string;
+  if (!wall.built) {
+    body = `<div class="wall-empty"><p>Boden har ingen bakvegg. Bakveggen har en premiehylle øverst, som kundene ser gjennom boden. Under den kan du kjøpe hyller til esker, kasser, poser og maskiner: tre seksjoner med opptil tre hyller hver.</p>
+      <button data-action="wall-buy" ${s.me.cash >= wallPrice(street) ? '' : 'disabled'}>🪵 Kjøp bakvegg · ${kr(wallPrice(street))}</button></div>`;
+  } else {
+    const next = shelfPrice(street, shelvesBought(wall));
+    const onWall = itemsIn(s.me.items, 'wall', null);
+    const shelves = sections(area)
+      .flatMap((_, sec) =>
+        Array.from({ length: WALL_SHELVES }, (_, k) => {
+          const r = shelfRect(area, sec, k);
+          const box = `left:${(r.x - area.x) * cell}cqw;top:${r.y * cell}cqw;width:${r.w * cell}cqw;height:${r.h * cell}cqw`;
+          if (k < wall.shelves[sec]) {
+            const inside = onWall
+              .filter((i) => i.x >= r.x && i.x < r.x + r.w && i.y >= r.y && i.y < r.y + r.h)
+              .map((i) => gridItemView({ ...i, x: i.x - r.x, y: i.y - r.y }, r.w, r.h))
+              .join('');
+            return `<div class="grid box-grid wall-shelf${WALL_ART ? ` art w${r.w}` : ''}" data-grid="wall" data-xoff="${r.x}" data-yoff="${r.y}" style="position:absolute;${box};--cols:${r.w};--rows:${r.h}">${inside}</div>`;
+          }
+          if (k === wall.shelves[sec])
+            return `<div class="wall-slot" style="${box}"><button class="small" data-action="shelf-buy" data-section="${sec}" ${s.me.cash >= next ? '' : 'disabled'}>➕ Hylle · ${kr(next)}</button></div>`;
+          return `<div class="wall-slot locked" style="${box}"></div>`;
+        }),
+      )
+      .join('');
+    const all = WALL_SHELVES * wall.shelves.length;
+    // Premiehylla øverst følger med veggen. Premiene kommer i del 2 (konseptet 12.10).
+    const prizes = `<div class="wall-prizes${WALL_ART ? ` art ${street}` : ''}" style="width:${area.w * cell}cqw" title="Premiene står her. Kundene ser dem gjennom boden.">🏆 Premiehylla · premiene kommer senere</div>`;
+    body = `${prizes}<div class="wall-grid${WALL_ART ? ` art ${street}` : ''}" style="width:${area.w * cell}cqw;height:${WALL_GRID.rows * cell}cqw">${shelves}</div>
+      <div class="pot-label">${shelvesBought(wall)} av ${all} hyller${shelvesBought(wall) < all ? ` · neste koster ${kr(next)}` : ''}. Dra esker, kasser og maskiner hit, eller bruk ⬆️ i vinduet deres.</div>`;
+  }
+  return `
+  <div class="box-panel wall-panel" data-panel="wall" style="left:${pos.x}%;top:${pos.y}%;z-index:${20 + n}">
+    <div class="box-head" data-panel-head title="Dra for å flytte"><span>🪵 Bakveggen</span><button class="small ghost" data-action="close-box" data-panel-key="wall" aria-label="Lukk">✕</button></div>
+    ${body}
   </div>`;
 }
 
@@ -2638,6 +2716,7 @@ function carryView(s: GameState): string {
 function boxPanel(s: GameState, key: PanelKey, n: number): string {
   if (key === 'mail') return mailPanel(s, n);
   if (key === 'sort') return sortPanel(s, n);
+  if (key === 'wall') return wallPanel(s, n);
   let title: string, grid: string, extra = '', cls = '', headBtn = '', tabBar = '', dividerBtn = '';
   let yoff = 0; // plastkasse med faner: første rad i fanen som vises
   let cols: number, rows: number;
@@ -2650,9 +2729,9 @@ function boxPanel(s: GameState, key: PanelKey, n: number): string {
   } else {
     const box = s.me.items.find((i) => i.id === key);
     const t = box && ITEM_TYPES[box.typeId];
-    if (box && t?.kind === 'kettle') return kettlePanel(s, box, n);
-    if (box && t?.kind === 'folder') return folderPanel(s, box, n);
-    if (box && t?.kind === 'maker') return makerPanel(s, box, n);
+    if (box && t?.kind === 'kettle') return withShelve(s, box, kettlePanel(s, box, n));
+    if (box && t?.kind === 'folder') return withShelve(s, box, folderPanel(s, box, n));
+    if (box && t?.kind === 'maker') return withShelve(s, box, makerPanel(s, box, n));
     if (box && t?.kind === 'charger') return chargerPanel(s, box, n);
     if (box && t?.kind === 'player') return playerPanel(s, box, n);
     if (box && t?.id === STRIP.id) return stripPanel(s, box, n);
@@ -2750,6 +2829,8 @@ function boxPanel(s: GameState, key: PanelKey, n: number): string {
     panelPos.set(key, { x: Math.max(1, 98.5 - w - k * 2.5), y: Math.max(1, Math.min(18 + k * 6, 98 - h)) });
   }
   const pos = panelPos.get(key)!;
+  const shelveFor = typeof key === 'number' ? s.me.items.find((i) => i.id === key) : undefined;
+  if (shelveFor) headBtn += shelveButton(s, shelveFor);
   return `
   <div class="box-panel ${cls}" data-panel="${key}" style="left:${pos.x}%;top:${pos.y}%;z-index:${20 + n}">
     <div class="box-head" data-panel-head title="Dra for å flytte"><span>${title}</span>${headBtn}<button class="small ghost" data-action="close-box" data-panel-key="${key}" aria-label="Lukk">✕</button></div>
@@ -3281,7 +3362,7 @@ function trashDrop(item: Item): { spot: Spot | null; error: string | null } {
   if (item.place === 'trash') return { spot: null, error: null }; // allerede der: ingen endring
   const spot = findTrashSpot(state!.me.items, item.typeId);
   if (!spot) return { spot: null, error: 'Søppelkassa er full. Søppelbilen kommer i natt.' };
-  return { spot, error: placementError(state!.me.items, myStreet(state!), item, spot) };
+  return { spot, error: placementError(state!.me.items, myStreet(state!), item, spot, myWall(state!)) };
 }
 
 /** Søppelkassa ved en annens bod. Den er åpen for alle – trykk for å se hva som ligger der. */
@@ -3428,6 +3509,15 @@ function snoopDetail(s: GameState, view: SnoopView): string {
   </div>`;
 }
 
+/** Hyllene på bakveggen hos den andre. Det som står der, kan tas med eller dras ned under disken (ikke settes opp). */
+function snoopWall(view: SnoopView): string {
+  const onWall = view.items.filter((i) => i.place === 'wall');
+  if (!view.wall?.built || !onWall.length) return '';
+  const { cols, rows } = WALL_GRID;
+  const items = onWall.map((i) => snoopItemView(i, cols, rows, 0, 'data-sdrag', `${snoopOpen.has(i.id) ? 'open' : ''} ${snoopSel === i.id ? 'sel' : ''}`)).join('');
+  return `<div class="snoop-storage snoop-wall"><div class="storage-label">På bakveggen</div><div class="grid snoop-grid" style="--cols:${cols};--rows:${rows};width:calc(var(--cell) * ${cols});height:calc(var(--cell) * ${rows})">${items}</div></div>`;
+}
+
 function snoopModal(s: GameState, view: SnoopView | null, caught?: string): string {
   if (caught) return `<h2>🫐 ${POLICE.name}!</h2><p>${esc(caught.replace(/^🫐 /, ''))}</p><div class="row auto-row"><button data-action="close">Au</button></div>`;
   if (!view) return '<p class="muted">Sniker deg inn bak disken …</p>';
@@ -3443,6 +3533,7 @@ function snoopModal(s: GameState, view: SnoopView | null, caught?: string): stri
   return `<h2>🕵️ Bak disken hos «${esc(view.stallName)}»</h2>
     <p class="snoop-risk ${risk >= 20 ? 'high' : ''}">Sjanse for at ${POLICE.name} ser deg når du går: <strong>${risk} %</strong> <small>(${why})</small></p>
     <div class="snoop-storage"><div class="storage-label">Under disken</div>${snoopGrid(view, 'storage', null, cols, rows)}</div>
+    ${snoopWall(view)}
     <div class="snoop-lower">
       <div class="snoop-boxes">${snoopBoxes(view)}${snoopDetail(s, view)}${key}</div>
       ${snoopCarried(s)}
@@ -5855,7 +5946,15 @@ function showPreview(d: Drag | null) {
     const grid = gridOf(state!.me.items, myStreet(state!), spot.place, spot.boxId);
     if (!grid) return;
     const sel = spot.place === 'box' || spot.place === 'cell' || spot.place === 'module' ? `[data-grid="${spot.place}"][data-box="${spot.boxId}"]` : `[data-grid="${spot.place}"]`;
-    const target = document.querySelector<HTMLElement>(sel);
+    // Bakveggen har ett rutenett per hylle: ta hylla der plassen begynner.
+    const target =
+      spot.place === 'wall'
+        ? ([...document.querySelectorAll<HTMLElement>(sel)].find((g) => {
+            const gx = Number(g.dataset.xoff);
+            const gy = Number(g.dataset.yoff);
+            return spot.x >= gx && spot.x < gx + Number(g.style.getPropertyValue('--cols')) && spot.y >= gy && spot.y < gy + Number(g.style.getPropertyValue('--rows'));
+          }) ?? null)
+        : document.querySelector<HTMLElement>(sel);
     // Dokumentmappa viser én fane (5 rader) av gangen.
     const yoff = Number(target?.dataset.yoff ?? 0);
     const xoff = Number(target?.dataset.xoff ?? 0); // lageret i en mindre bod
@@ -5987,7 +6086,7 @@ window.addEventListener('pointermove', (e) => {
     ({ spot: d.spot, error: d.error } = trashDrop(d.item));
   } else {
     d.spot = computeSpot(d, e.clientX, e.clientY);
-    d.error = d.spot ? placementError(state!.me.items, myStreet(state!), d.item, d.spot) : null;
+    d.error = d.spot ? placementError(state!.me.items, myStreet(state!), d.item, d.spot, myWall(state!)) : null;
   }
   bin?.classList.toggle('bad', d.trash && d.error !== null);
   showPreview(d);
@@ -6408,7 +6507,7 @@ app.addEventListener('click', (e) => {
   if (action === 'pricelist') modal = { kind: 'pricelist', stallId: Number(el.dataset.stall) };
   if (action === 'own-front') {
     ownFront = !ownFront;
-    openPanels = openPanels.filter((k) => k !== 'trash' && k !== 'mail' && k !== 'sort'); // vinduene bak disken lukkes
+    openPanels = openPanels.filter((k) => k !== 'trash' && k !== 'mail' && k !== 'sort' && k !== 'wall'); // vinduene bak disken lukkes
   }
   if (action === 'drive' && el.dataset.stall) {
     // Kjør til en annen av dine boder.
@@ -6683,6 +6782,23 @@ app.addEventListener('click', (e) => {
     }
   }
   if (action === 'mail') togglePanel('mail');
+  if (action === 'toggle-wall') {
+    togglePanel('wall');
+    return render();
+  }
+  if (action === 'wall-buy') {
+    void act('/api/wall/buy', {}, '🪵 Bakveggen er satt opp. Nå kan du kjøpe hyller.');
+    return;
+  }
+  if (action === 'shelf-buy') {
+    void act('/api/wall/shelf', { section: Number(el.dataset.section) }, '🪵 Ny hylle på bakveggen.');
+    return;
+  }
+  if (action === 'shelve') {
+    const toWall = el.dataset.to === 'wall';
+    void act('/api/wall/shelve', { itemId: Number(el.dataset.item) }, toWall ? '⬆️ Satt på hylla på bakveggen.' : '⬇️ Satt under disken.');
+    return;
+  }
   if (action === 'toggle-sort') {
     togglePanel('sort');
     return render();

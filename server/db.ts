@@ -186,6 +186,8 @@ if (!hasColumn('players', 'started_at')) {
 }
 // Pynten på bodfronten (shared/decor.ts): JSON { plass-id: pynt-id }.
 if (!hasColumn('stalls', 'decor')) db.exec("ALTER TABLE stalls ADD COLUMN decor TEXT NOT NULL DEFAULT '{}'");
+// Bakveggen (shared/wall.ts): JSON { built, shelves }. Hører til boden og blir stående når den selges.
+if (!hasColumn('stalls', 'wall')) db.exec('ALTER TABLE stalls ADD COLUMN wall TEXT');
 // Kunder du har solgt til selv (eller som sa nei), så samme kunde ikke kan brukes to ganger.
 // Bestillinger hos Fyren bak containeren: leveres i søppelkassa kl. 04. lines = JSON [{typeId, qty}] som ikke er levert ennå.
 // Det du selger til Fyren: han henter qty stk av type_id i søppelkassa ved pickup_at og betaler price per stk.

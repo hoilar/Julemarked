@@ -60,8 +60,8 @@ Detaljene står i `julemarked_simulator_konsept.md`, avsnitt 12.9. Ingenting er 
 
 9. ✅ **Julekaffe og julete:** bygd 03.12.2026. To nye drikker i kjelen (VAREPLAN, ☕ Drikke). Grafikken er i bruk.
 10. ✅ **Lotteri-reveal:** bygd 03.12.2026. Knappen «Trekk vinner» med spinner, og konfetti ved jackpot (konseptet 12.10). Grafikken er bestilt.
-11. **Premier:** vandrepokaler for dagens og sesongens beste omsetning m.m., bare til pynt (12.10). De står på bakveggen, så de kommer i 2027.
-12. **Bakvegg med hyller** (12.10): 2027, krever bodtypene (12.3) og ny grafikk.
+11. **Premier:** vandrepokaler for dagens og sesongens beste omsetning m.m., bare til pynt (12.10). De står på premiehylla på bakveggen og er del 2 av den.
+12. ✅ **Bakvegg med hyller** (12.10): del 1 bygd 04.12.2026 (veggen, hyllene og flytting). Grafikken er bestilt. Del 2 er premiene.
 13. **Ansatte** (12.11): 2027.
 
 ## Bevisst utelatt
