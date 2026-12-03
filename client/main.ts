@@ -1264,12 +1264,12 @@ const lottoIcon = () => (LOTTO_ART ? appIcon('lotteri') : '<span class="app-emoj
 const lottoBalls = (nums: number[], drawn: number[] = []) =>
   `<span class="lotto-balls">${nums.map((n) => `<span class="lotto-ball${lottoArt} ${drawn.includes(n) ? 'hit' : ''}">${n}</span>`).join('')}</span>`;
 
-/** Grafikken til «Trekk vinner» (GRAFIKK.md, «Lotteri-reveal»). Settes til true når bildene er levert. */
-const REVEAL_ART = false;
+/** Grafikken til «Trekk vinner» (GRAFIKK.md, «Lotteri-reveal»). */
+const REVEAL_ART = true;
 
 /** Knappen «Trekk vinner» (appen og avisa). */
 const revealButton = (key: number) =>
-  `<button class="lotto-reveal-btn${REVEAL_ART ? ' art' : ''}" data-action="lotto-reveal" data-key="${key}">🎲 Trekk vinner</button>`;
+  `<button class="lotto-reveal-btn${REVEAL_ART ? ' art' : ''}" data-action="lotto-reveal" data-key="${key}">${REVEAL_ART ? '' : '🎲 '}Trekk vinner</button>`;
 
 /** Resultatet av én trekning: kulene, jackpot, andre- og tredjepremie og hvordan det gikk med dine lodd. */
 function lottoDrawResult(d: LottoDrawView): string {
@@ -1417,10 +1417,14 @@ async function lottoReveal(key: number) {
     confetti(card, 70, 3500);
   } else if (mine.best === 1 && mine.free) {
     status.innerHTML = `1 riktig: ${mine.free === 1 ? 'et gratis lodd' : `${mine.free} gratis lodd`} til neste trekning.`;
-    card.insertAdjacentHTML(
-      'beforeend',
-      REVEAL_ART ? '<img class="lotto-stamp art" src="/art/lotteri/stempel.png" alt=""><span class="lotto-stamp-text">Gratis lodd!</span>' : '<span class="lotto-stamp">Gratis lodd!</span>',
-    );
+    if (REVEAL_ART) {
+      root.querySelector('.lotto-reveal-close')!.insertAdjacentHTML(
+        'beforebegin',
+        '<div class="lotto-stamp-prize"><img src="/art/lotteri/stempel.png" width="96" height="96" alt=""><span>Gratis lodd!</span></div>',
+      );
+    } else {
+      card.insertAdjacentHTML('beforeend', '<span class="lotto-stamp">Gratis lodd!</span>');
+    }
   } else if (mine.best === 1) {
     status.textContent = '1 riktig, men det var årets siste trekning.';
   } else {
@@ -1433,7 +1437,8 @@ async function lottoReveal(key: number) {
 /** Konfetti i pikselstil over `host` (hele skjermen eller vinduet). Med REVEAL_ART brukes konfettiarket. */
 const CONFETTI_COLORS = ['#d4322c', '#ffd76a', '#3f9b4f', '#ffffff', '#8e1712', '#f2a93b', '#7fc6e8'];
 const CONFETTI_FRAMES = 12; // konfetti.png: 12 biter på 8×8 px, to rader (to vendinger av hver bit)
-let confettiSheet: HTMLImageElement | null = null;
+const confettiSheet = REVEAL_ART ? new Image() : null;
+if (confettiSheet) confettiSheet.src = '/art/lotteri/konfetti.png';
 
 function confetti(host: HTMLElement, count: number, ms: number) {
   const SCALE = 2; // hver konfettipiksel blir 2×2 skjermpiksler
@@ -1443,11 +1448,6 @@ function confetti(host: HTMLElement, count: number, ms: number) {
   const W = (c.width = Math.ceil(host.clientWidth / SCALE));
   const H = (c.height = Math.ceil(host.clientHeight / SCALE));
   const ctx = c.getContext('2d')!;
-  if (REVEAL_ART && !confettiSheet) {
-    confettiSheet = new Image();
-    confettiSheet.src = '/art/lotteri/konfetti.png';
-  }
-  const sheet = REVEAL_ART && confettiSheet?.complete ? confettiSheet : null;
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
   const parts = Array.from({ length: count }, () => ({
     x: rnd(0, W),
@@ -1475,7 +1475,7 @@ function confetti(host: HTMLElement, count: number, ms: number) {
         p.x = rnd(0, W);
       }
       const flip = Math.cos(p.ph) > 0;
-      if (sheet) ctx.drawImage(sheet, p.f * 8, flip ? 0 : 8, 8, 8, Math.round(p.x), Math.round(p.y), 4, 4);
+      if (confettiSheet?.naturalWidth) ctx.drawImage(confettiSheet, p.f * 8, flip ? 0 : 8, 8, 8, Math.round(p.x), Math.round(p.y), 8, 8);
       else {
         ctx.fillStyle = p.c;
         ctx.fillRect(Math.round(p.x), Math.round(p.y), flip ? p.s : 1, p.s); // vender seg: smal annenhver gang

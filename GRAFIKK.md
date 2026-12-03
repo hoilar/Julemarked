@@ -1,6 +1,6 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
-## Lotteri-reveal: knapp, konfetti, stempel og trommel – grafikk bestilt (03.12.2026)
+## Lotteri-reveal: knapp, konfetti, stempel og trommel – grafikk klar og i bruk (03.12.2026)
 
 Lotteri-appen har fått knappen **«🎲 Trekk vinner»** (konseptet 12.10, `lottoReveal` i `client/main.ts`). Den som har lodd,
 ser ikke resultatet før hen trykker. Da åpner det seg et vindu midt på skjermen. Tre store lotterikuler spinner
@@ -11,11 +11,11 @@ gjennom tilfeldige tall og låser seg én og én. Loddene dine lyser opp der de 
 - **Tredjepremie (gratis lodd):** et stempel slås i vinduet.
 - **Ingen premie:** bare tekst.
 
-Alt virker i dag uten grafikk: knappen er CSS, konfettien er firkanter tegnet av spillet, og stempelet er tekst
-med ramme. Grafikken slås på med `REVEAL_ART = true` i `client/main.ts`, og da brukes alle filene under.
+Grafikken er slått på med REVEAL_ART i client/main.ts. Spillet legger knappeteksten og
+«Gratis lodd!» til bildene. Konfettibitene vises i 16 × 16 px.
 Kulene finnes fra før (`lotteri/kule.png`, `kule-treff.png`).
 
-Legg originaler, beskrivelser og kontrollark i `GFX_assets/planlagte/lotteri-reveal/`.
+Originaler, beskrivelser og kontrollark ligger i `GFX_assets/planlagte/lotteri-reveal/`.
 
 | # | Fil | Størrelse | Motiv | Brukes |
 |---|---|---|---|---|
@@ -37,7 +37,7 @@ Canvas: [W]×[H]. Make: [motiv].
 
 **Kontroll:** knappen i 160×44 px på mørk telefonbakgrunn og på avispapir, konfettien i 16 px over mørk blå
 bakgrunn, stempelet i 96 px over vinduet (mørk blå med gullkant), og trommelen i 120×90 med begge rutene.
-Kjør `tools/spillbilder.py` etter levering.
+Kontrollarket viser begge knappetilstandene, begge konfettiradene og de to trommelrutene. Spillbilder er oppdatert.
 
 ## Julekaffe og julete – grafikk klar og i bruk (03.12.2026)
 
