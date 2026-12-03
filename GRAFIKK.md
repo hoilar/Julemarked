@@ -1,5 +1,49 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Premiene og de eksklusive tapetene – grafikk bestilt (04.12.2026)
+
+Premiene (konseptet 12.10, «Premier») er **gjenstander** med eget ikon i lageret. De kommer i en **premieeske**,
+og spilleren setter dem selv på plassene på **premiehylla** øverst på bakveggen. Der ser kundene dem gjennom boden.
+Hver premie kan bare vinnes én gang, og man beholder den. Noen premier gir også en **eksklusiv tapet**. Legg originaler,
+beskrivelser og kontrollark i `GFX_assets/planlagte/premier/`.
+
+**Premiene** (128×128, 2×2 ruter, samme bilde i lageret og på hylla, transparent bakgrunn):
+
+| # | Fil | Premie | Motiv |
+|---|---|---|---|
+| P1 | `client/public/art/premier/dagens-beste.png` | Dagens beste omsetning | Liten sølvpokal med en sol eller et «1»-merke uten tall: en enkel sirkel med stråler |
+| P2 | `client/public/art/premier/sesongens-beste.png` | Sesongens beste omsetning | Stor gullpokal med to hanker, rød sløyfe og granbar rundt foten. Den gjeveste |
+| P3 | `client/public/art/premier/lotterivinner.png` | Lotterivinneren | Glasskuppel med tre lotterikuler (som `lotteri/kule-treff.png`) på en treplate |
+| P4 | `client/public/art/premier/nattens-konge.png` | Mest luguberte salg | Mørk, litt skummel pokal i sotsvart metall med en halvmåne og en finlandshette drapert over |
+| P5 | `client/public/art/premier/historieforteller.png` | Flest fullførte historier | Oppslått, gammel bok med et gullbokmerke og en liten lykt ved siden av |
+| P6 | `client/public/art/premier/beste-omdomme.png` | Beste omdømme | Rosett i rødt og gull med en stjerne i midten, på en liten holder |
+| P7 | `client/public/art/premier/premieeske.png` | Premieeska (lageret) | Liten gavekartong i mørkerødt med gullbånd og en hvit lapp uten tekst. Lokket på |
+| P8 | `client/public/art/premier/premieeske-apen.png` | Premieeska åpnet | Samme eske med lokket av og silkepapir som stikker opp |
+
+Premiene må leses tydelig i 40 px og skilles fra vanlig pynt (`goods/julekule.png`, `bodfront/`).
+P4 skal være morsom, ikke truende.
+
+**Eksklusive tapeter** (som T1–T6 i «Tapet til bakveggen»: flis 256×256, rull 128×256 og ikon 128×128 per motiv):
+
+| # | Id | Navn | Vinnes med | Motiv |
+|---|---|---|---|---|
+| T13 | `gull` | Gulltapet | Sesongens beste omsetning | Dyp vinrød bunn med et fint mønster av gullranker og små gullkroner. Skal se dyr ut |
+| T14 | `lykke` | Lykketapet | Lotterivinneren | Mørk grønn bunn med små lotterikuler, firkløvere og gullstjerner spredt rundt |
+| T15 | `natt` | Nattapet | Mest luguberte salg | Nesten svart, blålilla bunn med halvmåner, små øyne som kikker fram og et diskré kodemønster |
+
+Rullene til T13–T15 får en liten gullkant på etiketten, så man ser at de er eksklusive.
+Hvilke premier som gir tapet, er et forslag (konseptet 12.10).
+
+```text
+Pixel art for "Julemarked Simulator", a cozy Norwegian Christmas market game. Match the attached references
+(lotteri/kule-treff.png, goods/julekule.png, bodfront/d09-adventsstjerne.png): same pixel size, dark outline,
+warm Christmas palette, light from the upper left. Transparent background. No readable text, no numbers.
+Canvas: [W]×[H]. Make: [motiv].
+```
+
+**Kontroll:** de seks premiene på rad i 40 og 64 px på premiehylla (`bakvegg/premiehylle-*.png` når den finnes,
+ellers mørkt tre), premieeska ved siden av pyntepakkene, og T13–T15 som 3×3 fliser. Kjør `tools/spillbilder.py` etter levering.
+
 ## Tapet til bakveggen – grafikk bestilt (04.12.2026)
 
 Bakveggen (se «Bakveggen» under) kan få **tapet**, kjøpt i **Dekoringen**. Tapeten kommer som en **tapetrull** i

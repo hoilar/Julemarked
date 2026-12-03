@@ -976,18 +976,17 @@ En vegg man kan kjøpe til boden, med hyller oppå. Den fyller bare bodrammen og
 - **Kjøpes i Dekoringen** og kommer som en **tapetrull** i lageret, slik pynten kommer i en pakke. Trykk på rullen for å sette tapeten opp på bakveggen. Det krever at boden har bakvegg.
 - **Seks motiver:** Klassisk jul, Grangrønn, Vintermagi, Pepperkakejul, Norsk jul og Julenatt.
 - **Lagene:** vegg → tapet → hyller og premiehylle. Tapeten synes forfra gjennom boden, bak premiehylla.
-- **Fjerne tapet:** bestilles hos **Fyren bak containeren**, og han gjør det om natta.
 - Grafikk: GRAFIKK.md («Tapet til bakveggen»): en sømløs flis, en rull og et ikon per motiv, masker til scenen og to knapper.
-- **Åpne spørsmål:**
-  - Er det din egen tapet du får Fyren til å fjerne (den eneste måten å bytte på), eller kan du betale ham for å rive ned tapeten hos **naboen** (sabotasje)?
-  - Bytte: må gammel tapet fjernes før ny settes opp, eller kan ny limes oppå? Skissen foreslår at kjøpte motiver kan byttes fritt.
-  - Gjør tapeten noe (som pynten: flere kunder, høyere pris i en kategori), eller er den bare pynt?
-  - Pris: forslag 499–999 kr per rull.
-  - Eksklusive tapeter som bare kan vinnes, for eksempel som premie?
+- **Avklart 04.12.2026:**
+  - **Bytte:** setter du opp ny tapet, får du den gamle tilbake som rull i lageret. Du trenger ikke fjerne den først.
+  - **Fjerne tapet:** bestilles hos **Fyren bak containeren** og gjelder boden du står i når du bestiller. Han gjør det med en gang, uansett tid på døgnet. *Forslag:* han tar 200 kr kontant, og rullen kommer tilbake i lageret som ved bytte.
+  - **Virkning:** bare pynt i første omgang.
+  - **Pris:** 499–999 kr per rull.
+  - **Eksklusive tapeter** kan bare vinnes, sammen med en premie (se under).
 
 **Premier (vandrepokaler)**
 
-Premiene står på den øverste hylla på bakveggen, som er ferdig montert. Premiene kommer og går etter hvem som leder. Taper du førsteplassen, flytter pokalen til den nye vinneren.
+Premiene står på premiehylla øverst på bakveggen, som følger med veggen.
 
 - **Forslag til premier:**
 
@@ -1006,6 +1005,17 @@ Premiene står på den øverste hylla på bakveggen, som er ferdig montert. Prem
   - **Uten bakvegg får man ikke premier.** Premiene kommer derfor ikke før bakveggen (2027).
   - Leder en spiller uten bakvegg, **står premieplassen tom**. Premien går ikke videre til nestemann.
   - **Premiene forsvinner etter julaften.** Ingen beholder dem til vinnersiden eller neste sesong.
+- **Avklart 04.12.2026:**
+  - **Premiene er gjenstander** med eget ikon i lageret. Du setter dem selv på plassene på premiehylla.
+  - **De kommer i en eske** (premieeske) når du har vunnet.
+  - **Du beholder premien** selv om noen andre tar over førsteplassen. Premiene er altså ikke lenger vandrepokaler.
+  - **Du kan ikke få to av samme premie.**
+  - **Eksklusive tapeter** kan vinnes sammen med noen av premiene.
+- **Åpne spørsmål (04.12.2026):**
+  - Før sto det at premiene står i alle bodene spilleren har bakvegg i. Som gjenstander står de i én bod om gangen. Er det greit?
+  - Hvor mange plasser har premiehylla? Forslag: 6, én per premie.
+  - Hvilke premier gir eksklusiv tapet? Forslag: sesongens beste omsetning (Gulltapet), jackpot i lotteriet (Lykketapet) og mest luguberte salg (Nattapet).
+  - Før sto det at man ikke får premier uten bakvegg. Skal premieeska komme likevel, så den kan settes opp senere? Forslag: ja, siden premien nå er en gjenstand.
 
 ### 12.11 Ansatte (idé, 03.12.2026, mål 2027)
 

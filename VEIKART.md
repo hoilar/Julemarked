@@ -31,9 +31,9 @@ Status: 💡 idé · 🗣️ avklares · ✅ bygd. Størrelse: S (en kveld), M (
 |---|---|---|---|---|---|
 | Julekaffe og julete | VAREPLAN, ☕ Drikke | ✅ 03.12.2026 (grafikk i bruk) | Des 2026 | S | Kjelen, været (kaldt gir mer drikke), ansatte (kaffe) |
 | Lotteri: «Trekk vinner» med spinner og konfetti | Konsept 12.10 | ✅ 03.12.2026 (grafikk bestilt) | Des 2026 | S–M | 12.2, hendelsesloggen, avisa |
-| Premier (vandrepokaler, bare pynt) | Konsept 12.10 | Avklart | Des 2026 (del 2 av bakveggen) | M | Krever bakvegg. Topplisten, lotteriet, det luguberte |
+| Premier (gjenstander i premieeske, bare pynt) | Konsept 12.10 | Avklart, noen åpne (grafikk bestilt) | Des 2026 (del 2 av bakveggen) | M | Krever bakvegg. Topplisten, lotteriet, det luguberte |
 | Bakvegg med hyller | Konsept 12.10 | ✅ Del 1 04.12.2026 (grafikk bestilt) | Des 2026 | L | 12.3 bodtyper, fronten (samme bredde), leie av lager (12.9), strøm, snoking, Tilsynsmannen, ny grafikk |
-| Tapet på bakveggen (Dekoringen, Fyren fjerner) | Konsept 12.10 | 🗣️ (grafikk bestilt) | Des 2026 | M | Bakveggen, Dekoringen, Fyren |
+| Tapet på bakveggen (Dekoringen, Fyren fjerner) | Konsept 12.10 | Avklart (grafikk bestilt) | Des 2026 | M | Bakveggen, Dekoringen, Fyren |
 | Ansatte | Konsept 12.11 | 💡 | 2027 | XL | 12.1, 12.5, 12.7, snoking, det luguberte, julekaffe |
 | Plassere pynt selv | Konsept 12.9 | 🗣️ | Usikkert | M | Fronten, historiepynt |
 | MF-appen | Konsept 12.9 | 🗣️ | Usikkert | M | Kundene |
