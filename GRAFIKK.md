@@ -1,6 +1,61 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
-## Bakveggen: vegg, premiehylle og hyller – grafikk bestilt (04.12.2026)
+## Tapet til bakveggen – grafikk bestilt (04.12.2026)
+
+Bakveggen (se «Bakveggen» under) kan få **tapet**, kjøpt i **Dekoringen**. Tapeten kommer som en **tapetrull** i
+lageret, på samme måte som pynten kommer i en pakke. Trykker man på rullen, settes tapeten opp på bakveggen. Tapeten
+ligger som et eget lag **mellom veggen og hyllene**: vegg → tapet → hyller og premiehylle. Den synes gjennom boden
+forfra, bak premiehylla. Opplegget står i konseptet 12.10 («Tapet»). Legg originaler, beskrivelser og kontrollark
+i `GFX_assets/planlagte/tapet/`.
+
+**Seks motiver** (fra skissen 04.12.2026):
+
+| # | Id | Navn | Motiv |
+|---|---|---|---|
+| T1 | `klassisk` | Klassisk jul | Dyp julerød bunn med små gullprikker og noen få blinkende gullstjerner |
+| T2 | `grangronn` | Grangrønn | Mørk grangrønn bunn med granbar, brune kongler og små hvite snøprikker |
+| T3 | `vintermagi` | Vintermagi | Lys isblå bunn med hvite snøkrystaller i ulike størrelser |
+| T4 | `pepperkake` | Pepperkakejul | Lys kremfarget bunn med pepperkaker: hus, hjerter, stjerner, mann, polkagris, med hvit glasur |
+| T5 | `norsk` | Norsk jul | Lusekoftemønster i rødt og hvitt: border med juletrær, snøkrystaller og rosebånd i striper |
+| T6 | `julenatt` | Julenatt | Nattblå bunn med gylne stjerner, noen store med stråler og mange små |
+
+**For hvert motiv** (T1–T6) trengs tre filer:
+
+| Fil | Størrelse | Hva |
+|---|---|---|
+| `client/public/art/tapet/<id>.png` | 256×256 | **Sømløs flis** som gjentas over hele veggen (4×4 ruter à 64 px). Må gå i ett i alle retninger uten synlige skjøter. Lite kontrast, så esker og maskiner på hyllene fortsatt synes godt |
+| `client/public/art/tapet/<id>-rull.png` | 128×256 | **Tapetrull i lageret** (2×4 ruter, stående): en sammenrullet tapetrull med mønsteret synlig på utsiden og en liten papirbånd-etikett uten tekst. Samme rull i alle seks, bare med ulikt mønster |
+| `client/public/art/tapet/<id>-ikon.png` | 128×128 | **Ikon i Dekoringen og varemenyen**: et kvadratisk utsnitt av mønsteret med avrundede hjørner og en lys kant, som en vareprøve |
+
+**Til scenen** (tapeten forfra, gjennom boden):
+
+| # | Fil | Størrelse | Hva |
+|---|---|---|---|
+| T7 | `client/public/art/tapet/maske-hovedgate.png` | 1536×1024 | Maske for åpningen i `bod/hovedgate-front.png`: hvitt der bakveggen synes gjennom boden, transparent ellers. Spillet legger flisa inn i masken |
+| T8 | `client/public/art/tapet/maske-sidegate.png` | 1536×1024 | Samme for sidegata |
+| T9 | `client/public/art/tapet/maske-bakgate.png` | 1536×1024 | Samme for bakgata |
+| T10 | `client/public/art/tapet/skygge.png` | 256×256 | Svak, sømløs skygge og lysfall (mørkere i hjørnene og under premiehylla) som legges over tapeten, så den ser ut til å sitte på en vegg inne i boden. Transparent |
+
+**Knapper:**
+
+| # | Fil | Størrelse | Hva |
+|---|---|---|---|
+| T11 | `client/public/art/ikoner/tapet-opp.png` | 128×128 | Samme stil som `ikoner/i-eske.png`: en tapetrull som rulles ut med en liten pensel. «Sett opp tapeten» i vinduet til tapetrullen |
+| T12 | `client/public/art/ikoner/tapet-fjern.png` | 128×128 | En sparkel som river en flik av tapet fra veggen, med en liten halvmåne (Fyren gjør det om natta) |
+
+```text
+Pixel art for "Julemarked Simulator", a cozy Norwegian Christmas market game. Match the attached references
+(bod/hovedgate-front.png, bodfront/d15-strikket-loper-pakke.png, goods/julekule.png): same pixel size,
+dark outline on objects (not on the seamless tiles), warm Christmas palette, light from the upper left.
+Transparent background unless stated. No readable text.
+Canvas: [W]×[H]. Make: [motiv]. Seamless tile: must repeat perfectly in both directions.
+```
+
+**Kontroll:** hver flis som 3×3 kopier (ingen synlige skjøter), på veggen i alle tre gatene med 1 og 9 hyller
+og en plastkasse og kjelen på hyllene, rullene i 40 px ved siden av pynt-pakkene, og tapeten forfra gjennom
+`bod/*-front.png` med masken. Kjør `tools/spillbilder.py` etter levering.
+
+## Bakveggen: vegg, premiehylle og hyller – grafikk klar (04.12.2026)
 
 Boden kan få en **bakvegg** (konseptet 12.10, `shared/wall.ts`, `wallPanel` i `client/main.ts`). Den kjøpes til boden.
 Øverst står **premiehylla**, som følger med veggen og som kundene ser gjennom boden (premiene kommer senere).
@@ -8,8 +63,8 @@ Under den kan man kjøpe **hyller** i tre seksjoner, opptil tre hyller i hver. H
 esker, kasser og maskiner. Seksjonene er 10 ruter brede i hovedgata, 9 i sidegata og 7 i bakgata.
 
 **Alt er egne lag** (bestemt 04.12.2026): veggen, premiehylla og hver hylle for seg. Spillet tegner bare de hyllene
-spilleren har kjøpt, oppå veggen. Til grafikken er klar, bruker vinduet CSS-mønster. Bildene slås på med
-`WALL_ART = true` i `client/main.ts`. Legg originaler, beskrivelser og kontrollark i `GFX_assets/planlagte/bakvegg/`.
+spilleren har kjøpt, oppå veggen. Grafikken er aktivert i vinduet med
+`WALL_ART = true` i `client/main.ts`. Originaler, beskrivelser og kontrollark ligger i `GFX_assets/planlagte/bakvegg/`.
 
 **I vinduet «Bakveggen»** (dette bruker koden nå)
 
@@ -36,7 +91,7 @@ spilleren har kjøpt, oppå veggen. Til grafikken er klar, bruker vinduet CSS-m�
 
 W14 og W15 må være like, bare med motsatt pil. Kontroller dem i 24 px ved siden av de tre ikonene i eskevinduet.
 
-**På scenen** (bestilles nå, kobles inn etterpå): veggen skal også ligge som et lag bak boden, så kundene ser
+**På scenen** (grafikken er levert, innkobling senere): veggen skal også ligge som et lag bak boden, så kundene ser
 premiehylla gjennom åpningen mellom stolpene og under taket.
 
 | # | Fil | Størrelse | Motiv |
@@ -55,7 +110,7 @@ Canvas: [W]×[H]. Make: [motiv].
 ```
 
 **Kontroll:** veggen med 1, 4 og 9 hyller oppå, og en plastkasse (4×4) og kjelen (4×4) på hylla, i alle tre gatene.
-Scenelagene W11–W13 bak `bod/*-front.png`. Kjør `tools/spillbilder.py` etter levering.
+Scenelagene W11–W13 er kontrollert bak `bod/*-front.png`. Spillbilder er oppdatert.
 
 ## Lotteri-reveal: knapp, konfetti, stempel og trommel – grafikk klar og i bruk (03.12.2026)
 

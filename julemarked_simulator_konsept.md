@@ -971,6 +971,20 @@ En vegg man kan kjøpe til boden, med hyller oppå. Den fyller bare bodrammen og
   - Premiehylla vises øverst i vinduet. Premiene kommer i del 2.
   - **Ikke bygd ennå:** veggen bak boden på scenen (fra forsiden og bak disken). Den kommer med grafikken, se GRAFIKK.md («Bakveggen»).
 
+**Tapet på bakveggen (idé 04.12.2026, grafikken er bestilt)**
+
+- **Kjøpes i Dekoringen** og kommer som en **tapetrull** i lageret, slik pynten kommer i en pakke. Trykk på rullen for å sette tapeten opp på bakveggen. Det krever at boden har bakvegg.
+- **Seks motiver:** Klassisk jul, Grangrønn, Vintermagi, Pepperkakejul, Norsk jul og Julenatt.
+- **Lagene:** vegg → tapet → hyller og premiehylle. Tapeten synes forfra gjennom boden, bak premiehylla.
+- **Fjerne tapet:** bestilles hos **Fyren bak containeren**, og han gjør det om natta.
+- Grafikk: GRAFIKK.md («Tapet til bakveggen»): en sømløs flis, en rull og et ikon per motiv, masker til scenen og to knapper.
+- **Åpne spørsmål:**
+  - Er det din egen tapet du får Fyren til å fjerne (den eneste måten å bytte på), eller kan du betale ham for å rive ned tapeten hos **naboen** (sabotasje)?
+  - Bytte: må gammel tapet fjernes før ny settes opp, eller kan ny limes oppå? Skissen foreslår at kjøpte motiver kan byttes fritt.
+  - Gjør tapeten noe (som pynten: flere kunder, høyere pris i en kategori), eller er den bare pynt?
+  - Pris: forslag 499–999 kr per rull.
+  - Eksklusive tapeter som bare kan vinnes, for eksempel som premie?
+
 **Premier (vandrepokaler)**
 
 Premiene står på den øverste hylla på bakveggen, som er ferdig montert. Premiene kommer og går etter hvem som leder. Taper du førsteplassen, flytter pokalen til den nye vinneren.
