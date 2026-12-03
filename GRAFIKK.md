@@ -24,7 +24,17 @@ spilleren har kjøpt, oppå veggen. Til grafikken er klar, bruker vinduet CSS-m�
 | W7 | `client/public/art/bakvegg/premiehylle-hovedgate.png` | 1984×224 | Premiehylla: ei pyntet hylle med granbar og en liten lyslenke langs kanten, tom oppå (premiene settes der senere). Transparent bakgrunn |
 | W8 | `client/public/art/bakvegg/premiehylle-sidegate.png` | 1728×224 | Samme, sidegata |
 | W9 | `client/public/art/bakvegg/premiehylle-bakgate.png` | 1472×224 | Samme, bakgata (enklere pynt) |
-| W10 | `client/public/art/ikoner/bakvegg.png` | 128×128 | Rund knapp i samme stil som `ikoner/se-fronten.png`: en liten treplankevegg med to hyller og en eske på den ene |
+| W10 | `client/public/art/ikoner/bakvegg.png` | 128×128 | Rund knapp i samme stil som `ikoner/se-fronten.png`: en liten treplankevegg med to hyller og en eske på den ene. Brukes også i knappen «Kjøp bakvegg» |
+
+**Knappene** (128×128, samme stil som `ikoner/under-disken.png`, `pa-bordet.png` og `i-eske.png` i eskevinduene, vises i 24–28 px)
+
+| # | Fil | Motiv | Brukes |
+|---|---|---|---|
+| W14 | `client/public/art/ikoner/til-hylla.png` | En pappeske med en tydelig pil **opp** mot en hylleplate med konsoller | «Til hylla» i vinduet til en eske, kasse eller maskin under disken |
+| W15 | `client/public/art/ikoner/fra-hylla.png` | Samme eske og hylle, men pila går **ned** fra hylla. Må ikke ligne `under-disken.png`, som betyr «tøm esken under disken» | «Under disken» når esken eller maskinen står på veggen |
+| W16 | `client/public/art/ikoner/kjop-hylle.png` | Ei tom hylleplate med konsoller og et lite grønt pluss-tegn | «Hylle · pris» på den neste ledige hylleplassen |
+
+W14 og W15 må være like, bare med motsatt pil. Kontroller dem i 24 px ved siden av de tre ikonene i eskevinduet.
 
 **På scenen** (bestilles nå, kobles inn etterpå): veggen skal også ligge som et lag bak boden, så kundene ser
 premiehylla gjennom åpningen mellom stolpene og under taket.

@@ -2525,3 +2525,5 @@ body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 
 .wall-shelf.art.w9 { background-image: url('/art/bakvegg/hylle-9.png'); }
 .wall-shelf.art.w7 { background-image: url('/art/bakvegg/hylle-7.png'); }
 .wall-toggle img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.shelve-btn img { display: block; width: max(24px, 1.9cqw); height: max(24px, 1.9cqw); image-rendering: pixelated; }
+.wall-panel .btn-icon { width: 1.3em; height: 1.3em; vertical-align: -0.25em; image-rendering: pixelated; }

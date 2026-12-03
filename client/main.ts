@@ -1789,10 +1789,10 @@ function shelveButton(s: GameState, item: Item): string {
   const t = ITEM_TYPES[item.typeId];
   if (!WALL_KINDS.has(t.kind) || (t.kind === 'container' && t.car)) return '';
   if (item.place === 'wall')
-    return `<button class="small ghost shelve-btn" data-action="shelve" data-item="${item.id}" data-to="storage" title="Flytt den ned under disken" aria-label="Under disken">⬇️ Under disken</button>`;
+    return `<button class="small ghost shelve-btn" data-action="shelve" data-item="${item.id}" data-to="storage" title="Flytt den ned under disken" aria-label="Under disken">${WALL_ART ? '<img src="/art/ikoner/fra-hylla.png" alt="" draggable="false">' : '⬇️ Under disken'}</button>`;
   const wall = myWall(s);
   if (item.place !== 'storage' || !wall.built || !shelvesBought(wall)) return '';
-  return `<button class="small ghost shelve-btn" data-action="shelve" data-item="${item.id}" data-to="wall" title="Sett den på første ledige hylle på bakveggen" aria-label="Til bakveggen">⬆️ Til hylla</button>`;
+  return `<button class="small ghost shelve-btn" data-action="shelve" data-item="${item.id}" data-to="wall" title="Sett den på første ledige hylle på bakveggen" aria-label="Til bakveggen">${WALL_ART ? '<img src="/art/ikoner/til-hylla.png" alt="" draggable="false">' : '⬆️ Til hylla'}</button>`;
 }
 
 /** Legger knappen inn i tittellinja til et maskinvindu (før ✕). */
@@ -1812,7 +1812,7 @@ function wallPanel(s: GameState, n: number): string {
   let body: string;
   if (!wall.built) {
     body = `<div class="wall-empty"><p>Boden har ingen bakvegg. Bakveggen har en premiehylle øverst, som kundene ser gjennom boden. Under den kan du kjøpe hyller til esker, kasser, poser og maskiner: tre seksjoner med opptil tre hyller hver.</p>
-      <button data-action="wall-buy" ${s.me.cash >= wallPrice(street) ? '' : 'disabled'}>🪵 Kjøp bakvegg · ${kr(wallPrice(street))}</button></div>`;
+      <button data-action="wall-buy" ${s.me.cash >= wallPrice(street) ? '' : 'disabled'}>${WALL_ART ? '<img class="btn-icon" src="/art/ikoner/bakvegg.png" alt="" draggable="false">' : '🪵'} Kjøp bakvegg · ${kr(wallPrice(street))}</button></div>`;
   } else {
     const next = shelfPrice(street, shelvesBought(wall));
     const onWall = itemsIn(s.me.items, 'wall', null);
@@ -1829,7 +1829,7 @@ function wallPanel(s: GameState, n: number): string {
             return `<div class="grid box-grid wall-shelf${WALL_ART ? ` art w${r.w}` : ''}" data-grid="wall" data-xoff="${r.x}" data-yoff="${r.y}" style="position:absolute;${box};--cols:${r.w};--rows:${r.h}">${inside}</div>`;
           }
           if (k === wall.shelves[sec])
-            return `<div class="wall-slot" style="${box}"><button class="small" data-action="shelf-buy" data-section="${sec}" ${s.me.cash >= next ? '' : 'disabled'}>➕ Hylle · ${kr(next)}</button></div>`;
+            return `<div class="wall-slot" style="${box}"><button class="small" data-action="shelf-buy" data-section="${sec}" ${s.me.cash >= next ? '' : 'disabled'} title="Kjøp en hylle her">${WALL_ART ? '<img class="btn-icon" src="/art/ikoner/kjop-hylle.png" alt="" draggable="false">' : '➕'} Hylle · ${kr(next)}</button></div>`;
           return `<div class="wall-slot locked" style="${box}"></div>`;
         }),
       )
