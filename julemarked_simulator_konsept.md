@@ -1011,11 +1011,10 @@ Premiene står på premiehylla øverst på bakveggen, som følger med veggen.
   - **Du beholder premien** selv om noen andre tar over førsteplassen. Premiene er altså ikke lenger vandrepokaler.
   - **Du kan ikke få to av samme premie.**
   - **Eksklusive tapeter** kan vinnes sammen med noen av premiene.
-- **Åpne spørsmål (04.12.2026):**
-  - Før sto det at premiene står i alle bodene spilleren har bakvegg i. Som gjenstander står de i én bod om gangen. Er det greit?
-  - Hvor mange plasser har premiehylla? Forslag: 6, én per premie.
-  - Hvilke premier gir eksklusiv tapet? Forslag: sesongens beste omsetning (Gulltapet), jackpot i lotteriet (Lykketapet) og mest luguberte salg (Nattapet).
-  - Før sto det at man ikke får premier uten bakvegg. Skal premieeska komme likevel, så den kan settes opp senere? Forslag: ja, siden premien nå er en gjenstand.
+  - **Én bod om gangen:** premiene står i én bod. Premieeska kommer til boden du er i.
+  - **Premiehylla har 6 plasser** til å begynne med.
+  - **Eksklusiv tapet:** sesongens beste omsetning gir Gulltapet, jackpot i lotteriet gir Lykketapet og mest luguberte salg gir Nattapet.
+  - **Uten bakvegg** kommer premieeska likevel, og premien kan settes opp når veggen er kjøpt. Dette erstatter «uten bakvegg får man ikke premier» og «plassen står tom» over.
 
 ### 12.11 Ansatte (idé, 03.12.2026, mål 2027)
 
