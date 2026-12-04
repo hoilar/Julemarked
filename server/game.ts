@@ -3023,7 +3023,7 @@ export function shelveItem(player: PlayerRow, itemId: number) {
  * Gir spilleren premien (én gang per premie). Premieeska med premien havner i boden spilleren er i: under disken
  * hvis det er plass, ellers ved boden. Gir true hvis premien er ny.
  */
-function awardPrize(market: MarketRow, playerId: number, id: PrizeId, t: number): boolean {
+export function awardPrize(market: MarketRow, playerId: number, id: PrizeId, t: number): boolean {
   const def = PRIZES[id];
   const r = db.prepare('INSERT OR IGNORE INTO prizes (market_id, player_id, prize_id, won_at, tapet) VALUES (?, ?, ?, ?, ?)').run(market.id, playerId, id, t, def.tapet ?? null);
   if (!r.changes) return false;
