@@ -1,11 +1,11 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
-## Premiene og de eksklusive tapetene – grafikk bestilt (04.12.2026)
+## Premiene og de eksklusive tapetene – grafikk klar (04.12.2026)
 
 Premiene (konseptet 12.10, «Premier») er **gjenstander** med eget ikon i lageret. De kommer i en **premieeske**,
 og spilleren setter dem selv på plassene på **premiehylla** øverst på bakveggen. Der ser kundene dem gjennom boden.
-Hver premie kan bare vinnes én gang, og man beholder den. Noen premier gir også en **eksklusiv tapet**. Legg originaler,
-beskrivelser og kontrollark i `GFX_assets/planlagte/premier/`.
+Hver premie kan bare vinnes én gang, og man beholder den. Premieikonene og premieeska er koblet inn i spillet. Originaler,
+beskrivelser og kontrollark ligger i `GFX_assets/planlagte/premier/`.
 
 **Premiene** (128×128, 2×2 ruter, samme bilde i lageret og på hylla, transparent bakgrunn):
 
@@ -32,7 +32,7 @@ P4 skal være morsom, ikke truende.
 | T15 | `natt` | Nattapet | Mest luguberte salg | Nesten svart, blålilla bunn med halvmåner, små øyne som kikker fram og et diskré kodemønster |
 
 Rullene til T13–T15 får en liten gullkant på etiketten, så man ser at de er eksklusive.
-Hvilke premier som gir tapet, er et forslag (konseptet 12.10).
+Grafikken til de eksklusive tapetene er klar. Tapetene leveres i spillet når tapetfunksjonen er koblet inn (konseptet 12.10).
 
 ```text
 Pixel art for "Julemarked Simulator", a cozy Norwegian Christmas market game. Match the attached references
@@ -42,14 +42,14 @@ Canvas: [W]×[H]. Make: [motiv].
 ```
 
 **Kontroll:** de seks premiene på rad i 40 og 64 px på premiehylla (`bakvegg/premiehylle-*.png` når den finnes,
-ellers mørkt tre), premieeska ved siden av pyntepakkene, og T13–T15 som 3×3 fliser. Kjør `tools/spillbilder.py` etter levering.
+ellers mørkt tre), premieeska ved siden av pyntepakkene, og T13–T15 som 3×3 fliser. Spillbilder er oppdatert.
 
-## Tapet til bakveggen – grafikk bestilt (04.12.2026)
+## Tapet til bakveggen – grafikk klar (04.12.2026)
 
 Bakveggen (se «Bakveggen» under) kan få **tapet**, kjøpt i **Dekoringen**. Tapeten kommer som en **tapetrull** i
 lageret, på samme måte som pynten kommer i en pakke. Trykker man på rullen, settes tapeten opp på bakveggen. Tapeten
 ligger som et eget lag **mellom veggen og hyllene**: vegg → tapet → hyller og premiehylle. Den synes gjennom boden
-forfra, bak premiehylla. Opplegget står i konseptet 12.10 («Tapet»). Legg originaler, beskrivelser og kontrollark
+forfra, bak premiehylla. Opplegget står i konseptet 12.10 («Tapet»). Grafikken er klar for innkobling. Originaler, beskrivelser og kontrollark ligger
 i `GFX_assets/planlagte/tapet/`.
 
 **Seks motiver** (fra skissen 04.12.2026):
@@ -97,7 +97,7 @@ Canvas: [W]×[H]. Make: [motiv]. Seamless tile: must repeat perfectly in both di
 
 **Kontroll:** hver flis som 3×3 kopier (ingen synlige skjøter), på veggen i alle tre gatene med 1 og 9 hyller
 og en plastkasse og kjelen på hyllene, rullene i 40 px ved siden av pynt-pakkene, og tapeten forfra gjennom
-`bod/*-front.png` med masken. Kjør `tools/spillbilder.py` etter levering.
+`bod/*-front.png` med masken. Spillbilder er oppdatert.
 
 ## Bakveggen: vegg, premiehylle og hyller – grafikk klar (04.12.2026)
 

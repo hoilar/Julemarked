@@ -26,6 +26,8 @@ import {
   fetchPaper,
   hangDevice,
   hangDecor,
+  hangWallpaper,
+  removeWallpaper,
   placeDecorOrder,
   takeDownDecor,
   togglePower,
@@ -207,6 +209,8 @@ const routes: Record<string, Handler> = {
   'POST /api/wall/buy': action((p) => buyWall(p)),
   'POST /api/wall/shelf': action((p, b) => buyShelf(p, b.section)),
   'POST /api/wall/shelve': action((p, b) => shelveItem(p, Number(b.itemId))),
+  'POST /api/wall/tapet': action((p, b) => hangWallpaper(p, Number(b.itemId))),
+  'POST /api/wall/tapet-off': action((p) => removeWallpaper(p)),
   'POST /api/item/move': action((p, b) =>
     moveItem(p, Number(b.itemId), String(b.place) as Place, b.boxId == null ? null : Number(b.boxId), Number(b.x), Number(b.y)),
   ),

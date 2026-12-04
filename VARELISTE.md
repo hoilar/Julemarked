@@ -202,7 +202,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | ♨️ Varmeovn | `varmeovn` | 0 kr | 2 | Holder deg varm bak disken: står den på, regnes du som til stede i 15 minutter etter at du gikk fra boden | henger på boden | `devices/varmeovn-av.png` ↓ |
 | 🔥 Terrassevarmer | `terrassevarmer` | 0 kr | 3 | +15 % kunder når det er kaldt eller snør (står foran boden, til høyre) | henger på boden | `devices/terrassevarmer-av.png` ↓ |
 
-## Esker, poser og biler (15)
+## Esker, poser og biler (16)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -221,8 +221,9 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🚙 Volvo Toførr 2004 | `bil_toforr` | 4×4 | 0 kr | rommer 9×5 · 10 min per tur, bensin | Bilbutikken | `biler/bil-toforr.png`<br>`biler/bil-toforr-apen.png` |
 | 🚙 Toyota HighAss 2014 | `bil_highass` | 4×4 | 0 kr | rommer 12×6 · 15 min per tur, bensin | Bilbutikken | `biler/bil-highass.png`<br>`biler/bil-highass-apen.png` |
 | 🚘 ID Fuzz | `bil_fuzz` | 4×4 | 0 kr | rommer 12×6 · 12 min per tur, batteri | Bilbutikken | `biler/bil-fuzz.png`<br>`biler/bil-fuzz-apen.png` |
+| 🎁 Premieeske | `premieeske` | 3×3 | 0 kr | rommer 2×2 | Klas Olsen | `premier/premieeske.png`<br>`premier/premieeske-apen.png` |
 
-## Verktøy (55)
+## Verktøy (61)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -281,6 +282,12 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🕯️ Luciakrans fra barnehagen | `pynt_lucia_krans` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h11-lucia-krans.png` ↓ |
 | 📜 Diplom fra Velforeningen | `pynt_vel_diplom` | 2×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h12-vel-diplom.png` ↓ |
 | 🏆 Vandrepokalen | `pynt_vel_pokal` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h12b-vel-pokal.png` ↓ |
+| 🥈 Premie: Dagens beste | `premie_dagens_beste` | 2×2 | 0 kr | Høyest omsetning i markedet på ett spilldøgn. | Klas Olsen | `premier/dagens-beste.png` |
+| 🏆 Premie: Sesongens leder | `premie_sesongens_leder` | 2×2 | 0 kr | Ledet hele markedet i omsetning denne sesongen. | Klas Olsen | `premier/sesongens-beste.png` |
+| ⭐ Premie: Folkets bod | `premie_folkets_bod` | 2×2 | 0 kr | Høyest omdømme i markedet. | Klas Olsen | `premier/beste-omdomme.png` |
+| 📖 Premie: Historieforteller | `premie_historieforteller` | 2×2 | 0 kr | Fullførte tre historier med stamkundene. | Klas Olsen | `premier/historieforteller.png` |
+| 🎱 Premie: Lotterivinner | `premie_lotterivinner` | 2×2 | 0 kr | Vant i julelotteriet. | Klas Olsen | `premier/lotterivinner.png` |
+| 🌙 Premie: Nattens konge | `premie_nattens_konge` | 2×2 | 0 kr | Solgte mest om natta av det som ikke tåler dagslys. | Klas Olsen | `premier/nattens-konge.png` |
 
 ## Elektrisk (16)
 

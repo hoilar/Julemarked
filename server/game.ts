@@ -270,6 +270,7 @@ import { hash01 } from '../shared/hash.ts';
 import { ACCOUNTS, ACCOUNT_BY_KIND, CREDIT_RATE, SAVINGS_RATE, XMAS_PAYOUT_DAY, XMAS_RATE, creditLimit, pctText, xmasOpen, type StoredAccount } from '../shared/bank.ts';
 import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neighbourSlots, npcCounter, slotCode } from '../shared/marketmap.ts';
 import { PRIZES, type PrizeId } from '../shared/prizes.ts';
+import { rollOf, TAPET_REMOVE, WALLPAPER_BY_ID, wallpaperOfRoll } from '../shared/wallpaper.ts';
 import { PRIZE_BOX, isPrizeItem } from '../shared/products.ts';
 import { parseWall, shelfPrice, shelfRect, shelvesBought, wallPrice, WALL_KINDS, WALL_SECTIONS, WALL_SHELVES, type WallState } from '../shared/wall.ts';
 import { DECOR_BY_ID, DECOR_SLOTS, DEKORINGEN, decorBoost, decorDemand, decorOfPack, decorPackOf, decorPrice, isDarkHour } from '../shared/decor.ts';
@@ -1783,6 +1784,13 @@ export function placeDecorOrder(player: PlayerRow, lines: unknown, mode: 'standa
     const stall = myStall(player);
     const units: KlasUnit[] = [];
     for (const l of clean) {
+      const w = wallpaperOfRoll(l.id);
+      if (w) {
+        if (w.exclusive) throw new GameError(`${w.name} kan ikke kjøpes. Den kan bare vinnes, sammen med en premie.`);
+        if (!Number.isInteger(l.qty) || l.qty > 10) throw new GameError('Ugyldig antall.');
+        for (let n = 0; n < l.qty; n++) units.push({ typeId: l.id, price: w.price });
+        continue;
+      }
       const d = DECOR_BY_ID[l.id];
       if (!d) throw new GameError('Ukjent pynt.');
       if (d.story) throw new GameError(`${d.name} kan ikke kjøpes. Den får du gjennom en historie.`);
@@ -2894,6 +2902,57 @@ export function buyWall(player: PlayerRow) {
   });
 }
 
+/** Legger en tapetrull under disken, eller ved boden hvis det er fullt. Gir tilbake om den sto under disken. */
+function giveRoll(stallId: number, tapet: string): boolean {
+  const t = ITEM_TYPES[rollOf(tapet)];
+  const free = findFree(t.size.w, t.size.h, itemsIn(itemsOf(stallId), 'storage', null), storageGrid(streetOf(stallId)));
+  q.insertItem.run(stallId, t.id, free ? 'storage' : 'ground', null, free?.x ?? 0, free?.y ?? 0, null);
+  return !!free;
+}
+
+/** Setter opp tapeten fra en rull på bakveggen. Den gamle tapeten kommer tilbake som rull. */
+export function hangWallpaper(player: PlayerRow, itemId: number) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const stall = myStall(player);
+    const items = itemsOf(stall.id);
+    const it = items.find((i) => i.id === itemId);
+    const w = it && wallpaperOfRoll(it.typeId);
+    if (!it || !w || isTrashed(items, it)) throw new GameError('Fant ikke tapetrullen.');
+    if (isUndelivered(items, it)) throw new GameError(it.place === 'box' ? 'Ta kartongen inn først.' : 'Ta rullen inn under disken først.');
+    const wall = parseWall(stall.wall);
+    if (!wall.built) throw new GameError('Boden har ingen bakvegg. Kjøp bakveggen først (knappen under «Se fronten»).');
+    if (wall.tapet === w.id) throw new GameError(`${w.name} sitter allerede på veggen.`);
+    const old = wall.tapet && WALLPAPER_BY_ID[wall.tapet];
+    q.deleteItem.run(it.id);
+    saveWall(stall.id, { ...wall, tapet: w.id });
+    const back = old ? (giveRoll(stall.id, old.id) ? ' ligger rullet sammen under disken.' : ' står rullet sammen ved boden.') : '';
+    event(market, player.id, t, `🧻 ${w.name} er satt opp på bakveggen.${old ? ` ${old.name}${back}` : ''}`);
+    return { name: w.name, replaced: old ? old.name : null };
+  });
+}
+
+/** Fyren river ned tapeten i boden du står i, med en gang, for TAPET_REMOVE kr kontant. Rullen kommer tilbake. */
+export function removeWallpaper(player: PlayerRow) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const stall = myStall(player);
+    const wall = parseWall(stall.wall);
+    const old = wall.tapet && WALLPAPER_BY_ID[wall.tapet];
+    if (!old) throw new GameError('Det er ingen tapet på bakveggen.');
+    if (stall.cash < TAPET_REMOVE) throw new GameError(`${DEALER.short} vil ha ${TAPET_REMOVE} kr kontant.`);
+    q.addCash.run(-TAPET_REMOVE, stall.id);
+    q.insertTx.run(market.id, t, 'dealer', stall.id, null, null, null, TAPET_REMOVE);
+    const { tapet: _, ...bare } = wall;
+    saveWall(stall.id, bare);
+    const under = giveRoll(stall.id, old.id);
+    event(market, player.id, t, `🕶️ ${DEALER.short} rev ned ${old.name} i «${stall.name}». ${TAPET_REMOVE} kr kontant. Rullen ${under ? 'ligger under disken' : 'står ved boden'}.`);
+    return { name: old.name };
+  });
+}
+
 /** Kjøper neste hylle (nedenfra) i seksjon `section` (0–2). */
 export function buyShelf(player: PlayerRow, section: unknown) {
   const market = marketOf(player);
@@ -2976,7 +3035,8 @@ function awardPrize(market: MarketRow, playerId: number, id: PrizeId, t: number)
   const boxId = Number(q.insertItem.run(stall.id, PRIZE_BOX.id, free ? 'storage' : 'ground', null, free?.x ?? 0, free?.y ?? 0, null).lastInsertRowid);
   q.insertItem.run(stall.id, def.item, 'box', boxId, 0, 0, null);
   const where = free ? 'står under disken' : 'står ved boden';
-  const tapet = def.tapet ? ' Den eksklusive tapeten kommer når tapetene er på plass.' : '';
+  const roll = def.tapet && WALLPAPER_BY_ID[def.tapet];
+  const tapet = roll ? ` Du fikk også ${roll.name}, en eksklusiv tapetrull (${giveRoll(stall.id, roll.id) ? 'under disken' : 'ved boden'}).` : '';
   event(market, playerId, t, `🏆 Du har vunnet premien «${def.name}»! Premieeska ${where}. Sett premien på premiehylla på bakveggen.${tapet}`);
   if (def.announce) event(market, null, t, `🏆 «${stall.name}» fikk premien «${def.name}».`);
   return true;

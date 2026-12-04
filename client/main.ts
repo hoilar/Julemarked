@@ -1,7 +1,8 @@
 import { HOUR, formatClock, osloParts, phaseOf } from '../shared/clock.ts';
 import { makerWaiting, moduleEffectText, moduleFitsText, moduleIn } from '../shared/modules.ts';
 import { FATIGUE, fatigue, tapeIn } from '../shared/music.ts';
-import { PRIZE_GRID } from '../shared/products.ts';
+import { PRIZE_BOX, PRIZE_GRID } from '../shared/products.ts';
+import { iconOf, rollOf, TAPET_REMOVE, tileOf, WALLPAPER_BY_ID, WALLPAPERS, WALLPAPERS_FOR_SALE, wallpaperOfRoll } from '../shared/wallpaper.ts';
 import { sections, shelfPrice, shelfRect, shelvesBought, wallPrice, WALL_GRID, WALL_KINDS, WALL_SHELVES, NO_WALL } from '../shared/wall.ts';
 import { findTrashSpot, gridOf, isTrashed, isTwoHanded, isUndelivered, itemsIn, placementError, boxTabs, planBoxToBox, planStash, tabContents, stashBoxes, stashSources, STALL_AREA, type Spot, type StashTo, type Street } from '../shared/items.ts';
 import { BACKPACK, CARRY_SLOTS, CARS, CAR_BY_ID, driveMinutes, TRADE_IN, tripFuelCost, tripPlaceName } from '../shared/car.ts';
@@ -176,6 +177,7 @@ type Modal =
   | null
   | { kind: 'wholesale' }
   | { kind: 'taped'; itemId: number } // teipet kartong (Funnet.no)
+  | { kind: 'tapet'; itemId: number } // tapetrull (shared/wallpaper.ts)
   | { kind: 'coming' } // pakkene som er på vei til boden
   | { kind: 'pricelist'; stallId: number } // hele prislista på fronten av disken
   | { kind: 'events' }
@@ -1654,6 +1656,7 @@ function phoneWindow(s: GameState): string {
           <button class="small" data-action="dealer-sell" data-type="${b.typeId}" ${b.have > agreed ? '' : 'disabled'}>📱 Si fra</button></li>`;
       })
       .join('')}</ul>
+    ${tapetOffer(s)}
     <div class="phone-kicker">Svartebørsen</div>
     ${
       s.me.funnet.black
@@ -1747,7 +1750,7 @@ function stallScene(s: GameState, stall: StallPublic, own: boolean): string {
     <div class="tint"></div>
     <div class="world">
     <div class="scene ${behind ? 'own' : 'visit'}" style="--bod: url('${art}')">
-      ${behind ? '' : prizeRow(stall)}
+      ${behind ? '' : wallScene(s, stall) + prizeRow(stall)}
       <img class="bod-art" src="${art}" alt="" draggable="false">
       <img class="ground" src="/art/bakke.png" alt="" draggable="false">
       <div class="tint"></div>
@@ -1779,6 +1782,16 @@ const WALL_ART = true;
 
 const myWall = (s: GameState) => myStall(s)?.wall ?? NO_WALL;
 
+/** Bakveggen og tapeten, sett forfra gjennom åpningen i boden (bak premiene og bodbildet). */
+function wallScene(s: GameState, stall: StallPublic): string {
+  if (!WALL_ART || !stall.wall?.built) return '';
+  const street = streetOfStall(s, stall.id);
+  const tapet = stall.wall.tapet && WALLPAPER_BY_ID[stall.wall.tapet];
+  return `<img class="wall-scene" src="/art/bakvegg/scene-${street}.png" alt="" draggable="false">${
+    tapet ? `<div class="wall-tapet-front" style="--tile:url('${tileOf(tapet.id)}');--mask:url('/art/tapet/maske-${street}.png')" title="${esc(tapet.name)}"></div>` : ''
+  }`;
+}
+
 /** Premiene på premiehylla, sett forfra gjennom åpningen i boden (bak bodbildet). */
 function prizeRow(stall: StallPublic): string {
   if (!stall.wall?.built) return '';
@@ -1789,6 +1802,15 @@ function prizeRow(stall: StallPublic): string {
     })
     .join('');
   return `<div class="prize-row${WALL_ART ? ' art' : ''}">${imgs}</div>`;
+}
+
+/** Fyren i Meldinger: river ned tapeten i boden du står i. */
+function tapetOffer(s: GameState): string {
+  const id = myWall(s).tapet;
+  const tp = id ? WALLPAPER_BY_ID[id] : undefined;
+  if (!tp) return '';
+  return `<div class="phone-kicker">Tapeten</div><div class="sms in">Lei av ${esc(tp.name.toLowerCase())}? Jeg river den ned nå, i boden du står i. ${TAPET_REMOVE} kr kontant. Du får rullen tilbake.</div>
+    <button class="dealer-send" data-action="tapet-off" ${s.me.cash >= TAPET_REMOVE ? '' : 'disabled'}><img class="btn-icon" src="/art/ikoner/tapet-fjern.png" alt="" draggable="false"> Riv ned tapeten · ${kr(TAPET_REMOVE)} kontant</button>`;
 }
 
 /** Knappen under «Se fronten»: åpner bakveggen. */
@@ -1856,8 +1878,11 @@ function wallPanel(s: GameState, n: number): string {
     const prizes = `<div class="wall-prizes${WALL_ART ? ` art ${street}` : ''}" style="width:${area.w * cell}cqw" title="Premiehylla: kundene ser premiene gjennom boden.">
       <div class="grid box-grid prize-grid" data-grid="prize" style="width:${PRIZE_GRID.cols * pc}cqw;height:${PRIZE_GRID.rows * pc}cqw;--cols:${PRIZE_GRID.cols};--rows:${PRIZE_GRID.rows}">${onShelf}</div>
       ${onShelf ? '' : '<small class="prize-hint">🏆 Premiehylla. Vinner du en premie, kommer den i en premieeske. Dra premien hit.</small>'}</div>`;
-    body = `${prizes}<div class="wall-grid${WALL_ART ? ` art ${street}` : ''}" style="width:${area.w * cell}cqw;height:${WALL_GRID.rows * cell}cqw">${shelves}</div>
-      <div class="pot-label">${shelvesBought(wall)} av ${all} hyller${shelvesBought(wall) < all ? ` · neste koster ${kr(next)}` : ''}. Dra esker, kasser og maskiner hit, eller bruk ⬆️ i vinduet deres.</div>`;
+    const tapet = wall.tapet && WALLPAPER_BY_ID[wall.tapet];
+    const paper = tapet ? `<div class="wall-tapet" style="--tile:url('${tileOf(tapet.id)}');--tile-size:${4 * cell}cqw"></div>` : '';
+    body = `${prizes}<div class="wall-grid${WALL_ART ? ` art ${street}` : ''}" style="width:${area.w * cell}cqw;height:${WALL_GRID.rows * cell}cqw">${paper}${shelves}</div>
+      <div class="pot-label">${shelvesBought(wall)} av ${all} hyller${shelvesBought(wall) < all ? ` · neste koster ${kr(next)}` : ''}. Dra esker, kasser og maskiner hit, eller bruk ⬆️ i vinduet deres.
+      ${tapet ? `Tapet: ${esc(tapet.name)}. ${esc(DEALER.short)} river den ned for ${kr(TAPET_REMOVE)} (Meldinger).` : 'Tapet får du i Dekoringen.'}</div>`;
   }
   return `
   <div class="box-panel wall-panel" data-panel="wall" style="left:${pos.x}%;top:${pos.y}%;z-index:${20 + n}">
@@ -2379,7 +2404,9 @@ function gridItemView(i: Item, cols: number, rows: number): string {
   if (t.kind === 'container') {
     // Plastkasse med boksinndelere viser fanene (2 eller 3) over lokket.
     const tabbed = t.id === PLASTIC_BOX && i.tabs && i.tabs.length > 1 ? `/art/plastboks-${i.tabs.length}-faner.png` : null;
-    const look = tabbed ? { ...t, image: tabbed } : i.taped && TAPED_IMAGE[t.id] ? { ...t, image: TAPED_IMAGE[t.id] } : t.imageOpen && i.safe && !i.safe.locked ? { ...t, image: t.imageOpen } : t;
+    const open = isOpen(i.id);
+    const alternate = t.id === PRIZE_BOX.id ? open : i.safe && !i.safe.locked;
+    const image = tabbed || (i.taped && TAPED_IMAGE[t.id]) || (alternate && t.imageOpen) || t.image;
     // Kakeboksen viser kakene som ligger i den, i samme rom som på bildet av den fulle boksen (tools/syv-slag.py).
     if (t.id === COOKIE_BOX) {
       const cookies = itemsIn(state!.me.items, 'box', i.id)
@@ -2395,8 +2422,8 @@ function gridItemView(i: Item, cols: number, rows: number): string {
       return `<div class="gitem box has-img ${isOpen(i.id) ? 'open' : ''}" style="${style}" data-drag="${i.id}" title="${esc(t.name)} – ${n} av ${COOKIE_SORTS.length} slag (trykk for å åpne)">
         <div class="cookie-tin">${sprite(t)}${cookies}</div></div>`;
     }
-    return `<div class="gitem box ${t.image ? 'has-img' : ''} ${isOpen(i.id) ? 'open' : ''}" style="${style}" data-drag="${i.id}" title="${esc(i.boxName ?? t.name)} – trykk for å åpne">
-      ${sprite(look)}</div>`;
+    return `<div class="gitem box ${image ? 'has-img' : ''} ${open ? 'open' : ''}" style="${style}" data-drag="${i.id}" title="${esc(i.boxName ?? t.name)} – trykk for å åpne">
+      ${sprite({ emoji: t.emoji, image })}</div>`;
   }
   if (t.kind === 'battery') {
     const pct = batteryPct(i);
@@ -4670,11 +4697,31 @@ function decorShopView(s: GameState): string {
       <div class="shop-stock">${v?.done ? 'Historien er fullført' : `«${esc(st.title)}»`}</div>
     </div>`;
   });
+  // Tapet til bakveggen (shared/wallpaper.ts): kommer som en rull i kartongen.
+  const wallNow = myWall(s);
+  const rolls = (id: string) => s.me.items.filter((i) => i.typeId === rollOf(id) && !isTrashed(s.me.items, i)).length;
+  const tapetCards = WALLPAPERS_FOR_SALE.map((w) => {
+    const n = rolls(w.id);
+    const note = [wallNow.tapet === w.id ? 'sitter på bakveggen' : '', n ? `${n} ${n === 1 ? 'rull' : 'ruller'}` : ''].filter(Boolean).join(' · ');
+    return klasCard({
+      name: w.name,
+      image: iconOf(w.id),
+      emoji: '🧻',
+      price: w.price,
+      sub: `${esc(w.blurb)}${note ? `<br><span class="muted">${note}</span>` : ''}`,
+      buy: qty(rollOf(w.id)),
+      incart: !!cart[rollOf(w.id)],
+    });
+  });
+  const won = WALLPAPERS.filter((w) => w.exclusive && (wallNow.tapet === w.id || rolls(w.id) > 0));
+  sections.push(`<h3>Tapet til bakveggen</h3><p class="muted">Kommer som en tapetrull. Trykk på rullen for å sette tapeten opp på bakveggen (krever bakvegg). Bytter du, får du den gamle tilbake som rull. Bare pynt: kundene ser den gjennom boden, bak premiehylla.${
+    wallNow.built ? '' : ' <b>Boden din har ingen bakvegg ennå.</b>'
+  } Gulltapet, Lykketapet og Nattapet kan ikke kjøpes. De vinnes sammen med en premie.${won.length ? ` Du har: ${won.map((w) => esc(w.name)).join(', ')}.` : ''}</p><div class="shop-grid">${tapetCards.join('')}</div>`);
   sections.unshift(summary);
   sections.push(`<h3>Historiepynt</h3><p class="muted">Kan ikke kjøpes. Du får den av stamkundene når historien deres er fullført (se Historier på telefonen). Sterkere enn vanlig pynt, og kommer i tillegg til taket.</p><div class="shop-grid">${storyCards.join('')}</div>`);
   const lines = Object.entries(cart)
     .filter(([, n]) => n > 0)
-    .map(([id, n]) => ({ id, qty: n, d: DECOR_BY_ID[id] }))
+    .map(([id, n]) => ({ id, qty: n, d: DECOR_BY_ID[id] ?? wallpaperOfRoll(id) }))
     .filter((l) => l.d);
   const shipping = shipChoice(s, false);
   const count = lines.reduce((n, l) => n + l.qty, 0);
@@ -5595,6 +5642,28 @@ function modalView(s: GameState): string {
       <div class="row auto-row"><button data-action="box-untape" data-box="${it.id}">✂️ Riv opp teipen</button><button class="ghost" data-action="funnet-open">${FUNNET.name}</button></div>`,
     );
   }
+  if (modal.kind === 'tapet') {
+    const rollId = modal.itemId;
+    const it = s.me.items.find((i) => i.id === rollId);
+    const w = it && wallpaperOfRoll(it.typeId);
+    if (!it || !w) return '';
+    const wall = myWall(s);
+    const now = wall.tapet ? WALLPAPER_BY_ID[wall.tapet] : undefined;
+    const status = !wall.built
+      ? 'Boden har ingen bakvegg ennå. Kjøp bakveggen først (knappen under «Se fronten»).'
+      : now
+        ? now.id === w.id
+          ? `${now.name} sitter allerede på veggen.`
+          : `Nå sitter ${now.name} på veggen. Den kommer tilbake som rull når du bytter.`
+        : 'Veggen har ingen tapet nå.';
+    inner = itemCard(
+      ITEM_TYPES[it.typeId],
+      `<h2>${esc(w.name)}${w.exclusive ? ' ✨' : ''}</h2>
+      <p>${esc(w.blurb)}</p>
+      <p class="muted">${esc(status)} Tapeten er bare pynt, og kundene ser den gjennom boden, bak premiehylla.</p>
+      <div class="row auto-row"><button data-action="tapet-up" data-item="${it.id}" ${wall.built && now?.id !== w.id ? '' : 'disabled'}><img class="btn-icon" src="/art/ikoner/tapet-opp.png" alt="" draggable="false"> Sett opp tapeten</button></div>`,
+    );
+  }
   if (modal.kind === 'insurer') inner = insurerView(s);
   if (modal.kind === 'gift') inner = giftView(s);
   if (modal.kind === 'policy') {
@@ -6144,6 +6213,7 @@ function endDrag(cancelled = false) {
     // Innpakket apparat fra Klas Olsen (lyslenke, alarm …): heng det opp på boden.
     if (t.kind === 'electric' && t.hangs) act('/api/device/hang', { itemId: d.item.id }, `${t.emoji} ${t.name} henger på boden.`);
     // Pynt som kan selges: trykk åpner varekortet (pris, «Legg på bordet» og «Heng opp»), uansett hvor den ligger.
+    else if (t.kind === 'tool' && t.tapet) modal = { kind: 'tapet', itemId: d.item.id };
     else if (t.kind === 'tool' && t.decor && PRODUCT_BY_ID[t.id]) modal = { kind: 'product', productId: t.id, itemId: d.item.id };
     else if (t.kind === 'tool' && t.decor) act('/api/decor/hang', { itemId: d.item.id }, `${t.emoji} ${t.name} henger foran på boden. Se fronten for å se den.`);
     else if (t.kind === 'container' && d.item.safe?.locked) modal = { kind: 'safe', itemId: d.item.id };
@@ -6811,6 +6881,15 @@ app.addEventListener('click', (e) => {
   }
   if (action === 'shelf-buy') {
     void act('/api/wall/shelf', { section: Number(el.dataset.section) }, '🪵 Ny hylle på bakveggen.');
+    return;
+  }
+  if (action === 'tapet-up') {
+    modal = null;
+    void act('/api/wall/tapet', { itemId: Number(el.dataset.item) }, '🧻 Tapeten er satt opp på bakveggen.');
+    return;
+  }
+  if (action === 'tapet-off') {
+    void act('/api/wall/tapet-off', {}, `🕶️ ${DEALER.short} rev ned tapeten. Rullen er tilbake.`);
     return;
   }
   if (action === 'shelve') {

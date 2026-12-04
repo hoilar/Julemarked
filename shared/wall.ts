@@ -18,6 +18,8 @@ export const WALL_GRID = { cols: COUNTER_GRID.cols, rows: WALL_SHELVES * SHELF_R
 export interface WallState {
   built: boolean;
   shelves: number[];
+  /** Tapeten på veggen (shared/wallpaper.ts), eller ingen. */
+  tapet?: string;
 }
 export const NO_WALL: WallState = { built: false, shelves: [0, 0, 0] };
 
@@ -71,7 +73,7 @@ export function parseWall(raw: string | null | undefined): WallState {
     const w = JSON.parse(raw || 'null') as Partial<WallState> | null;
     if (!w) return NO_WALL;
     const shelves = Array.from({ length: WALL_SECTIONS }, (_, s) => Math.max(0, Math.min(WALL_SHELVES, Math.floor(Number(w.shelves?.[s] ?? 0)))));
-    return { built: !!w.built, shelves };
+    return { built: !!w.built, shelves, ...(w.built && typeof w.tapet === 'string' && w.tapet ? { tapet: w.tapet } : {}) };
   } catch {
     return NO_WALL;
   }

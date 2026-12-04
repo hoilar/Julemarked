@@ -2544,3 +2544,12 @@ body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 
 .prize-row.art { border: 0; background: none; }
 .prize-front { position: absolute; bottom: 0; width: calc(100% / 6); height: 100%; display: grid; place-items: end center; pointer-events: auto; }
 .prize-front .sprite { max-width: 80%; max-height: 100%; font-size: 3.2cqw; line-height: 1; }
+
+/* Tapet på bakveggen (konseptet 12.10, shared/wallpaper.ts): vegg → tapet → hyller. */
+.wall-tapet { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; image-rendering: pixelated;
+  background: url('/art/tapet/skygge.png') 0 0 / var(--tile-size) var(--tile-size) repeat, var(--tile) 0 0 / var(--tile-size) var(--tile-size) repeat; }
+.wall-scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; image-rendering: pixelated; }
+.wall-tapet-front { position: absolute; inset: 0; z-index: 0; pointer-events: none; image-rendering: pixelated;
+  background: url('/art/tapet/skygge.png') 0 0 / 8% auto repeat, var(--tile) 0 0 / 8% auto repeat;
+  -webkit-mask: var(--mask) center / 100% 100% no-repeat; mask: var(--mask) center / 100% 100% no-repeat; }
+.dealer-send .btn-icon, .modal .btn-icon { width: 24px; height: 24px; vertical-align: middle; image-rendering: pixelated; }

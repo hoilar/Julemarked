@@ -63,6 +63,7 @@ Detaljene står i `julemarked_simulator_konsept.md`, avsnitt 12.9. Ingenting er 
 11. ✅ **Premier:** bygd 04.12.2026. Seks premier i premieeske, bare til pynt, på premiehylla på bakveggen (12.10). Grafikken er bestilt.
 12. ✅ **Bakvegg med hyller** (12.10): del 1 bygd 04.12.2026 (veggen, hyllene og flytting). Grafikken er bestilt. Del 2 er premiene.
 13. **Ansatte** (12.11): 2027.
+14. ✅ **Tapet på bakveggen:** bygd 04.12.2026. Seks tapeter i Dekoringen og tre eksklusive som følger med premiene. Fyren river den ned (12.10).
 
 ## Bevisst utelatt
 

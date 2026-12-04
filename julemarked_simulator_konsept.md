@@ -971,7 +971,7 @@ En vegg man kan kjøpe til boden, med hyller oppå. Den fyller bare bodrammen og
   - Premiehylla vises øverst i vinduet. Premiene kommer i del 2.
   - **Ikke bygd ennå:** veggen bak boden på scenen (fra forsiden og bak disken). Den kommer med grafikken, se GRAFIKK.md («Bakveggen»).
 
-**Tapet på bakveggen (idé 04.12.2026, grafikken er bestilt)**
+**Tapet på bakveggen (✅ bygd 04.12.2026, grafikken er i bruk)**
 
 - **Kjøpes i Dekoringen** og kommer som en **tapetrull** i lageret, slik pynten kommer i en pakke. Trykk på rullen for å sette tapeten opp på bakveggen. Det krever at boden har bakvegg.
 - **Seks motiver:** Klassisk jul, Grangrønn, Vintermagi, Pepperkakejul, Norsk jul og Julenatt.
@@ -983,6 +983,13 @@ En vegg man kan kjøpe til boden, med hyller oppå. Den fyller bare bodrammen og
   - **Virkning:** bare pynt i første omgang.
   - **Pris:** 499–999 kr per rull.
   - **Eksklusive tapeter** kan bare vinnes, sammen med en premie (se under).
+- **Bygd 04.12.2026** (`shared/wallpaper.ts`):
+  - Seks ruller i Dekoringen (egen seksjon nederst): Klassisk jul 499, Grangrønn 599, Vintermagi 699, Pepperkakejul 799, Norsk jul 899 og Julenatt 999 kr. Rullen er 2×4 ruter og kommer i pappkartongen.
+  - Trykk på rullen åpner et kort med «Sett opp tapeten». Krever bakvegg. Den gamle tapeten kommer tilbake som rull under disken (eller ved boden når det er fullt).
+  - Fyren river den ned i Meldinger for 200 kr kontant, med en gang. Rullen kommer tilbake.
+  - Tapeten lagres i bakveggen (`stalls.wall`, feltet `tapet`) og følger boden når den selges.
+  - Synes i vinduet «Bakveggen» (mellom veggen og hyllene) og forfra gjennom boden (scenelaget `bakvegg/scene-*.png`, så tapeten med masken, så premiene).
+  - Gulltapet, Lykketapet og Nattapet kommer som rull sammen med premien.
 
 **Premier (vandrepokaler)**
 
@@ -1030,7 +1037,7 @@ Premiene står på premiehylla øverst på bakveggen, som følger med veggen.
   - Premieeska kommer under disken i boden du er i, eller ved boden hvis det er fullt. Premien kan ikke kastes eller selges.
   - Premiehylla i vinduet «Bakveggen» har 6 plasser. Forfra ser kundene premiene gjennom boden, under taket.
   - Hele markedet får vite om premiene, unntatt Nattens konge.
-  - De eksklusive tapetene er notert i tabellen `prizes` (kolonnen `tapet`) og leveres når tapetene er bygd.
+  - De eksklusive tapetene kommer som rull sammen med premieeska (bygd 04.12.2026).
   - Snokere tar ikke premier fra premiehylla.
 
 ### 12.11 Ansatte (idé, 03.12.2026, mål 2027)
