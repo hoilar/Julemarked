@@ -2380,7 +2380,10 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 @keyframes ball-shake { 0%, 100% { translate: 0 0; } 25% { translate: -2px 1px; } 75% { translate: 2px -1px; } }
 @keyframes ball-lock { 0% { scale: 1.45; } 100% { scale: 1; } }
 .lotto-reveal-status { margin: 2px 0; min-height: 1.4em; font-size: 0.95rem; }
-.lotto-reveal-tickets { max-height: 30vh; overflow-y: auto; width: 100%; align-items: center; }
+.lotto-reveal-tickets { max-height: 30vh; overflow-y: auto; width: 100%; align-items: center; scrollbar-width: thin; scrollbar-color: rgba(255, 215, 106, 0.6) transparent; }
+.lotto-reveal-tickets::-webkit-scrollbar { width: 6px; }
+.lotto-reveal-tickets::-webkit-scrollbar-track { background: transparent; }
+.lotto-reveal-tickets::-webkit-scrollbar-thumb { background: rgba(255, 215, 106, 0.6); border-radius: 3px; }
 .lotto-reveal-tickets li { padding: 2px 8px; border-radius: 8px; }
 .lotto-reveal-tickets li.won { background: rgba(159, 224, 168, 0.18); }
 .lotto-reveal-close { margin-top: 4px; }
