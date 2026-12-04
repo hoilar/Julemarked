@@ -985,7 +985,7 @@ const rare = (chance: number) => ({ rare: chance });
 export const PRODUCTS: Product[] = [
   // --- Med egne tegninger ---
   //   id                  navn                      emoji fil                  w  h  inn  pris  etterspørsel  produsent  kategori
-  { ...good('glogg', 'Gløgg (kopp)', '🍷', 'glogg-kopp', 2, 2, 12, 45, 2.2, 'Glødeverket', 'drikke'), craftedOnly: true }, // varmes av flaske i kjelen
+  { ...good('glogg', 'Gløgg (kopp)', '🍷', 'glogg-kopp', 1, 1, 12, 45, 2.2, 'Glødeverket', 'drikke'), craftedOnly: true }, // varmes av flaske i kjelen
   good('pepperkake_stjerne', 'Pepperkakestjerne', '⭐', 'pepperkake-stjerne', 1, 1, 6, 25, 2.0, 'Kakefabrikken', 'kaker'),
   good('pepperkake_hjerte', 'Pepperkakehjerte', '❤️', 'pepperkake-hjerte', 1, 1, 8, 35, 1.6, 'Kakefabrikken', 'kaker'),
   good('drops', 'Polkadrops', '🍬', 'drops', 1, 1, 4, 15, 2.2, 'Søtt & Co', 'godteri'),
@@ -1070,18 +1070,18 @@ export const PRODUCTS: Product[] = [
     },
   }),
   // Drikke
-  vare('kakao', 'Varm kakao', '☕', 2, 2, 6, 39, 2.0, 'Hjemmelaget', 'drikke', crafted),
+  vare('kakao', 'Varm kakao', '☕', 1, 1, 6, 39, 2.0, 'Hjemmelaget', 'drikke', crafted),
   // Drikker fra kjelen (shared/recipes.ts).
-  vare('julekaffe', 'Julekaffe', '☕', 2, 2, 7, 45, 1.6, 'Hjemmelaget', 'drikke', crafted),
-  vare('julete', 'Julete', '🍵', 2, 2, 5, 35, 1.4, 'Hjemmelaget', 'drikke', crafted),
+  vare('julekaffe', 'Julekaffe', '☕', 1, 1, 7, 45, 1.6, 'Hjemmelaget', 'drikke', crafted),
+  vare('julete', 'Julete', '🍵', 1, 1, 5, 35, 1.4, 'Hjemmelaget', 'drikke', crafted),
   vare('julebrus', 'Julebrus', '🥤', 1, 2, 12, 35, 1.6, 'Bryggeriet', 'drikke'),
   // Alkohol (krever skjenkebevilling, se shared/liquor.ts). Vodka og rødvin er også råvarer i kjelen.
   vare('vodka', 'Vodka', '🍸', 2, 3, 180, 499, 0.3, 'Nordlys Brenneri', 'alkohol', { sprite: 1.15 }), // bildet på bordet som før (1 rute bred)
   vare('rodvin', 'Rødvin', '🍷', 2, 3, 90, 289, 0.45, 'Vinkjelleren', 'alkohol', { sprite: 1.15 }), // bildet på bordet som før (1 rute bred)
   vare('eplecider', 'Eplecider', '🍏', 2, 3, 25, 89, 1.0, 'Fjordsideriet', 'alkohol', { sprite: 1.15 }), // bildet på bordet som før (1 rute bred)
   vare('varm_cider', 'Varm eplecider', '🍯', 1, 1, 7, 65, 1.4, 'Hjemmelaget', 'alkohol', crafted),
-  vare('koseglogg', 'Kosegløgg', '🍷', 2, 2, 24, 89, 1.6, 'Hjemmelaget', 'alkohol', crafted),
-  vare('styrkeglogg', 'Styrkegløgg', '🔥', 2, 2, 40, 119, 1.3, 'Hjemmelaget', 'alkohol', crafted),
+  vare('koseglogg', 'Kosegløgg', '🍷', 1, 1, 24, 89, 1.6, 'Hjemmelaget', 'alkohol', crafted),
+  vare('styrkeglogg', 'Styrkegløgg', '🔥', 1, 1, 40, 119, 1.3, 'Hjemmelaget', 'alkohol', crafted),
   // Lugubert: selges bare om natta, skaffes av Fyren bak containeren (se shared/dealer.ts).
   vare('smuglersigaretter', 'Smuglersigaretter', '🚬', 1, 1, 40, 129, 1.2, 'Uten avgiftsmerke', 'lugubert', {
     ...shady(['Noen la merke til at sigarettene hos {stall} mangler avgiftsmerke.', 'Det går rykter om billige sigaretter fra {stall}.']),
@@ -1120,7 +1120,7 @@ export const PRODUCTS: Product[] = [
   // Grafikk: GFX_assets/planlagte/hemmelige-oppskrifter/LEVERANSE.md.
   vare('fattigmann', 'Fru Kvists fattigmann', '🥨', 1, 1, 5, 39, 1.6, 'Hjemmelaget', 'kaker', crafted),
   vare('bergs_knekk', 'Bergs nøtteknekk', '🥜', 1, 1, 8, 49, 1.4, 'Hjemmelaget', 'godteri', crafted),
-  vare('rolfs_kakao', 'Rolfs pendlerkakao', '☕', 2, 2, 6, 55, 1.8, 'Hjemmelaget', 'drikke', crafted),
+  vare('rolfs_kakao', 'Rolfs pendlerkakao', '☕', 1, 1, 6, 55, 1.8, 'Hjemmelaget', 'drikke', crafted),
   vare('direktorpunsj', 'Direktørens julepunsj', '🥃', 2, 2, 40, 169, 1.0, 'Hjemmelaget', 'alkohol', crafted),
   // Bestemor Gunns hemmelige oppskrift (shared/gunn.ts). Hjemmebrent i medisinflaske: «Den er god for halsen, vennen.»
   vare('hostesaft', 'Bestemors hostesaft', '🧴', 1, 2, 60, 329, 0.8, 'Hjemmelaget', 'lugubert', {
@@ -1449,7 +1449,18 @@ export const ITEM_TYPES: Record<string, ItemType> = Object.fromEntries(
  * varen tar. 1 = som nå; 1,5 = 50 % større (kan stikke litt utenfor ruta); 0,8 = mindre.
  * Gjelder under disken, i esker/maskiner og på bordet. Eksempel: `votter: 1.2`.
  */
-export const ART_SCALE: Record<string, number> = {};
+export const ART_SCALE: Record<string, number> = {
+  // Varm drikke i kopp tar én rute (som varm eplecider), men tegnes litt større enn ruta: en mellomting mellom
+  // den gamle 2×2-koppen og den lille cideren (04.12.2026). Gløggkoppen er tegnet bredere, så den skaleres mindre.
+  glogg: 1.25,
+  varm_cider: 1.35,
+  kakao: 1.35,
+  julekaffe: 1.3,
+  julete: 1.3,
+  koseglogg: 1.35,
+  styrkeglogg: 1.35,
+  rolfs_kakao: 1.35,
+};
 export const artScale = (typeId: string) => ART_SCALE[typeId] ?? 1;
 
 /** Bordet: 31 kolonner × 6 rader (rad 0 = bakerst). Kolonnene er like brede som rutene under disken. */

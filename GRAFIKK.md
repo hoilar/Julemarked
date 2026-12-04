@@ -1,6 +1,6 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
-## Pynten som henger fra takbjelken – ny eksport bestilt (04.12.2026)
+## Pynten som henger fra takbjelken – ny eksport levert (04.12.2026)
 
 **Problemet:** pynten på plassene `bjelke-1` til `bjelke-5` ser strukket og uskarp ut, både på boden og i Dekoringen.
 `tools/dekor-itemstil.py` presset originalene inn i omrisset til de gamle bildene, så forholdet mellom høyde og
@@ -17,7 +17,7 @@ bare 1×, men boden vises større enn 1536 px på de fleste skjermer.
 - **Opphenget** (snora eller båndet) skal fortsatt treffe øvre bildekant midt på, som i dag.
 - Samme pikselstørrelse og palett som resten av pynten, tydelig mørk kontur, transparent bakgrunn.
 
-| Fil i `client/public/art/bodfront/` | I dag | Nytt lerret (2×) | Motiv |
+| Fil i `client/public/art/bodfront/` | Tidligere lerret | Nytt lerret (2×) | Motiv |
 |---|---|---|---|
 | `d03-julekuler.png` | 60×120 | 120×240 | Tre julekuler i snor (rød, grønn, gull) |
 | `d04-pepperkakehjerter.png` | 50×110 | 100×220 | To pepperkakehjerter på rødt bånd |
@@ -30,10 +30,12 @@ bare 1×, men boden vises større enn 1536 px på de fleste skjermer.
 | `h01-kvist-engel.png` | 60×110 | 120×220 | Fru Kvists heklede engel (historiepynt) |
 | `h04-berg-hjerte.png` | 60×110 | 120×220 | Ungenes pepperkakehjerte (historiepynt) |
 
-**Kontroll:** hver pynt på `bod/hovedgate-front.png` i 100 % og 150 %, og kortene i Dekoringen ved siden av
-`d10-grankrans.png`. Pass på at ingen av dem ser høyere og smalere ut enn originalen. Kjør `tools/spillbilder.py`
-etter levering.
+**Kontrollert:** Alle ti motivene er vist på Hovedgata i 100 og 150 %, og på kort etter Dekoringens bildestørrelse,
+med grankransen som referanse. Opphengene treffer øvre bildekant midt på. Adventsstjernen og lyslaget bruker samme
+160 × 240-lerret, og gløden ligger over stjernens sentrum. Spillbilder er oppdatert.
 
+Kontrollark, hele bodbilder og eksportmål ligger i `GFX_assets/planlagte/bodfront/bjelke-2x/`.
+Ny eksport kjøres med `py tools/dekor-bjelke.py --lever`.
 
 ## Premiene og de eksklusive tapetene – grafikk klar (04.12.2026)
 

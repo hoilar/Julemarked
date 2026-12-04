@@ -101,14 +101,14 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 
 | Vare | id | Str. | Innkjøp | Kundepris | Ettersp. | Produsent | Skaffes | Merknad | Bilde |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 🍷 Gløgg (kopp) | `glogg` | 2×2 | 12 kr | 45 kr | 2.2 | Glødeverket | Lages: Kokeplate med kjele (Varm gløgg, 4 stk) | kan bare lages | `goods/glogg-kopp.png` |
+| 🍷 Gløgg (kopp) | `glogg` | 1×1 | 12 kr | 45 kr | 2.2 | Glødeverket | Lages: Kokeplate med kjele (Varm gløgg, 4 stk) | kan bare lages, bildeskala 1.25 | `goods/glogg-kopp.png` |
 | 🍷 Gløgg (flaske) | `gloggflaske` | 2×3 | 50 kr | 169 kr | 0.6 | Glødeverket | Nettbutikkene |  | `goods/glogg-flaske.png` |
-| ☕ Varm kakao | `kakao` | 2×2 | 6 kr | 39 kr | 2 | Hjemmelaget | Lages: Kokeplate med kjele (Varm kakao, 4 stk) | kan bare lages | `goods/kakao.png` |
-| ☕ Julekaffe | `julekaffe` | 2×2 | 7 kr | 45 kr | 1.6 | Hjemmelaget | Lages: Kokeplate med kjele (Julekaffe, 6 stk) | kan bare lages | `goods/julekaffe.png` |
-| 🍵 Julete | `julete` | 2×2 | 5 kr | 35 kr | 1.4 | Hjemmelaget | Lages: Kokeplate med kjele (Julete, 4 stk) | kan bare lages | `goods/julete.png` |
+| ☕ Varm kakao | `kakao` | 1×1 | 6 kr | 39 kr | 2 | Hjemmelaget | Lages: Kokeplate med kjele (Varm kakao, 4 stk) | kan bare lages, bildeskala 1.35 | `goods/kakao.png` |
+| ☕ Julekaffe | `julekaffe` | 1×1 | 7 kr | 45 kr | 1.6 | Hjemmelaget | Lages: Kokeplate med kjele (Julekaffe, 6 stk) | kan bare lages, bildeskala 1.3 | `goods/julekaffe.png` |
+| 🍵 Julete | `julete` | 1×1 | 5 kr | 35 kr | 1.4 | Hjemmelaget | Lages: Kokeplate med kjele (Julete, 4 stk) | kan bare lages, bildeskala 1.3 | `goods/julete.png` |
 | 🥤 Julebrus | `julebrus` | 1×2 | 12 kr | 35 kr | 1.6 | Bryggeriet | Nettbutikkene |  | `goods/julebrus.png` ↓ |
 | 🍵 Varm eplemost | `eplemost_varm` | 1×1 | 4 kr | 35 kr | 1.6 | Hjemmelaget | Lages: Kokeplate med kjele (Varm eplemost, 4 stk) | kan bare lages | `goods/eplemost-varm.png` ↓ |
-| ☕ Rolfs pendlerkakao | `rolfs_kakao` | 2×2 | 6 kr | 55 kr | 1.8 | Hjemmelaget | Lages: Kokeplate med kjele (Rolfs pendlerkakao, 5 stk) | kan bare lages | `goods/rolfs-kakao.png` |
+| ☕ Rolfs pendlerkakao | `rolfs_kakao` | 1×1 | 6 kr | 55 kr | 1.8 | Hjemmelaget | Lages: Kokeplate med kjele (Rolfs pendlerkakao, 5 stk) | kan bare lages, bildeskala 1.35 | `goods/rolfs-kakao.png` |
 
 ### 🍷 Alkohol (7)
 
@@ -117,9 +117,9 @@ Størrelse er i ruter (bredde×høyde). Bildestiene er under `client/public/art/
 | 🍸 Vodka | `vodka` | 2×3 | 180 kr | 499 kr | 0.3 | Nordlys Brenneri | Nettbutikkene |  | `goods/vodka.png` ↓ |
 | 🍷 Rødvin | `rodvin` | 2×3 | 90 kr | 289 kr | 0.45 | Vinkjelleren | Nettbutikkene |  | `goods/rodvin.png` ↓ |
 | 🍏 Eplecider | `eplecider` | 2×3 | 25 kr | 89 kr | 1 | Fjordsideriet | Nettbutikkene |  | `goods/eplecider.png` ↓ |
-| 🍯 Varm eplecider | `varm_cider` | 1×1 | 7 kr | 65 kr | 1.4 | Hjemmelaget | Lages: Kokeplate med kjele (Varm eplecider, 4 stk) | kan bare lages | `goods/varm-cider.png` ↓ |
-| 🍷 Kosegløgg | `koseglogg` | 2×2 | 24 kr | 89 kr | 1.6 | Hjemmelaget | Lages: Kokeplate med kjele (Kosegløgg, 6 stk) | kan bare lages | `goods/koseglogg.png` |
-| 🔥 Styrkegløgg | `styrkeglogg` | 2×2 | 40 kr | 119 kr | 1.3 | Hjemmelaget | Lages: Kokeplate med kjele (Styrkegløgg, 8 stk) | kan bare lages | `goods/styrkeglogg.png` |
+| 🍯 Varm eplecider | `varm_cider` | 1×1 | 7 kr | 65 kr | 1.4 | Hjemmelaget | Lages: Kokeplate med kjele (Varm eplecider, 4 stk) | kan bare lages, bildeskala 1.35 | `goods/varm-cider.png` ↓ |
+| 🍷 Kosegløgg | `koseglogg` | 1×1 | 24 kr | 89 kr | 1.6 | Hjemmelaget | Lages: Kokeplate med kjele (Kosegløgg, 6 stk) | kan bare lages, bildeskala 1.35 | `goods/koseglogg.png` |
+| 🔥 Styrkegløgg | `styrkeglogg` | 1×1 | 40 kr | 119 kr | 1.3 | Hjemmelaget | Lages: Kokeplate med kjele (Styrkegløgg, 8 stk) | kan bare lages, bildeskala 1.35 | `goods/styrkeglogg.png` |
 | 🥃 Direktørens julepunsj | `direktorpunsj` | 2×2 | 40 kr | 169 kr | 1 | Hjemmelaget | Lages: Kokeplate med kjele (Direktørens julepunsj, 8 stk) | kan bare lages | `goods/direktorpunsj.png` |
 
 ### 🕶️ Lugubert (9)
@@ -223,7 +223,7 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🚘 ID Fuzz | `bil_fuzz` | 4×4 | 0 kr | rommer 12×6 · 12 min per tur, batteri | Bilbutikken | `biler/bil-fuzz.png`<br>`biler/bil-fuzz-apen.png` |
 | 🎁 Premieeske | `premieeske` | 3×3 | 0 kr | rommer 2×2 | Klas Olsen | `premier/premieeske.png`<br>`premier/premieeske-apen.png` |
 
-## Verktøy (61)
+## Verktøy (70)
 
 | Ting | id | Str. | Pris | Info | Skaffes | Bilde |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -244,14 +244,14 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🗝️ Blank nøkkel | `blank_nokkel` | 2×2 | 30 kr | Et nøkkelemne uten tagger. | Fyren bak containeren | `verktoy/blank-nokkel.png` |
 | ⭐ Halmstjerne på mønet | `pynt_stjerne_halm` | 2×2 | 149 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d01-stjerne-halm.png` |
 | 🌟 Messingstjerne på mønet | `pynt_stjerne_messing` | 2×2 | 299 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d02-stjerne-messing.png` |
-| 🔴 Julekuler i snor | `pynt_julekuler` | 1×2 | 69 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d03-julekuler.png` |
-| 🤎 Pepperkakehjerter | `pynt_pepperkakehjerter` | 1×2 | 49 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d04-pepperkakehjerter.png` |
-| ✨ Liten halmstjerne | `pynt_halmstjerne_1` | 1×2 | 39 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d05-halmstjerne-1.png` |
-| ✨ Halmstjerne, mønstret | `pynt_halmstjerne_2` | 1×2 | 39 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d05-halmstjerne-2.png` |
-| ❤️ Hjerte i tre | `pynt_trehjerte` | 1×2 | 59 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d06-trehjerte.png` |
+| 🔴 Julekuler i snor | `pynt_julekuler` | 1×2 | 69 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d03-julekuler.png` ↓ |
+| 🤎 Pepperkakehjerter | `pynt_pepperkakehjerter` | 1×2 | 49 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d04-pepperkakehjerter.png` ↓ |
+| ✨ Liten halmstjerne | `pynt_halmstjerne_1` | 1×2 | 39 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d05-halmstjerne-1.png` ↓ |
+| ✨ Halmstjerne, mønstret | `pynt_halmstjerne_2` | 1×2 | 39 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d05-halmstjerne-2.png` ↓ |
+| ❤️ Hjerte i tre | `pynt_trehjerte` | 1×2 | 59 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d06-trehjerte.png` ↓ |
 | 🌿 Misteltein | `pynt_misteltein` | 1×2 | 79 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d07-misteltein.png` ↓ |
-| 🔔 Små bjeller | `pynt_bjeller` | 1×2 | 59 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d08-bjeller.png` |
-| ⭐ Adventsstjerne | `pynt_adventsstjerne` | 2×2 | 199 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d09-adventsstjerne.png` |
+| 🔔 Små bjeller | `pynt_bjeller` | 1×2 | 59 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d08-bjeller.png` ↓ |
+| ⭐ Adventsstjerne | `pynt_adventsstjerne` | 2×2 | 199 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d09-adventsstjerne.png` ↓ |
 | 🎄 Grankrans på stolpen | `pynt_grankrans` | 2×2 | 149 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d10-grankrans.png` |
 | 🌾 Julenek | `pynt_julenek` | 1×3 | 99 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d11-julenek.png` ↓ |
 | 🌲 Granbar rundt stolpen (v.) | `pynt_granbar_venstre` | 1×3 | 89 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d12-granbar-venstre.png` ↓ |
@@ -270,10 +270,10 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 🔥 Utefakkel | `pynt_utefakkel` | 1×3 | 129 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d24-utefakkel.png` |
 | 🏮 Lykt på bakken | `pynt_bakkelykt` | 1×2 | 179 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d25-bakkelykt.png` ↓ |
 | 🪵 Vedstabel | `pynt_vedstabel` | 3×2 | 159 kr | Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/d26-vedstabel.png` |
-| 👼 Fru Kvists heklede engel | `pynt_kvist_engel` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h01-kvist-engel.png` |
+| 👼 Fru Kvists heklede engel | `pynt_kvist_engel` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h01-kvist-engel.png` ↓ |
 | 🖍️ Emmas tegning | `pynt_emma_tegning` | 2×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h02-emma-tegning.png` ↓ |
 | 🏅 Messingskilt fra direktøren | `pynt_direktor_skilt` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h03-direktor-skilt.png` ↓ |
-| 💝 Ungenes pepperkakehjerte | `pynt_berg_hjerte` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h04-berg-hjerte.png` |
+| 💝 Ungenes pepperkakehjerte | `pynt_berg_hjerte` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h04-berg-hjerte.png` ↓ |
 | 📰 Innrammet forside | `pynt_penn_forside` | 2×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h05-penn-forside.png` ↓ |
 | 🪧 Skilt: «Rolf anbefaler» | `pynt_rask_skilt` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h06-rask-skilt.png` ↓ |
 | 🔵 Noras blå lykt | `pynt_nora_lykt` | 1×2 | 0 kr | Historiepynt. Trykk på den for å henge den opp på fronten av boden. | Klas Olsen | `bodfront/h07-nora-lykt.png` ↓ |
@@ -288,6 +288,15 @@ Kjøpes hos Klas Olsen og trekker strøm fra grenuttaket.
 | 📖 Premie: Historieforteller | `premie_historieforteller` | 2×2 | 0 kr | Fullførte tre historier med stamkundene. | Klas Olsen | `premier/historieforteller.png` |
 | 🎱 Premie: Lotterivinner | `premie_lotterivinner` | 2×2 | 0 kr | Vant i julelotteriet. | Klas Olsen | `premier/lotterivinner.png` |
 | 🌙 Premie: Nattens konge | `premie_nattens_konge` | 2×2 | 0 kr | Solgte mest om natta av det som ikke tåler dagslys. | Klas Olsen | `premier/nattens-konge.png` |
+| 🧻 Tapetrull: Klassisk jul | `tapet_klassisk` | 2×4 | 499 kr | Dyp julerød med små gullprikker og noen blinkende stjerner. Trykk på rullen for å sette tapeten opp på bakveggen. | Klas Olsen | `tapet/klassisk-rull.png` |
+| 🧻 Tapetrull: Grangrønn | `tapet_grangronn` | 2×4 | 599 kr | Mørk grangrønn med granbar, kongler og snøprikker. Trykk på rullen for å sette tapeten opp på bakveggen. | Klas Olsen | `tapet/grangronn-rull.png` |
+| 🧻 Tapetrull: Vintermagi | `tapet_vintermagi` | 2×4 | 699 kr | Lys isblå med snøkrystaller i alle størrelser. Trykk på rullen for å sette tapeten opp på bakveggen. | Klas Olsen | `tapet/vintermagi-rull.png` |
+| 🧻 Tapetrull: Pepperkakejul | `tapet_pepperkake` | 2×4 | 799 kr | Kremfarget med pepperkakehus, hjerter og polkagris. Trykk på rullen for å sette tapeten opp på bakveggen. | Klas Olsen | `tapet/pepperkake-rull.png` |
+| 🧻 Tapetrull: Norsk jul | `tapet_norsk` | 2×4 | 899 kr | Lusekoftemønster i rødt og hvitt. Trykk på rullen for å sette tapeten opp på bakveggen. | Klas Olsen | `tapet/norsk-rull.png` |
+| 🧻 Tapetrull: Julenatt | `tapet_julenatt` | 2×4 | 999 kr | Nattblå med gylne stjerner. Trykk på rullen for å sette tapeten opp på bakveggen. | Klas Olsen | `tapet/julenatt-rull.png` |
+| 🧻 Tapetrull: Gulltapet | `tapet_gull` | 2×4 | 0 kr | Bare for den som har ledet sesongen. Trykk på rullen for å sette tapeten opp på bakveggen. | Klas Olsen | `tapet/gull-rull.png` |
+| 🧻 Tapetrull: Lykketapet | `tapet_lykke` | 2×4 | 0 kr | Bare for lotterivinnere. Trykk på rullen for å sette tapeten opp på bakveggen. | Klas Olsen | `tapet/lykke-rull.png` |
+| 🧻 Tapetrull: Nattapet | `tapet_natt` | 2×4 | 0 kr | Bare for nattens konge. Noe kikker fram. Trykk på rullen for å sette tapeten opp på bakveggen. | Klas Olsen | `tapet/natt-rull.png` |
 
 ## Elektrisk (16)
 
