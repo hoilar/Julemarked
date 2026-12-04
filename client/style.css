@@ -2069,6 +2069,8 @@ body.night .speaker { filter: brightness(0.85) drop-shadow(0 0.3cqw 0.3cqw rgba(
 button.decor { pointer-events: auto; cursor: pointer; }
 /* Diskkanten (løper, flagg, skinnfell) ligger oppå bordplata, som tegnes som eget lag (.table-front) over pynten. */
 .decor-kant { z-index: 1; }
+/* Pynten på sidepanelene og stolpene ligger foran diskkanten (decorView legger kanten først). */
+.decor-panel, .decor-stolpe { z-index: 1; }
 /* Kunstig skygge under pynten på bakken: en mørk kopi av bildet, lagt bakover på bakken (følger formen),
    pluss en myk kontaktskygge rett under foten. */
 .decor .decor-shadow { transform-origin: 50% 100%; transform: skewX(-50deg) scaleY(0.3); filter: brightness(0) blur(1.5px); opacity: 0.32; }
@@ -2540,7 +2542,9 @@ body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 
 .wall-prizes { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .prize-grid { position: relative; background: rgba(0, 0, 0, 0.15); border-bottom: 3px solid #3b2412; }
 .prize-hint { font-size: 0.65rem; opacity: 0.85; }
-.prize-row { position: absolute; left: 30%; width: 48%; top: 31%; height: 8%; z-index: 0; pointer-events: none; border-bottom: 0.5cqw solid #4a2c15; background: linear-gradient(transparent 70%, rgba(0, 0, 0, 0.25)); }
+/* I vinduet står premiene litt høyere, så de hviler på hylla i bildet. */
+.wall-prizes.art .prize-grid { top: -0.6cqw; }
+.prize-row { position: absolute; left: 30%; width: 48%; top: 32.2%; height: 8%; z-index: 0; pointer-events: none; border-bottom: 0.5cqw solid #4a2c15; background: linear-gradient(transparent 70%, rgba(0, 0, 0, 0.25)); }
 .prize-row.art { border: 0; background: none; }
 .prize-front { position: absolute; bottom: 0; width: calc(100% / 6); height: 100%; display: grid; place-items: end center; pointer-events: auto; }
 .prize-front .sprite { max-width: 80%; max-height: 100%; font-size: 3.2cqw; line-height: 1; }
@@ -2548,6 +2552,8 @@ body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 
 /* Tapet på bakveggen (konseptet 12.10, shared/wallpaper.ts): vegg → tapet → hyller. */
 .wall-tapet { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; image-rendering: pixelated;
   background: url('/art/tapet/skygge.png') 0 0 / var(--tile-size) var(--tile-size) repeat, var(--tile) 0 0 / var(--tile-size) var(--tile-size) repeat; }
+/* Hylleplanken (y 409–434 av 1024) tegnes en gang til over tapeten: vegg → tapet → hylle → premier. */
+.wall-shelf-front { clip-path: inset(39.9% 0 57.6% 0); }
 .wall-scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; image-rendering: pixelated; }
 .wall-tapet-front { position: absolute; inset: 0; z-index: 0; pointer-events: none; image-rendering: pixelated;
   background: url('/art/tapet/skygge.png') 0 0 / 8% auto repeat, var(--tile) 0 0 / 8% auto repeat;

@@ -1,5 +1,40 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Pynten som henger fra takbjelken – ny eksport bestilt (04.12.2026)
+
+**Problemet:** pynten på plassene `bjelke-1` til `bjelke-5` ser strukket og uskarp ut, både på boden og i Dekoringen.
+`tools/dekor-itemstil.py` presset originalene inn i omrisset til de gamle bildene, så forholdet mellom høyde og
+bredde ble feil. Julekulene er for eksempel tegnet 1:2, men står i en ramme på 38×116 (1:3). Bildene er dessuten
+bare 1×, men boden vises større enn 1536 px på de fleste skjermer.
+
+**Bestilling:** lag de ti bildene på nytt fra originalene i `GFX_assets/planlagte/bodfront/ny-itemstil/originaler/`
+(historiepynten fra sine egne originaler).
+
+- **Behold forholdet** mellom høyde og bredde i originalen. Motivet skal ikke strekkes eller klemmes.
+- **Lerret i 2×:** dobbel størrelse av det som står under. Spillet viser bildet i samme størrelse som før
+  (`w`/`h` i `shared/decor.ts`), så 2× gir skarpere piksler uten å flytte noe. Får motivet ikke plass i lerretet
+  med riktig forhold, gjør det smalere, ikke høyere.
+- **Opphenget** (snora eller båndet) skal fortsatt treffe øvre bildekant midt på, som i dag.
+- Samme pikselstørrelse og palett som resten av pynten, tydelig mørk kontur, transparent bakgrunn.
+
+| Fil i `client/public/art/bodfront/` | I dag | Nytt lerret (2×) | Motiv |
+|---|---|---|---|
+| `d03-julekuler.png` | 60×120 | 120×240 | Tre julekuler i snor (rød, grønn, gull) |
+| `d04-pepperkakehjerter.png` | 50×110 | 100×220 | To pepperkakehjerter på rødt bånd |
+| `d05-halmstjerne-1.png` | 50×100 | 100×200 | Liten halmstjerne på gullsnor |
+| `d05-halmstjerne-2.png` | 50×100 | 100×200 | Mønstret halmstjerne |
+| `d06-trehjerte.png` | 50×100 | 100×200 | Utskåret trehjerte med rød sløyfe |
+| `d07-misteltein.png` | 70×90 | 140×180 | Misteltein med rød sløyfe |
+| `d08-bjeller.png` | 40×90 | 80×180 | Messingbjeller i rødt bånd |
+| `d09-adventsstjerne.png` + `d09b-adventsstjerne-lys.png` | 80×120 | 160×240 | Papirstjerne og lyslaget (samme lerret) |
+| `h01-kvist-engel.png` | 60×110 | 120×220 | Fru Kvists heklede engel (historiepynt) |
+| `h04-berg-hjerte.png` | 60×110 | 120×220 | Ungenes pepperkakehjerte (historiepynt) |
+
+**Kontroll:** hver pynt på `bod/hovedgate-front.png` i 100 % og 150 %, og kortene i Dekoringen ved siden av
+`d10-grankrans.png`. Pass på at ingen av dem ser høyere og smalere ut enn originalen. Kjør `tools/spillbilder.py`
+etter levering.
+
+
 ## Premiene og de eksklusive tapetene – grafikk klar (04.12.2026)
 
 Premiene (konseptet 12.10, «Premier») er **gjenstander** med eget ikon i lageret. De kommer i en **premieeske**,

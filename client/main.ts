@@ -1788,7 +1788,10 @@ function wallScene(s: GameState, stall: StallPublic): string {
   const street = streetOfStall(s, stall.id);
   const tapet = stall.wall.tapet && WALLPAPER_BY_ID[stall.wall.tapet];
   return `<img class="wall-scene" src="/art/bakvegg/scene-${street}.png" alt="" draggable="false">${
-    tapet ? `<div class="wall-tapet-front" style="--tile:url('${tileOf(tapet.id)}');--mask:url('/art/tapet/maske-${street}.png')" title="${esc(tapet.name)}"></div>` : ''
+    tapet
+      ? `<div class="wall-tapet-front" style="--tile:url('${tileOf(tapet.id)}');--mask:url('/art/tapet/maske-${street}.png')" title="${esc(tapet.name)}"></div>
+         <img class="wall-scene wall-shelf-front" src="/art/bakvegg/scene-${street}.png" alt="" draggable="false">`
+      : ''
   }`;
 }
 
@@ -1881,8 +1884,7 @@ function wallPanel(s: GameState, n: number): string {
     const tapet = wall.tapet && WALLPAPER_BY_ID[wall.tapet];
     const paper = tapet ? `<div class="wall-tapet" style="--tile:url('${tileOf(tapet.id)}');--tile-size:${4 * cell}cqw"></div>` : '';
     body = `${prizes}<div class="wall-grid${WALL_ART ? ` art ${street}` : ''}" style="width:${area.w * cell}cqw;height:${WALL_GRID.rows * cell}cqw">${paper}${shelves}</div>
-      <div class="pot-label">${shelvesBought(wall)} av ${all} hyller${shelvesBought(wall) < all ? ` · neste koster ${kr(next)}` : ''}. Dra esker, kasser og maskiner hit, eller bruk ⬆️ i vinduet deres.
-      ${tapet ? `Tapet: ${esc(tapet.name)}. ${esc(DEALER.short)} river den ned for ${kr(TAPET_REMOVE)} (Meldinger).` : 'Tapet får du i Dekoringen.'}</div>`;
+      <div class="pot-label">${shelvesBought(wall)} / ${all}</div>`;
   }
   return `
   <div class="box-panel wall-panel" data-panel="wall" style="left:${pos.x}%;top:${pos.y}%;z-index:${20 + n}">
@@ -4616,7 +4618,9 @@ function klasView(s: GameState): string {
  */
 function decorView(stall: StallPublic, own: boolean): string {
   const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
+  // Diskkanten (løper, flagg) først, så pynten på sidepanelene og stolpene havner foran den.
   return Object.entries(stall.decor ?? {})
+    .sort(([a], [b]) => Number(DECOR_SLOT_BY_ID[b]?.spot === 'kant') - Number(DECOR_SLOT_BY_ID[a]?.spot === 'kant'))
     .map(([slotId, id]) => {
       const slot = DECOR_SLOT_BY_ID[slotId];
       const d = DECOR_BY_ID[id];
