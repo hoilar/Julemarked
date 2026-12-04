@@ -1750,11 +1750,11 @@ function stallScene(s: GameState, stall: StallPublic, own: boolean): string {
     <div class="tint"></div>
     <div class="world">
     <div class="scene ${behind ? 'own' : 'visit'}" style="--bod: url('${art}')">
-      ${behind ? '' : wallScene(s, stall) + prizeRow(stall)}
+      ${behind ? '' : wallScene(s, stall) + prizeRow(stall) + decorView(stall, own, true)}
       <img class="bod-art" src="${art}" alt="" draggable="false">
       <img class="ground" src="/art/bakke.png" alt="" draggable="false">
       <div class="tint"></div>
-      ${behind ? '' : decorView(stall, own)}
+      ${behind ? '' : decorView(stall, own, false)}
       ${powerView(stall, behind)}
       ${behind ? nailView(s) + mailboxView(s) + deliveriesView(s) : ''}
       <div class="sign"><span>${esc(stall.name)}</span></div>
@@ -4616,10 +4616,12 @@ function klasView(s: GameState): string {
  * adventsstjernen, bakkelykta) gløder når det er mørkt; fakkelen brenner alltid. På din egen front kan du trykke på
  * pynten for å ta den ned.
  */
-function decorView(stall: StallPublic, own: boolean): string {
+/** Pynten foran på boden. `beam`: bare pynten fra takbjelken, som tegnes bak bodbildet så tråden går bak bjelken og skiltet. */
+function decorView(stall: StallPublic, own: boolean, beam: boolean): string {
   const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
   // Diskkanten (løper, flagg) først, så pynten på sidepanelene og stolpene havner foran den.
   return Object.entries(stall.decor ?? {})
+    .filter(([slotId]) => (DECOR_SLOT_BY_ID[slotId]?.spot === 'bjelke') === beam)
     .sort(([a], [b]) => Number(DECOR_SLOT_BY_ID[b]?.spot === 'kant') - Number(DECOR_SLOT_BY_ID[a]?.spot === 'kant'))
     .map(([slotId, id]) => {
       const slot = DECOR_SLOT_BY_ID[slotId];
