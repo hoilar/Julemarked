@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import {
@@ -346,17 +346,25 @@ const MIME: Record<string, string> = {
   '.png': 'image/png',
 };
 
-async function serveStatic(path: string, res: ServerResponse) {
+async function serveStatic(path: string, req: IncomingMessage, res: ServerResponse) {
   const safe = normalize(path).replace(/^(\.\.[/\\])+/, '');
   const file = join(STATIC_DIR, safe === '/' || safe === '\\' ? 'index.html' : safe);
   try {
+    // Mellomlagring (Cloudflare og nettleseren): Vite-filene i /assets/ har innholdsnøkkel i navnet og kan lagres
+    // for alltid. Alt annet (grafikken i /art/, index.html) skal sjekkes hver gang, så en byttet tegning vises
+    // med en gang; uendret fil gir 304 uten innhold.
+    const st = await stat(file);
+    if (!st.isFile()) throw new Error('ikke en fil');
+    const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const cache = safe.replace(/\\/g, '/').startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache';
+    if (req.headers['if-none-match'] === etag) return void res.writeHead(304, { etag, 'cache-control': cache }).end();
     const data = await readFile(file);
-    res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', etag, 'cache-control': cache });
     res.end(data);
   } catch {
     try {
       const data = await readFile(join(STATIC_DIR, 'index.html'));
-      res.writeHead(200, { 'content-type': MIME['.html'] });
+      res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-cache' });
       res.end(data);
     } catch {
       res.writeHead(404).end('Ikke funnet. Kjør «npm run build», eller bruk «npm run dev».');
@@ -372,7 +380,7 @@ const server = createServer(async (req, res) => {
   const handler = routes[`${req.method} ${url.pathname}`];
   if (!handler) {
     if (url.pathname.startsWith('/api/')) return send(res, 404, { error: 'Ukjent endepunkt.' });
-    return serveStatic(url.pathname, res);
+    return serveStatic(url.pathname, req, res);
   }
   try {
     const body = req.method === 'POST' ? await readJson(req) : {};
