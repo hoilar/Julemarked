@@ -441,14 +441,14 @@ const q = {
   moveItem: db.prepare('UPDATE items SET place = ?, box_id = ?, x = ?, y = ? WHERE id = ?'),
   deleteItem: db.prepare('DELETE FROM items WHERE id = ?'),
   // Fremste rad først: det er de kundene ser og tar.
-  // Et pepperkakehus med navn på (bestilling) selges ikke til andre.
+  // Et pepperkakehus med navn på (bestilling) selges ikke til andre. COALESCE: et hus uten state (NULL) må ikke falle ut av NOT (…).
   counterUnits: db.prepare(
-    "SELECT id FROM items WHERE stall_id = ? AND type_id = ? AND place = 'counter' AND NOT (type_id = 'pepperkakehus' AND state LIKE '%\"name\"%') ORDER BY y DESC, x LIMIT ?",
+    "SELECT id FROM items WHERE stall_id = ? AND type_id = ? AND place = 'counter' AND NOT (type_id = 'pepperkakehus' AND COALESCE(state, '') LIKE '%\"name\"%') ORDER BY y DESC, x LIMIT ?",
   ),
   // Samme, men bare «hjemmelaget» (home/forged) eller bare butikkjøpt.
   counterUnitsBy: db.prepare(
     `SELECT id FROM items WHERE stall_id = ? AND type_id = ? AND place = 'counter'
-     AND NOT (type_id = 'pepperkakehus' AND state LIKE '%"name"%')
+     AND NOT (type_id = 'pepperkakehus' AND COALESCE(state, '') LIKE '%"name"%')
      AND (CASE WHEN label IN ('home', 'forged') THEN 1 ELSE 0 END) = ? ORDER BY y DESC, x LIMIT ?`,
   ),
   prices: db.prepare('SELECT product_id, price FROM prices WHERE stall_id = ?'),
@@ -947,7 +947,7 @@ function priceOf(prices: Record<string, number>, productId: string, homemade = f
 /** Står det en hjemmelaget (eller en med «Hjemmelaget» skrevet på) av varen på bordet? */
 function homemadeOnCounter(stallId: number, productId: string): boolean {
   return !!one(
-    db.prepare(`SELECT 1 FROM items WHERE stall_id = ? AND place = 'counter' AND type_id = ? AND label IN ('home', 'forged') AND NOT (type_id = 'pepperkakehus' AND state LIKE '%"name"%')`),
+    db.prepare(`SELECT 1 FROM items WHERE stall_id = ? AND place = 'counter' AND type_id = ? AND label IN ('home', 'forged') AND NOT (type_id = 'pepperkakehus' AND COALESCE(state, '') LIKE '%"name"%')`),
     stallId,
     productId,
   );
