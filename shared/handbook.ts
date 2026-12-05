@@ -21,6 +21,7 @@ import { EXPRESS_MINUTES, FREE_EXPRESS_HOURS, RARE_FROM, RARE_TO, SHIPPING } fro
 import { POLICE } from './snoop.ts';
 import { FUNNET, TAPE_USES } from './funnet.ts';
 import { CHAT_MAX, SMS_PRICE } from './chat.ts';
+import { SLB } from './slb.ts';
 
 export const HANDBOOK_NAME = 'Bodeierhåndboka';
 export const HANDBOOK_PUBLISHER = 'Markedsstyret';
@@ -590,6 +591,25 @@ export const HANDBOOK: HandbookPage[] = [
       `- Hver dag kommer det en samler etter hver sjelden vare, en gang mellom kl. ${COLLECTOR_HOURS.from} og ${COLLECTOR_HOURS.to}. Hen kjøper én uten å blunke.`,
       '- Samleren går dit prisen er best. Er prisen helt urimelig, går hen tomhendt hjem.',
       '- Står den sjeldne varen der, trekker den folk som kjøper andre ting. Selg den, eller sett en stiv pris og la den stå som blikkfang?',
+    ],
+  },
+  {
+    id: 'slb',
+    title: SLB.name,
+    emoji: '📊',
+    secret: true,
+    hint: 'Noen teller alt, også det du har glemt …',
+    unlock: [new RegExp(`^📋 .* fra ${SLB.name}`), new RegExp(`^✉️ Et brev fra ${SLB.name}`)],
+    body: [
+      `En dame med skriveplate og adgangskort fra ${SLB.name} kan stikke innom boden noen ganger i desember. Hun vil vite hva temperaturen eller strømprisen var en dag for litt siden.`,
+      '- Svaret står i avisa fra den dagen. Det lønner seg å ta vare på avisene.',
+      '- Første gang får du betalt for bryet, uansett hva du svarer.',
+      '- Svarer du riktig, kommer hun tilbake, og byrået pleier å vise takknemlighet med noe som varmer.',
+      '- Svarer du feil, kommer det et brev. Byrået setter ikke pris på usanne opplysninger, og det besøker deg ikke igjen.',
+      '## Varmen',
+      '- En **varmeovn** på bordbeinet holder plassen din varm en god stund etter at du har gått fra disken, så boden ikke regnes som ubetjent med en gang.',
+      '- En **terrassevarmer** foran boden lokker folk innom når det er kaldt eller snør.',
+      '- Begge må være plugget inn og trekker strøm som alt annet.',
     ],
   },
 ];
