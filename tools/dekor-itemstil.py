@@ -2,6 +2,9 @@
 
 Kilder: GFX_assets/planlagte/bodfront/ny-itemstil/originaler/.
 Uten --lever skrives bare prøver og kontroller i ny-itemstil/.
+
+Obs: place() strekker til den gamle tegningens ramme. Vedstabel, granbar, rosemalt plate, skinnfell, halmbukk og
+utefakkel ble etterpå laget på nytt med riktige proporsjoner (2026-12-05); ikke kjør --lever over dem uten å sjekke.
 """
 from pathlib import Path
 import argparse
