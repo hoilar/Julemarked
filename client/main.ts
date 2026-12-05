@@ -2471,9 +2471,11 @@ function gridItemView(i: Item, cols: number, rows: number): string {
     const live = hub
       ? !!stall?.power.sockets.includes(stripEntry(i)) && stall.power.on && (t.id !== TIMER.id || timerOpen(i, gameTime()))
       : !!stall?.power.on;
-    // Ekstra grenuttak: viser støpslene som står i (1–4, fylt fra venstre). Tidsuret har ett bilde.
+    // Ekstra grenuttak: viser støpslene som står i (1–4, fylt fra venstre). Tidsuret viser hvilken kontakt som er i bruk.
     const plugs = hub ? Math.min(4, (i.strip?.sockets ?? []).filter(Boolean).length) : 0;
-    const look = plugs && t.id === STRIP.id ? { ...t, image: `/art/elektro/grenuttak-${plugs}.png` } : t;
+    const used = i.strip?.sockets ?? [];
+    const timerLook = used[0] && used[1] ? 'begge' : used[0] ? 'venstre' : used[1] ? 'hoyre' : null;
+    const look = !plugs ? t : t.id === STRIP.id ? { ...t, image: `/art/elektro/grenuttak-${plugs}.png` } : timerLook ? { ...t, image: `/art/elektro/tidsur-${timerLook}.png` } : t;
     const clock = t.id === TIMER.id ? `, på kl. ${timerClock(timerOf(i).from)}–${timerClock(timerOf(i).to)}` : '';
     const what = hub ? ` (${plugs ? `${plugs} plugget inn` : 'ingenting plugget inn'}${clock})` : '';
     return `<div class="gitem box has-img electric ${live ? 'live' : ''} ${isOpen(i.id) ? 'open' : ''}" style="${style}" data-drag="${i.id}" title="${esc(t.name)}${what} – trykk for å åpne">${sprite(look)}</div>`;
