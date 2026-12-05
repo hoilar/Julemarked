@@ -6136,7 +6136,9 @@ function showPreview(d: Drag | null) {
   } else {
     const grid = gridOf(state!.me.items, myStreet(state!), spot.place, spot.boxId);
     if (!grid) return;
-    const sel = spot.place === 'box' || spot.place === 'cell' || spot.place === 'module' ? `[data-grid="${spot.place}"][data-box="${spot.boxId}"]` : `[data-grid="${spot.place}"]`;
+    // Rutenett som hører til en gjenstand (eske, maskinens inn/ut, modulplass) har data-box: ta det til riktig gjenstand,
+    // ellers havner markeringen i det første av flere åpne maskinvinduer.
+    const sel = spot.boxId != null ? `[data-grid="${spot.place}"][data-box="${spot.boxId}"]` : `[data-grid="${spot.place}"]`;
     // Bakveggen har ett rutenett per hylle: ta hylla der plassen begynner.
     const target =
       spot.place === 'wall'
