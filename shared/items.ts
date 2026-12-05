@@ -1,7 +1,7 @@
 // Regler for hvor gjenstander kan ligge. Brukes av serveren (autoritativt)
 // og klienten (grønn/rød forhåndsvisning).
 import { findFree, fits, type GridSize, type Rect } from './grid.ts';
-import { MODULE_GRID, PRIZE_GRID, isPrizeItem, PRIZE_BOX } from './products.ts';
+import { MODULE_GRID, PRIZE_GRID, isPrizeItem, PRIZE_BOX, PRODUCT_BY_ID } from './products.ts';
 import { moduleFits, moduleFitsText } from './modules.ts';
 import { COOKIE_BOX, COOKIE_SORTS, PLASTIC_BOX, CELL_GRID, FOLDER_BY_ID, FOLD_OUTPUT, PHONE, FUSE, fuseboxKind, isFusebox, FUSE_GRID, MAIL_GRID, NEWSPAPER, COUNTER_GRID, ITEM_TYPES, NAIL_GRID, STORAGE_GRID, TRASH_GRID, WANTED } from './products.ts';
 import type { Item, MarketSlot, Place } from './types.ts';
@@ -184,6 +184,16 @@ export function placementError(items: Item[], street: Street, item: { id?: numbe
   const intoFolder = spot.place === 'pot_in' && boxKind(spot.boxId) === 'folder';
   const machine = spot.boxId == null ? undefined : FOLDER_BY_ID[items.find((b) => b.id === spot.boxId)?.typeId ?? ''];
   const shredder = machine?.mode === 'shred';
+  const kaster = machine?.mode === 'kaster';
+  // Opp-kasteren: én salgsvare som mønster, ingenting i ut-feltet (varene går rett på bordet).
+  if (intoFolder && kaster) {
+    if (!PRODUCT_BY_ID[t.id]) return 'Opp-kasteren tar én salgsvare som mønster.';
+    if (itemsIn(items, 'pot_in', spot.boxId).some((o) => o.id !== item.id)) return 'Det ligger allerede et mønster i opp-kasteren. Ta det ut først.';
+    const grid = gridOf(items, street, spot.place, spot.boxId);
+    if (!grid) return 'Fant ikke maskinen.';
+    return fits({ x: spot.x, y: spot.y, w: t.size.w, h: t.size.h }, [], grid) ? null : 'Det er ikke plass der.';
+  }
+  if (spot.place === 'pot_out' && kaster) return 'Opp-kasteren legger varene rett på bordet.';
   // Bilen står der den står. Bagasjerommet er rutenettet inni den.
   if (t.kind === 'container' && t.car) return 'Bilen står parkert der den står.';
   const parent = spot.boxId == null ? undefined : items.find((b) => b.id === spot.boxId);

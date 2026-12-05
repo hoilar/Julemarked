@@ -169,7 +169,7 @@ export interface Folder {
   output: GridSize;
   sprite: number;
   kw: number; // mens den står på
-  mode: 'fold' | 'shred'; // posebretter: bretter poser · makuleringsmaskin: makulerer papir og poser
+  mode: 'fold' | 'shred' | 'kaster'; // posebretter: bretter poser · makuleringsmaskin: makulerer papir og poser · opp-kaster: legger varer på bordet
   perHour: number; // så mange ting den tar per time
 }
 
@@ -297,7 +297,7 @@ export interface Module {
   grade: 1 | 2 | 3;
   blurb: string;
 }
-export type ModuleEffect = 'turbo' | 'sparing' | 'langtid' | 'termostat' | 'hvile' | 'utmating' | 'autobretting';
+export type ModuleEffect = 'turbo' | 'sparing' | 'langtid' | 'termostat' | 'hvile' | 'utmating' | 'autobretting' | 'gripearm';
 
 /** Kassettspilleren: står under disken, plugges i grenuttaket og har en kassettplass (inn-feltet, 1×1). */
 export interface Player {
@@ -555,7 +555,25 @@ export const SHREDDER: Folder = {
   mode: 'shred',
   perHour: 2,
 };
-export const FOLDERS: Folder[] = [POSEBRETTER, SHREDDER];
+// Opp-kasteren: én salgsvare i mønsterplassen. Den henter samme vare under disken og legger den på bordet
+// når det er plass, fire i timen. En hjemmesnekret, skranglete oppfinnelse (3×4: løftearm, tannhjul, snorheis).
+// Trekker mye strøm. Tar bare turbo-, sparings-, hvile- og gripearmmodulen.
+export const KASTER: Folder = {
+  kind: 'folder',
+  id: 'oppkaster',
+  name: 'Opp-kaster',
+  emoji: '🦾',
+  image: '/art/maskiner/oppkaster.png',
+  imageOn: '/art/maskiner/oppkaster-pa.png',
+  size: { w: 3, h: 4 },
+  input: { cols: 3, rows: 3 }, // mønsterplassen: én salgsvare (den største er 3×3)
+  output: { cols: 1, rows: 1 }, // ubrukt: varene går rett på bordet
+  sprite: 2.6,
+  kw: 1.8,
+  mode: 'kaster',
+  perHour: 4,
+};
+export const FOLDERS: Folder[] = [POSEBRETTER, SHREDDER, KASTER];
 export const FOLDER_BY_ID: Record<string, Folder> = Object.fromEntries(FOLDERS.map((f) => [f.id, f]));
 export const MICROPLASTIC = 'mikroplast';
 export const MICROPLASTIC_CHANCE = 0.5; // sjanse per makulert plastpose
@@ -740,7 +758,7 @@ export const MODULE_GRADES = [
   { grade: 2, label: 'Utvidet', suffix: '_utvidet', file: '-utvidet', price: 2 },
   { grade: 3, label: 'Fullutstyrt', suffix: '_full', file: '-fullutstyrt', price: 3.4 },
 ] as const;
-/** De sju modulene. `art` = bildefila (Tidsur-grafikken brukes til hvilemodus). Varslingsmodulen er droppet: telefonen varsler allerede. */
+/** De åtte modulene. `art` = bildefila (Tidsur-grafikken brukes til hvilemodus). Varslingsmodulen er droppet: telefonen varsler allerede. */
 const MODULE_BASES: { id: string; art: string; name: string; emoji: string; effect: ModuleEffect; price: number; blurb: string }[] = [
   { id: 'modul_turbo', art: 'modul-turbo', name: 'Turbomodul', emoji: '⚡', effect: 'turbo', price: 299, blurb: 'Raskere omganger, men trekker mye mer strøm og kan få sikringen til å ryke.' },
   { id: 'modul_stromsparing', art: 'modul-stromsparing', name: 'Strømsparemodul', emoji: '🍃', effect: 'sparing', price: 249, blurb: 'Bruker mindre strøm, men arbeider litt saktere.' },
@@ -749,6 +767,7 @@ const MODULE_BASES: { id: string; art: string; name: string; emoji: string; effe
   { id: 'modul_hvile', art: 'modul-tidsur', name: 'Hvilemodul', emoji: '💤', effect: 'hvile', price: 149, blurb: 'Maskinen trekker nesten ikke strøm mens den står og venter: tomt inn-felt eller fullt ferdig-felt.' },
   { id: 'modul_utmating', art: 'modul-utmating', name: 'Utmatingsmodul', emoji: '📤', effect: 'utmating', price: 249, blurb: 'Legger det ferdige rett under disken i stedet for i ferdig-feltet.' },
   { id: 'modul_autobretting', art: 'modul-autobretting', name: 'Automatisk posebretting', emoji: '🛍️', effect: 'autobretting', price: 199, blurb: 'Henter tomme poser fra under disken selv og bretter dem. Bare brettemaskinen.' },
+  { id: 'modul_gripearm', art: 'modul-gripearm', name: 'Gripearm', emoji: '🦾', effect: 'gripearm', price: 249, blurb: 'Opp-kasteren henter varen også fra esker under disken, ikke bare det som ligger løst. Bare opp-kasteren.' },
 ];
 export const MODULES: Module[] = MODULE_BASES.flatMap((b) =>
   MODULE_GRADES.map((g) => ({
@@ -855,7 +874,23 @@ export const FUSE: Electric = {
   size: { w: 1, h: 1 },
   blurb: 'Reservesikring. Ryker en sikring, skrur du inn en ny.',
 };
-export const ELECTRICS: Electric[] = [STRIP, FUSEBOX, FUSEBOX_AUTO, FUSEBOX_SMART, FUSEBOX_BYPASS, TERMINAL, FUSE];
+/** Tidsuret: to kontakter som bare gir strøm mellom to klokkeslett (stilles i halvtimer). Plugges i stolpen, som et grenuttak. */
+export const TIMER: Electric = {
+  kind: 'electric',
+  id: 'tidsur',
+  name: 'Tidsur',
+  emoji: '⏲️',
+  image: '/art/elektro/tidsur.png',
+  price: 149,
+  size: { w: 2, h: 2 },
+  blurb: 'To kontakter som bare gir strøm mellom klokkeslettene du stiller inn. Plugges i grenuttaket på stolpen.',
+};
+export const TIMER_SOCKETS = 2;
+/** Standardtida på et nytt tidsur: markedets åpningstid (minutter etter midnatt). */
+export const TIMER_DEFAULT = { from: 8 * 60, to: 21 * 60 };
+/** Ting med egne kontakter som plugges i stolpen: det ekstra grenuttaket og tidsuret. */
+export const isStripType = (typeId: string) => typeId === STRIP.id || typeId === TIMER.id;
+export const ELECTRICS: Electric[] = [STRIP, TIMER, FUSEBOX, FUSEBOX_AUTO, FUSEBOX_SMART, FUSEBOX_BYPASS, TERMINAL, FUSE];
 /** En sikring som har røket. Dra den ut av sikringsboksen og kast den. */
 export const BLOWN_FUSE: Electric = {
   kind: 'electric',
@@ -1250,6 +1285,15 @@ export const DEVICES: Device[] = [
     kw: 0.2,
     effect: 'Makulerer aviser, lapper og plastposer, så de ikke havner i søpla. Plast kan bli mikroplast…',
     item: 'makulator',
+  },
+  {
+    id: 'oppkaster',
+    name: 'Opp-kaster',
+    emoji: '🦾',
+    price: 799,
+    kw: 1.8,
+    effect: 'Legg én salgsvare i mønsterplassen: den henter samme vare under disken og legger den på bordet når det er plass, fire i timen. Trekker mye strøm.',
+    item: 'oppkaster',
   },
   ...MAKERS.map((m, n): Device => ({
     id: m.id,

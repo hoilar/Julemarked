@@ -1,19 +1,20 @@
 // Maskinmodulene: kretskort (2×2) som settes i modulplassen på en maskin. Én modul per maskin, så turbo og
 // strømsparing kan aldri stå sammen. Tallene er per grad (Enkel, Utvidet, Fullutstyrt) og ment å være lette å justere.
-import { FOLDER_BY_ID, FOLD_OUTPUT, ITEM_TYPES, MAKER_BY_ID, MODULE_BY_ID, type Module, type ModuleEffect } from './products.ts';
+import { FOLDER_BY_ID, FOLD_OUTPUT, ITEM_TYPES, MAKER_BY_ID, MODULE_BY_ID, PRODUCT_BY_ID, type Module, type ModuleEffect } from './products.ts';
 import { cookPlan, knownRecipes } from './recipes.ts';
 import type { Item } from './types.ts';
 
-/** Hvilke maskiner en modul passer i. 'fold' = brettemaskinen, 'shred' = makuleringsmaskinen. */
-type MachineKind = 'kettle' | 'fold' | 'shred' | 'maker';
+/** Hvilke maskiner en modul passer i. 'fold' = brettemaskinen, 'shred' = makuleringsmaskinen, 'kaster' = opp-kasteren. */
+type MachineKind = 'kettle' | 'fold' | 'shred' | 'maker' | 'kaster';
 export const MODULE_FITS: Record<ModuleEffect, MachineKind[]> = {
-  turbo: ['kettle', 'fold', 'shred', 'maker'],
-  sparing: ['kettle', 'fold', 'shred', 'maker'],
+  turbo: ['kettle', 'fold', 'shred', 'maker', 'kaster'],
+  sparing: ['kettle', 'fold', 'shred', 'maker', 'kaster'],
   langtid: ['maker'],
   termostat: ['kettle'],
-  hvile: ['kettle', 'fold', 'shred', 'maker'],
+  hvile: ['kettle', 'fold', 'shred', 'maker', 'kaster'],
   utmating: ['kettle', 'fold', 'maker'],
   autobretting: ['fold'],
+  gripearm: ['kaster'],
 };
 
 /** Turbo: arbeidsfart, strøm og sjanse per time for at sikringen ryker (bare på nettstrøm). */
@@ -31,6 +32,8 @@ export const HVILE = { idle: [0.3, 0.1, 0] };
  * Fullutstyrt legger salgsvarer rett på bordet (og resten under disken).
  */
 export const UTMATING_TEXT = ['under disken', 'under disken, også i esker og kasser', 'salgsvarer rett på bordet, resten under disken'];
+/** Gripearm (opp-kasteren): hvor den kan hente varen i tillegg til det som ligger løst under disken. */
+export const GRIPEARM_TEXT = ['også fra pappkartonger og handleposer under disken', 'også fra pappkartonger, handleposer og plastkasser', 'også fra pappkartonger, handleposer, plastkasser og safen (selv når den er låst)'];
 /** Autobretting: Enkel henter løse poser under disken; Utvidet også fra esker under disken; Fullutstyrt bretter i tillegg to i timen. */
 export const AUTOBRETTING_TEXT = ['henter løse tomme poser under disken', 'henter også fra esker og kasser under disken', 'henter fra esker også, og bretter to i timen'];
 
@@ -39,7 +42,10 @@ export function machineKind(typeId: string): MachineKind | null {
   if (!t) return null;
   if (t.kind === 'kettle') return 'kettle';
   if (t.kind === 'maker') return 'maker';
-  if (t.kind === 'folder') return FOLDER_BY_ID[typeId]?.mode === 'shred' ? 'shred' : 'fold';
+  if (t.kind === 'folder') {
+    const mode = FOLDER_BY_ID[typeId]?.mode;
+    return mode === 'shred' ? 'shred' : mode === 'kaster' ? 'kaster' : 'fold';
+  }
   return null;
 }
 
@@ -74,7 +80,7 @@ export function moduleSpeed(m: Module | undefined): number {
 export function machineRate(items: Item[], m: Item): number {
   const mod = moduleIn(items, m);
   const k = machineKind(m.typeId);
-  if (k === 'shred') return FOLDER_BY_ID[m.typeId].perHour * moduleSpeed(mod);
+  if (k === 'shred' || k === 'kaster') return FOLDER_BY_ID[m.typeId].perHour * moduleSpeed(mod);
   if (k === 'fold' && mod?.effect === 'autobretting' && mod.grade === 3) return 2; // bretter to i timen
   return moduleSpeed(mod);
 }
@@ -108,12 +114,14 @@ export function moduleEffectText(m: Module): string {
       return `Legger det ferdige ${UTMATING_TEXT[g]}`;
     case 'autobretting':
       return AUTOBRETTING_TEXT[g][0].toUpperCase() + AUTOBRETTING_TEXT[g].slice(1);
+    case 'gripearm':
+      return `Henter varen ${GRIPEARM_TEXT[g]}`;
   }
 }
 
 /** Hvilke maskiner modulen passer i, som tekst. */
 export function moduleFitsText(m: Module): string {
-  const names: Record<MachineKind, string> = { kettle: 'kjelen', fold: 'brettemaskinen', shred: 'makuleringsmaskinen', maker: 'bake-, strikke- og dekormaskinen' };
+  const names: Record<MachineKind, string> = { kettle: 'kjelen', fold: 'brettemaskinen', shred: 'makuleringsmaskinen', maker: 'bake-, strikke- og dekormaskinen', kaster: 'opp-kasteren' };
   const list = MODULE_FITS[m.effect].map((k) => names[k]);
   return list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} og ${list[list.length - 1]}`;
 }
@@ -126,6 +134,7 @@ export function machineWaiting(items: Item[], m: Item): boolean {
   // Kjelen og posebretteren står fast med fullt ut-felt når framdriften har nådd 1 (maskinklokka): da venter de også.
   if ((m.kettle?.progress ?? 0) >= 1 || (m.folder?.progress ?? 0) >= 1) return true;
   if (k === 'shred') return inside.length === 0;
+  if (k === 'kaster') return !kasterSource(items, m);
   if (k === 'fold')
     return !inside.some((i) => FOLD_OUTPUT[i.typeId] && !items.some((c) => c.boxId === i.id && c.place === 'box'));
   if (k === 'kettle') {
@@ -135,6 +144,42 @@ export function machineWaiting(items: Item[], m: Item): boolean {
   }
   return false;
 }
+
+/**
+ * Esker under disken som gripearmen (opp-kasteren) kan hente fra, etter grad: Enkel pappkartonger og
+ * handleposer, Utvidet også plastkasser, Fullutstyrt også safen (selv låst). Aldri kakeboksen, dokumentmappa,
+ * ryggsekken, bilen, premieeska eller en teipet kartong (Funnet).
+ */
+function gripBox(box: Item | undefined, grade: number): boolean {
+  if (!box || box.place !== 'storage' || box.taped || box.listed) return false;
+  const t = ITEM_TYPES[box.typeId];
+  if (t?.kind !== 'container') return false;
+  if (t.shopBag || box.typeId === 'kartong' || box.typeId === 'kartong_liten') return true;
+  if (box.typeId === 'plastkasse') return grade >= 2;
+  if (t.safe) return grade >= 3;
+  return false;
+}
+
+/**
+ * Opp-kasteren: alle varer den kan legge på bordet, i den rekkefølgen den tar dem. Løst under disken først,
+ * så (med gripearmen) fra esker. Samme etikett som mønsteret først, så hjemmelaget og butikkjøpt ikke blandes
+ * når det går an. Et pepperkakehus med navn på taket er bestilt av noen og tas ikke.
+ */
+export function kasterCandidates(items: Item[], m: Item): Item[] {
+  const pattern = items.find((i) => i.place === 'pot_in' && i.boxId === m.id && PRODUCT_BY_ID[i.typeId]);
+  if (!pattern) return [];
+  const mod = moduleIn(items, m);
+  const grip = mod?.effect === 'gripearm' ? mod.grade : 0;
+  const ok = (i: Item) => i.typeId === pattern.typeId && !i.boxName;
+  const loose = items.filter((i) => i.place === 'storage' && ok(i));
+  const boxed = grip ? items.filter((i) => i.place === 'box' && ok(i) && gripBox(items.find((b) => b.id === i.boxId), grip)) : [];
+  const same = (i: Item) => (i.label ?? null) === (pattern.label ?? null);
+  const all = [...loose, ...boxed];
+  return [...all.filter(same), ...all.filter((i) => !same(i))];
+}
+
+/** Den neste varen opp-kasteren tar (eller ingen). */
+export const kasterSource = (items: Item[], m: Item): Item | undefined => kasterCandidates(items, m)[0];
 
 /** Program-maskinen: venter den (ingen råvarer, eller ferdig men fullt i ferdig-feltet)? */
 export function makerWaiting(items: Item[], m: Item): boolean {

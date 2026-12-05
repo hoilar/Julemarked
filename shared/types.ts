@@ -69,7 +69,8 @@ export interface Item {
   kettle?: KettleState; // bare kjeler
   folder?: { on: boolean; progress?: number }; // bare posebrettere (progress: hvor langt den er kommet på neste ting, 0–1)
   player?: { on: boolean; tape?: number; hours?: number; day?: number }; // kassettspilleren: av/på, og hvor lenge samme kassett har gått i dag
-  strip?: { sockets: (string | null)[] }; // bare ekstra grenuttak: hva som står i de fire kontaktene
+  strip?: { sockets: (string | null)[] }; // ekstra grenuttak og tidsur: hva som står i kontaktene
+  timer?: { from: number; to: number }; // bare tidsur: gir strøm fra–til (minutter etter midnatt; to < from = over midnatt)
   maker?: { on: boolean; program: string; progress: number; oil?: number }; // bare maskiner med programmer (timer gjort på omgangen; oil = porsjoner olje igjen i frityrgryta)
   uses?: number; // glasurbokser: smultringer den rekker til
   fuse?: { slots: (string | null)[]; tripped?: string[]; off?: string[] }; // sikringsboksen: hvilket apparat hver plass gir strøm til; automatsikringer som har gått / er slått av
@@ -115,6 +116,7 @@ export interface Power {
   devices: string[]; // apparater boden eier (i en kontakt eller ikke)
   blown: boolean; // hovedsikringen har gått (bare uten sikringsboks): ingen strøm før den byttes
   clockBlink: boolean; // digitalklokka har mistet strømmen og blinker «00:00» til den stilles
+  time?: number; // spilltida strømmen gjelder for (tidsuret); klienten bruker sin egen klokke (setPowerClock)
 }
 
 /** Det du ser når du snoker bak disken hos en annen. */

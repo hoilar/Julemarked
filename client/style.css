@@ -2562,3 +2562,13 @@ body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 
   background: url('/art/tapet/skygge.png') 0 0 / 8% auto repeat, var(--tile) 0 0 / 8% auto repeat;
   -webkit-mask: var(--mask) center / 100% 100% no-repeat; mask: var(--mask) center / 100% 100% no-repeat; }
 .dealer-send .btn-icon, .modal .btn-icon { width: 24px; height: 24px; vertical-align: middle; image-rendering: pixelated; }
+
+/* Tidsuret: fra–til med −/+ i halvtimer */
+.strip-panel .timer-row { display: flex; align-items: center; gap: 0.4cqw; flex-wrap: wrap; margin-bottom: 0.4cqw; }
+.strip-panel .timer-row b { font-variant-numeric: tabular-nums; min-width: 3.2em; text-align: center; }
+.strip-panel .timer-row button { color: #f5d9b0; border-color: rgba(255, 230, 180, 0.35); cursor: pointer; min-width: 1.8em; }
+.strip-panel p { margin: 0 0 0.4cqw; }
+
+/* Opp-kasteren: mønsterplass og tekst om hva den legger på bordet */
+.kaster-panel .kaster-info { max-width: 16cqw; font-size: max(10px, 0.85cqw); color: #f5d9b0; justify-content: center; }
+.kaster-panel .kaster-info p { margin: 0 0 0.4cqw; }

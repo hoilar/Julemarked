@@ -2798,3 +2798,36 @@ plain bold font. Grid size: 1×1 cells. Make all three in one session so they ma
 
 Gavekortselgerne (Kiwi-Kjell, Rema-Rita og Ekstra-Eva) tegnes av spillet med DiceBear, som de
 andre kundene – de trenger ingen egen grafikk. Tilbudsmerket i nettbutikken er laget med CSS.
+
+### Levert: Opp-kaster, tidsur og gripearmmoduler (05.12.2026)
+
+Opp-kasteren bruker `maskiner/oppkaster.png` og `maskiner/oppkaster-pa.png` (384 × 512). Tidsuret bruker
+`elektro/tidsur.png` (256 × 256). De tre gripearmmodulene er 256 × 256 og bruker samme komponenter og motiv på
+grønt, blått og lilla kretskort. Bildestiene er koblet inn i `shared/products.ts`. Spillbilder er oppdatert.
+
+```text
+Make: OPP-KASTER [AV / PÅ] – a rickety homemade contraption that lifts goods up onto a market stall
+counter: the work of an eccentric village inventor, built from scrap. Front view slightly from above,
+grid-aligned, taller than wide. A small wooden crate at the bottom with a square dark loading tray in
+front (the "pattern" slot), two slightly crooked metal posts with a lift platform between them, a
+large cogwheel driving a rope-and-pulley hoist, a hand crank on the side, mismatched bolts, a patched
+belt, and a small bulb lamp on a bent wire. Charming and a bit wobbly, but readable at small size.
+No Christmas decoration, no text. Grid size: 3×4 cells (3 wide, 4 tall). Make OFF first (lamp dark,
+platform down), then ON as an exact copy where only the lamp glows, the tray glows faintly warm, the
+platform is raised and the cogwheel is turned slightly.
+```
+
+```text
+Make: TIDSUR – a white mechanical plug-in timer for a power socket, front view, grid-aligned. Round
+dial with a ring of small push-pins for the hours (some pressed in), a red pointer, and two sockets
+at the bottom. Slightly worn plastic. Grid size: 2×2 cells.
+```
+
+```text
+Make: MODUL GRIPEARM [ENKEL / UTVIDET / FULLUTSTYRT] – a machine module circuit board in the same style as
+the other modules (same board shape and grade colours: green / blue / purple). The printed symbol is a small
+robotic gripper claw holding a box. Grid size: 2×2 cells. Make ENKEL first, then the two other grades as
+exact copies where only the board colour changes.
+```
+
+Ferdig serie, originaler og kontrollark ligger i `GFX_assets/ChatGPT/oppkaster-tidsur-gripearm/`.

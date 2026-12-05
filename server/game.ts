@@ -262,7 +262,7 @@ import { GLAZE_BY_ID, GLAZE_PER_BOX, SMULTRING, isGlaze } from '../shared/fryer.
 import { LICENSE_BAN_DAYS, LICENSE_PRICE, LICENSE_REVOKE_REP_HIT, LIQUOR_FINE_FACTOR, LIQUOR_FROM_HOUR, LIQUOR_REP_HIT, isAlcohol, liquorDemand } from '../shared/liquor.ts';
 import { BURNT, cookPlan, knownRecipes } from '../shared/recipes.ts';
 import { findFree, fits, type GridSize } from '../shared/grid.ts';
-import { LANGTID, TERMOSTAT, TURBO, machineRate, machineWaiting, moduleIn } from '../shared/modules.ts';
+import { LANGTID, TERMOSTAT, TURBO, kasterCandidates, kasterSource, machineRate, machineWaiting, moduleIn } from '../shared/modules.ts';
 import type { Module } from '../shared/products.ts';
 import { CASSETTE_PLAYER, SPEAKERS, TAPE_BY_ID, TAPE_SALAD } from '../shared/products.ts';
 import { EAT_CHANCE, NEIGHBOUR_HIT, PIRATE_FINE, PIRATE_REP_HIT, musicBoost, playerReady, songOf, tapeIn } from '../shared/music.ts';
@@ -272,6 +272,8 @@ import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neig
 import { PRIZES, type PrizeId } from '../shared/prizes.ts';
 import { rollOf, TAPET_REMOVE, WALLPAPER_BY_ID, wallpaperOfRoll } from '../shared/wallpaper.ts';
 import { PRIZE_BOX, isPrizeItem } from '../shared/products.ts';
+import { TIMER, TIMER_DEFAULT, isStripType } from '../shared/products.ts';
+import { timerClock, timerOf } from '../shared/power.ts';
 import { parseWall, shelfPrice, shelfRect, shelvesBought, wallPrice, WALL_KINDS, WALL_SECTIONS, WALL_SHELVES, type WallState } from '../shared/wall.ts';
 import { DECOR_BY_ID, DECOR_SLOTS, DEKORINGEN, decorBoost, decorDemand, decorOfPack, decorPackOf, decorPrice, isDarkHour } from '../shared/decor.ts';
 import { STORIES, STORY_BY_ID, STORY_OF_CHAR, STORY_RETRY_DAYS, stepNeed, storyStep, type StoryView } from '../shared/stories.ts';
@@ -755,7 +757,12 @@ function itemsOf(stallId: number): Item[] {
       if (Array.isArray(st.tabs) && st.tabs.length > 1)
         item.tabs = st.tabs.slice(0, MAX_BOX_TABS).map((t, n) => (typeof t === 'string' && t ? t : `Tab ${n + 1}`));
     }
-    if (r.type_id === STRIP.id) item.strip = { sockets: Array.isArray(st.sockets) ? (st.sockets as (string | null)[]) : [] };
+    if (isStripType(r.type_id)) item.strip = { sockets: Array.isArray(st.sockets) ? (st.sockets as (string | null)[]) : [] };
+    if (r.type_id === TIMER.id)
+      item.timer = {
+        from: typeof st.from === 'number' ? st.from : TIMER_DEFAULT.from,
+        to: typeof st.to === 'number' ? st.to : TIMER_DEFAULT.to,
+      };
     const mk = MAKER_BY_ID[r.type_id];
     if (mk)
       item.maker = {
@@ -3476,9 +3483,17 @@ function visitorsAt(market: MarketRow, s: StallRow, t: number): GameState['me'][
 
 // ---------- Strøm: grenuttak og apparater ----------
 
+/**
+ * Spilltida maskinklokka, timen eller salgsrunden regner for akkurat nå (tick). Utenfor tick: null, og da
+ * gjelder klokka i markedet. Tidsuret trenger den for å vite om kontaktene gir strøm.
+ */
+let simTime: number | null = null;
+
 function powerOf(s: StallRow): Power {
   const sockets = JSON.parse(s.sockets) as (string | null)[];
+  const market = simTime === null ? one<MarketRow>(q.marketById, s.market_id) : null;
   return {
+    time: simTime ?? (market ? nowFor(market) : undefined),
     on: s.power_on === 1,
     sockets: Array.from({ length: SOCKETS }, (_, i) => sockets[i] ?? null),
     devices: JSON.parse(s.devices) as string[],
@@ -3568,10 +3583,10 @@ function cleanPower(s: StallRow) {
   const p = powerOf(s);
   const sockets = p.sockets.map((e) => cleanEntry(e, items));
   if (JSON.stringify(sockets) !== JSON.stringify(p.sockets)) savePower(s.id, { ...p, sockets });
-  for (const strip of items.filter((i) => i.typeId === STRIP.id)) {
+  for (const strip of items.filter((i) => isStripType(i.typeId))) {
     const before = stripSockets(strip);
     const after = before.map((e) => cleanEntry(e, items));
-    if (JSON.stringify(after) !== JSON.stringify(before)) saveState(strip.id, { sockets: after });
+    if (JSON.stringify(after) !== JSON.stringify(before)) saveState(strip.id, { ...rawState(strip.id), sockets: after }); // tidsuret beholder klokkeslettene
   }
 }
 
@@ -3714,22 +3729,35 @@ export function toggleSocket(player: PlayerRow, index: number, stripId: number |
   const stall = myStall(player);
   const items = itemsOf(stall.id);
   const p = powerOf(stall);
-  const strip = stripId === null ? null : items.find((i) => i.id === stripId && i.typeId === STRIP.id);
+  const strip = stripId === null ? null : items.find((i) => i.id === stripId && isStripType(i.typeId));
   if (stripId !== null && (!strip || isTrashed(items, strip) || isUndelivered(items, strip))) throw new GameError('Fant ikke grenuttaket.');
   const sockets = strip ? stripSockets(strip) : p.sockets;
   if (!Number.isInteger(index) || index < 0 || index >= sockets.length) throw new GameError('Ugyldig kontakt.');
   if (sockets[index]) sockets[index] = null;
   else {
-    if (entry && strip && isStripEntry(entry)) throw new GameError('Et grenuttak kan ikke plugges i et annet grenuttak.');
+    if (entry && strip && isStripEntry(entry)) throw new GameError('Grenuttak og tidsur plugges i stolpen, ikke i hverandre.');
     const loose = loosePlugs(p, items, strip ? 'strip' : 'main');
     const chosen = entry ?? loose[0];
     if (!chosen) throw new GameError('Du har ingen apparater som ikke står i en kontakt. Kjøp hos Klas Olsen.');
     if (!loose.includes(chosen)) throw new GameError('Det står allerede i en kontakt.');
     sockets[index] = chosen;
   }
-  if (strip) saveState(strip.id, { sockets });
+  if (strip) saveState(strip.id, { ...rawState(strip.id), sockets });
   else savePower(stall.id, p);
   syncFuseSlots(stall.id);
+}
+
+/** Stiller tidsuret: kontaktene gir strøm fra–til (minutter etter midnatt, i halvtimer). Til før fra = over midnatt. */
+export function setTimer(player: PlayerRow, itemId: number, from: number, to: number) {
+  const stall = myStall(player);
+  const items = itemsOf(stall.id);
+  const t = items.find((i) => i.id === itemId && i.typeId === TIMER.id && !isTrashed(items, i) && !isUndelivered(items, i));
+  if (!t) throw new GameError('Fant ikke tidsuret.');
+  const ok = (m: number) => Number.isInteger(m) && m >= 0 && m < 24 * 60 && m % 30 === 0;
+  if (!ok(from) || !ok(to)) throw new GameError('Tidsuret stilles i halvtimer.');
+  if (from === to) throw new GameError('Fra og til kan ikke være samme klokkeslett.');
+  saveState(t.id, { ...rawState(t.id), from, to });
+  return { from: timerClock(from), to: timerClock(to), was: timerOf(t) };
 }
 
 // ---------- Sikringsboksen og måleren ----------
@@ -4705,10 +4733,17 @@ function folderMinute(market: MarketRow, s: StallRow, t: number, gridDown = fals
     if (!fresh?.folder) continue;
     const before = fresh.folder.progress ?? 0;
     let progress = tidy(before + perMinute(machineRate(items, fresh)));
-    const shred = FOLDER_BY_ID[m.typeId].mode === 'shred';
+    const mode = FOLDER_BY_ID[m.typeId].mode;
+    // Opp-kasteren uten mønster eller uten flere av varen under disken: står på null og venter.
+    if (mode === 'kaster' && !kasterSource(items, fresh)) {
+      if (before !== 0) saveState(fresh.id, { ...fresh.folder, progress: 0 });
+      continue;
+    }
     while (progress >= 1 - EPS) {
       // Si fra om fullt ut-felt bare første gang, ikke hvert minutt den står fast.
-      const r = shred ? shredOne(market, s, t, itemsOf(s.id), fresh, 1, before < 1 - EPS) : foldOne(market, s, t, itemsOf(s.id), fresh, before < 1 - EPS);
+      const announce = before < 1 - EPS;
+      const now = itemsOf(s.id);
+      const r = mode === 'shred' ? shredOne(market, s, t, now, fresh, 1, announce) : mode === 'kaster' ? kasteOne(market, s, t, now, fresh, announce) : foldOne(market, s, t, now, fresh, announce);
       if (r === 'none') progress = 0;
       else if (r === 'full') progress = 1;
       else progress = tidy(progress - 1);
@@ -4716,6 +4751,25 @@ function folderMinute(market: MarketRow, s: StallRow, t: number, gridDown = fals
     }
     if (progress !== before) saveState(fresh.id, { ...fresh.folder, progress });
   }
+}
+
+/**
+ * Opp-kasteren, én vare: henter den neste av mønstervaren under disken (med gripearmen også fra esker) og legger den på bordet,
+ * der kundene ser den (samme plass som «Legg på bordet» velger). Si fra når den la ut den siste.
+ */
+function kasteOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Item, announce = true): WorkResult {
+  const src = kasterSource(items, m);
+  if (!src) return 'none';
+  const spot = findCounterSpot(items, streetOf(s.id), src.typeId);
+  const name = ITEM_TYPES[src.typeId].name.toLowerCase();
+  if (!spot) {
+    if (announce) event(market, s.owner_id, t, `🦾 Opp-kasteren har mer ${name} klar, men det er ikke plass på bordet.`);
+    return 'full';
+  }
+  q.moveItem.run('counter', null, spot.x, spot.y, src.id);
+  if (kasterCandidates(items, m).length <= 1)
+    event(market, s.owner_id, t, `🦾 Opp-kasteren la den siste ${name} ${src.place === 'box' ? 'fra eskene' : 'fra under disken'} på bordet.`);
+  return 'ok';
 }
 
 /** Autobretting: en tom pose eller kartong under disken som modulen kan hente (Utvidet og opp: også fra esker der). */
@@ -8171,11 +8225,20 @@ export function tick(): number[] {
     // Ved lange avbrudd tar vi igjen 6 spilltimer per kall (tick går hvert sekund), så serveren ikke henger lenge.
     const end = Math.min(target, last + 6 * SALE_SLICES);
     tx(() => {
-      for (let sl = last + 1; sl <= end; sl++) {
-        // Maskinklokka: de fem minuttene fram til runden, ett spillminutt om gangen, før timen og salget.
-        for (let k = SLICE / MINUTE - 1; k >= 0; k--) machinesMinute(market, sl * SLICE - k * MINUTE);
-        if (sl % SALE_SLICES === 0) processHour(market, sl / SALE_SLICES);
-        sellSlice(market, sl);
+      try {
+        for (let sl = last + 1; sl <= end; sl++) {
+          // Maskinklokka: de fem minuttene fram til runden, ett spillminutt om gangen, før timen og salget.
+          // simTime: tidsuret skal se klokka i minuttet som regnes, ikke klokka nå (viktig når serveren tar igjen tid).
+          for (let k = SLICE / MINUTE - 1; k >= 0; k--) {
+            simTime = sl * SLICE - k * MINUTE - MINUTE / 2; // midt i minuttet
+            machinesMinute(market, sl * SLICE - k * MINUTE);
+          }
+          simTime = sl * SLICE;
+          if (sl % SALE_SLICES === 0) processHour(market, sl / SALE_SLICES);
+          sellSlice(market, sl);
+        }
+      } finally {
+        simTime = null;
       }
       db.prepare('UPDATE markets SET last_hour = ?, last_slice = ? WHERE id = ?').run(Math.floor(end / SALE_SLICES), end, market.id);
     });

@@ -5,7 +5,9 @@
 //   «lyslenke»            fast apparat (henger på boden)
 //   «kjele:12»            apparat som er en gjenstand (kjele, posebretter …)
 //   «grenuttak:7»         et ekstra grenuttak – bare i grenuttaket på stolpen, ikke i hverandre
-import { BLOWN_FUSE, FOLDER_BY_ID, capacityOf, isBattery, CHARGER, CHARGE_KW, DEVICES, FOLDER_KW, fuseboxKind, isFusebox, MAKER_BY_ID, ITEM_TYPES, KETTLE_KW_PER_LEVEL, STRIP, STRIP_SOCKETS, socketEntry } from './products.ts';
+//   «tidsur:9»            et tidsur – som et grenuttak, men kontaktene gir bare strøm mellom to klokkeslett
+import { BLOWN_FUSE, FOLDER_BY_ID, capacityOf, isBattery, CHARGER, CHARGE_KW, DEVICES, FOLDER_KW, fuseboxKind, isFusebox, MAKER_BY_ID, ITEM_TYPES, KETTLE_KW_PER_LEVEL, STRIP, STRIP_SOCKETS, TIMER, TIMER_DEFAULT, TIMER_SOCKETS, isStripType, socketEntry } from './products.ts';
+import { osloParts } from './clock.ts';
 import { isTrashed, isUndelivered } from './items.ts';
 import type { Item, Power } from './types.ts';
 import { machineWaiting, moduleIn, moduleKwFactor } from './modules.ts';
@@ -14,18 +16,42 @@ import { anyPlayerReady } from './music.ts';
 /** Gjenstanden er hos deg: ikke i søpla og ikke på vei med budet. */
 export const usable = (items: Item[], i: Item) => !isTrashed(items, i) && !isUndelivered(items, i);
 
-export const stripEntry = (itemId: number) => `${STRIP.id}:${itemId}`;
-export const isStripEntry = (e: string | null | undefined): e is string => !!e && e.startsWith(`${STRIP.id}:`);
+/** Kontakt-oppføringen for et ekstra grenuttak eller et tidsur. */
+export const stripEntry = (s: { id: number; typeId: string }) => `${s.typeId}:${s.id}`;
+export const isStripEntry = (e: string | null | undefined): e is string => !!e && (e.startsWith(`${STRIP.id}:`) || e.startsWith(`${TIMER.id}:`));
 
-/** Ekstra grenuttaket en oppføring peker på (hvis det finnes og er hos deg). */
+/** Ekstra grenuttaket (eller tidsuret) en oppføring peker på (hvis det finnes og er hos deg). */
 export function stripOf(items: Item[], entry: string): Item | undefined {
   const id = Number(entry.split(':')[1]);
-  const s = items.find((i) => i.id === id && i.typeId === STRIP.id);
+  const s = items.find((i) => i.id === id && isStripType(i.typeId));
   return s && usable(items, s) ? s : undefined;
 }
 
 export const stripSockets = (s: Item): (string | null)[] =>
-  Array.from({ length: STRIP_SOCKETS }, (_, n) => s.strip?.sockets[n] ?? null);
+  Array.from({ length: s.typeId === TIMER.id ? TIMER_SOCKETS : STRIP_SOCKETS }, (_, n) => s.strip?.sockets[n] ?? null);
+
+// ---------- Tidsuret ----------
+
+/** Klokka klienten bruker (spilltida). Serveren lar den stå tom og legger tida i Power.time. */
+let powerClock: (() => number) | null = null;
+export const setPowerClock = (fn: () => number) => {
+  powerClock = fn;
+};
+
+/** Innstillingene på et tidsur (standard: markedets åpningstid). */
+export const timerOf = (t: Item) => t.timer ?? TIMER_DEFAULT;
+
+/** Gir tidsuret strøm på dette tidspunktet? Fra–til i minutter etter midnatt; til før fra = over midnatt. */
+export function timerOpen(t: Item, time: number): boolean {
+  const { from, to } = timerOf(t);
+  if (from === to) return true;
+  const p = osloParts(time);
+  const m = p.hour * 60 + p.minute;
+  return from < to ? m >= from && m < to : m >= from || m < to;
+}
+
+/** «08:00» fra minutter etter midnatt. */
+export const timerClock = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
 /** Sikringsboksen boden har (den første som er hos deg). */
 export function fuseboxOf(items: Item[]): Item | undefined {
@@ -36,24 +62,28 @@ export function fuseboxOf(items: Item[]): Item | undefined {
 export function pluggedEntries(power: Power, items: Item[]): { entry: string; via: number | null; index: number }[] {
   const out: { entry: string; via: number | null; index: number }[] = [];
   power.sockets.forEach((e, index) => e && out.push({ entry: e, via: null, index }));
-  for (const s of items.filter((i) => i.typeId === STRIP.id))
+  for (const s of items.filter((i) => isStripType(i.typeId)))
     stripSockets(s).forEach((e, index) => e && out.push({ entry: e, via: s.id, index }));
   return out;
 }
 
 /** Hvorfor en oppføring ikke får strøm, eller 'ok'. */
-export type FeedStatus = 'ok' | 'unplugged' | 'main-off' | 'main-blown' | 'fuse-off' | 'fuse-blown' | 'strip-unplugged';
+export type FeedStatus = 'ok' | 'unplugged' | 'main-off' | 'main-blown' | 'fuse-off' | 'fuse-blown' | 'strip-unplugged' | 'timer-off';
 
 export function feedStatus(power: Power, items: Item[], entry: string): FeedStatus {
   const off = new Set<string>();
   const where = pluggedEntries(power, items).find((p) => p.entry === entry);
   if (!where) return 'unplugged';
+  const strip = where.via === null ? undefined : items.find((i) => i.id === where.via);
   if (where.via !== null) {
-    const strip = items.find((i) => i.id === where.via);
-    if (!strip || !usable(items, strip) || !power.sockets.includes(stripEntry(strip.id))) return 'strip-unplugged';
+    if (!strip || !usable(items, strip) || !power.sockets.includes(stripEntry(strip))) return 'strip-unplugged';
   }
   if (power.blown) return 'main-blown';
   if (!power.on) return 'main-off';
+  if (strip?.typeId === TIMER.id) {
+    const now = powerClock?.() ?? power.time;
+    if (now !== undefined && !timerOpen(strip, now)) return 'timer-off';
+  }
   const box = fuseboxOf(items);
   const kind = box && fuseboxKind(box.typeId);
   if (box && kind === 'screw') {
@@ -116,7 +146,7 @@ export function loosePlugs(power: Power, items: Item[], target: 'main' | 'strip'
   const machines = items
     .filter((i) => DEVICES.some((d) => d.item === i.typeId) && usable(items, i))
     .map((i) => `${i.typeId}:${i.id}`);
-  const strips = target === 'main' ? items.filter((i) => i.typeId === STRIP.id && usable(items, i)).map((i) => stripEntry(i.id)) : [];
+  const strips = target === 'main' ? items.filter((i) => isStripType(i.typeId) && usable(items, i)).map((i) => stripEntry(i)) : [];
   return [...fixed, ...[...machines, ...strips].filter((e) => !taken.has(e))];
 }
 
@@ -164,7 +194,9 @@ export function machineKw(m: Item, items: Item[]): number {
  * `gridDown` = strømbrudd i gata (da hjelper bare batteriet).
  */
 export function machineSource(power: Power, items: Item[], m: Item, gridDown = false): 'grid' | 'battery' | null {
-  if (!gridDown && feedStatus(power, items, `${m.typeId}:${m.id}`) === 'ok') return 'grid';
+  const feed = feedStatus(power, items, `${m.typeId}:${m.id}`);
+  if (feed === 'timer-off') return null; // tidsuret har slått av: da står maskinen, også med batteri
+  if (!gridDown && feed === 'ok') return 'grid';
   const b = batteryIn(items, m.id);
   return b && (b.charge ?? 0) > 0.001 ? 'battery' : null;
 }

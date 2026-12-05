@@ -1,5 +1,5 @@
 import { HOUR, formatClock, osloParts, phaseOf } from '../shared/clock.ts';
-import { machineRate, makerWaiting, moduleEffectText, moduleFitsText, moduleIn } from '../shared/modules.ts';
+import { kasterCandidates, kasterSource, machineRate, makerWaiting, moduleEffectText, moduleFitsText, moduleIn } from '../shared/modules.ts';
 import { FATIGUE, fatigue, tapeIn } from '../shared/music.ts';
 import { PRIZE_BOX, PRIZE_GRID } from '../shared/products.ts';
 import { iconOf, rollOf, TAPET_REMOVE, tileOf, WALLPAPER_BY_ID, WALLPAPERS, WALLPAPERS_FOR_SALE, wallpaperOfRoll } from '../shared/wallpaper.ts';
@@ -159,12 +159,17 @@ import {
   loosePlugs,
   pluggedEntries,
   poweredEntries,
+  setPowerClock,
   stripEntry,
   stripSockets,
+  timerClock,
+  timerOf,
+  timerOpen,
   totalKw,
   usable,
   type FeedStatus,
 } from '../shared/power.ts';
+import { TIMER, isStripType } from '../shared/products.ts';
 
 type Screen =
   | { kind: 'stall' }
@@ -2209,7 +2214,12 @@ function feedProblem(i: Item, stall: StallPublic | null): string | null {
   const st = machineFeed(i, stall);
   if (st !== 'ok' && stall && state && machineSource(stall.power, state.me.items, i) === 'battery') return null; // går på batteri
   if (st === 'unplugged') return ''; // pluggikonet viser det
-  if (st === 'strip-unplugged') return '⚠️ Det ekstra grenuttaket står ikke i grenuttaket på stolpen';
+  if (st === 'strip-unplugged') return '⚠️ Det ekstra grenuttaket eller tidsuret står ikke i grenuttaket på stolpen';
+  if (st === 'timer-off' && stall && state) {
+    const via = pluggedEntries(stall.power, state.me.items).find((p) => p.entry === itemSocket(i.typeId, i.id))?.via;
+    const t = state.me.items.find((x) => x.id === via);
+    return t ? `⏲️ Tidsuret gir strøm kl. ${timerClock(timerOf(t).from)}–${timerClock(timerOf(t).to)}` : '⏲️ Tidsuret gir ikke strøm nå';
+  }
   if (st === 'main-off') return '⚠️ Grenuttaket er slått av';
   if (st === 'fuse-off') return '⚠️ Ingen sikring i sikringsboksen – dra en skrusikring inn';
   if (st === 'fuse-blown') return '💥 Sikringen har røket – dra den ut og sett inn en ny';
@@ -2457,11 +2467,15 @@ function gridItemView(i: Item, cols: number, rows: number): string {
   }
   if (t.kind === 'electric') {
     const stall = myStall(state!);
-    const live = t.id === STRIP.id ? !!stall?.power.sockets.includes(stripEntry(i.id)) && stall.power.on : !!stall?.power.on;
-    // Ekstra grenuttak: viser støpslene som står i (1–4, fylt fra venstre).
-    const plugs = t.id === STRIP.id ? Math.min(4, (i.strip?.sockets ?? []).filter(Boolean).length) : 0;
-    const look = plugs ? { ...t, image: `/art/elektro/grenuttak-${plugs}.png` } : t;
-    const what = t.id === STRIP.id ? ` (${plugs ? `${plugs} plugget inn` : 'ingenting plugget inn'})` : '';
+    const hub = isStripType(t.id);
+    const live = hub
+      ? !!stall?.power.sockets.includes(stripEntry(i)) && stall.power.on && (t.id !== TIMER.id || timerOpen(i, gameTime()))
+      : !!stall?.power.on;
+    // Ekstra grenuttak: viser støpslene som står i (1–4, fylt fra venstre). Tidsuret har ett bilde.
+    const plugs = hub ? Math.min(4, (i.strip?.sockets ?? []).filter(Boolean).length) : 0;
+    const look = plugs && t.id === STRIP.id ? { ...t, image: `/art/elektro/grenuttak-${plugs}.png` } : t;
+    const clock = t.id === TIMER.id ? `, på kl. ${timerClock(timerOf(i).from)}–${timerClock(timerOf(i).to)}` : '';
+    const what = hub ? ` (${plugs ? `${plugs} plugget inn` : 'ingenting plugget inn'}${clock})` : '';
     return `<div class="gitem box has-img electric ${live ? 'live' : ''} ${isOpen(i.id) ? 'open' : ''}" style="${style}" data-drag="${i.id}" title="${esc(t.name)}${what} – trykk for å åpne">${sprite(look)}</div>`;
   }
   if (t.id === PHONE) {
@@ -2536,6 +2550,7 @@ const hhmm = (t: number) => formatClock(osloParts(t)).replace(/^.* kl\. /, '');
 
 /** Spilltida akkurat nå. */
 const gameTime = () => clockBase.game + (Date.now() - clockBase.real) * clockBase.speed;
+setPowerClock(gameTime); // tidsuret: kontaktene følger spillklokka
 /** Starten på spilltimen vi er i (batteriene lades på timeslaget). */
 const hourStart = (t = gameTime()) => Math.floor(t / HOUR) * HOUR;
 const barPct = (from: number, to: number, t: number) => Math.round(Math.max(0, Math.min(1, (t - from) / Math.max(1, to - from))) * 1000) / 10;
@@ -2788,7 +2803,7 @@ function boxPanel(s: GameState, key: PanelKey, n: number): string {
     if (box && t?.kind === 'maker') return withShelve(s, box, makerPanel(s, box, n));
     if (box && t?.kind === 'charger') return chargerPanel(s, box, n);
     if (box && t?.kind === 'player') return playerPanel(s, box, n);
-    if (box && t?.id === STRIP.id) return stripPanel(s, box, n);
+    if (box && t && isStripType(t.id)) return stripPanel(s, box, n);
     if (box && t && isFusebox(t.id)) return fusePanel(s, box, n);
     if (!box || t?.kind !== 'container') return '';
     if (t.car) return ''; // bagasjerommet tegnes inni bilen (carView)
@@ -3148,13 +3163,14 @@ function smallPanel(key: number, n: number, cls: string, title: string, body: st
 
 const kwStr = (n: number) => (Math.round(n * 100) / 100).toString().replace('.', ',');
 
-/** Et ekstra grenuttak: fire kontakter. Det får strøm når det står i grenuttaket på stolpen. */
+/** Et ekstra grenuttak (fire kontakter) eller et tidsur (to kontakter og klokkeslett). Får strøm når det står i grenuttaket på stolpen. */
 function stripPanel(s: GameState, strip: Item, n: number): string {
   const stall = myStall(s);
   if (!stall) return '';
   const items = s.me.items;
   const powered = poweredEntries(stall.power, items);
-  const where = stall.power.sockets.indexOf(stripEntry(strip.id));
+  const where = stall.power.sockets.indexOf(stripEntry(strip));
+  const timer = strip.typeId === TIMER.id;
   const feed =
     where < 0
       ? plugImg(false)
@@ -3173,8 +3189,19 @@ function stripPanel(s: GameState, strip: Item, n: number): string {
         <button class="small ghost" data-action="strip-plug" data-strip="${strip.id}" data-index="${i}">Trekk ut</button></li>`;
     })
     .join('');
-  return smallPanel(strip.id, n, 'strip-panel', `${icon(STRIP)} ${esc(entryName(stripEntry(strip.id), items).name)}`, `
-    <ul class="sock-list">${rows}</ul>
+  // Tidsuret: fra–til i halvtimer, og om kontaktene gir strøm akkurat nå.
+  const { from, to } = timerOf(strip);
+  const step = (which: 'from' | 'to', delta: number, label: string) =>
+    `<button class="small ghost" data-action="timer-step" data-item="${strip.id}" data-which="${which}" data-delta="${delta}" aria-label="${label}">${delta < 0 ? '−' : '+'}</button>`;
+  const clock = timer
+    ? `<div class="timer-row">
+        <span>Fra</span>${step('from', -30, 'Fra en halvtime tidligere')}<b>${timerClock(from)}</b>${step('from', 30, 'Fra en halvtime senere')}
+        <span>til</span>${step('to', -30, 'Til en halvtime tidligere')}<b>${timerClock(to)}</b>${step('to', 30, 'Til en halvtime senere')}
+      </div>
+      <p class="muted">${timerOpen(strip, gameTime()) ? '⏲️ Gir strøm nå.' : `⏲️ Av nå. Slår på kl. ${timerClock(from)}.`}${to < from ? ' Går over midnatt.' : ''}</p>`
+    : '';
+  return smallPanel(strip.id, n, 'strip-panel', `${icon(ITEM_TYPES[strip.typeId])} ${esc(entryName(stripEntry(strip), items).name)}`, `
+    ${clock}<ul class="sock-list">${rows}</ul>
     <div class="pot-status">${feed}</div>`);
 }
 
@@ -3358,6 +3385,7 @@ function makerPanel(s: GameState, m: Item, n: number): string {
 /** Posebretter-vinduet: tomme poser inn → sammenbretta ut, med «Brett sammen»-bryter. */
 function folderPanel(s: GameState, m: Item, n: number): string {
   const def = FOLDER_BY_ID[m.typeId] ?? POSEBRETTER;
+  if (def.mode === 'kaster') return kasterPanel(s, m, n);
   const shred = def.mode === 'shred';
   const on = !!m.folder?.on;
   const stall = myStall(s);
@@ -3396,6 +3424,62 @@ function folderPanel(s: GameState, m: Item, n: number): string {
       <button class="fold-run ${on ? 'on' : ''}" data-action="folder-power" data-folder="${m.id}" aria-pressed="${on}">${on ? 'Stopp' : shred ? 'Makuler' : 'Brett sammen'}</button>
     </div>
     ${nextBar(on && hot && !feedProblem(m, stall) && !inputEmpty && (m.folder?.progress ?? 0) < 1, m.folder?.progress ?? 0, machineRate(s.me.items, m), shred ? 'Makulerer neste' : 'Neste pose ferdig')}
+    <div class="pot-status">${plugIcon(m, stall)}<span>${status}</span></div>
+  </div>`;
+}
+
+/** Opp-kasteren: én salgsvare som mønster, og den legger samme vare fra under disken på bordet. */
+function kasterPanel(s: GameState, m: Item, n: number): string {
+  const def = FOLDER_BY_ID[m.typeId];
+  const on = !!m.folder?.on;
+  const stall = myStall(s);
+  const hot = folderHot(m, stall);
+  const items = s.me.items;
+  const pattern = itemsIn(items, 'pot_in', m.id)[0];
+  const pt = pattern ? ITEM_TYPES[pattern.typeId] : undefined;
+  const left = kasterCandidates(items, m).length;
+  const grip = moduleIn(items, m)?.effect === 'gripearm';
+  const source = kasterSource(items, m);
+  const stuck = (m.folder?.progress ?? 0) >= 1; // bordet er fullt
+  const status = !on
+    ? 'Av'
+    : (feedProblem(m, stall) ??
+      (!pattern
+        ? '⏳ Legg én salgsvare i mønsterplassen'
+        : !source
+          ? `⏳ Ingen ${esc(pt!.name.toLowerCase())} ${grip ? 'under disken' : 'løst under disken'}`
+          : stuck
+            ? '⏳ Ikke plass på bordet'
+            : `Kaster opp · ${kwStr(machineKw(m, items))} kW · ${def.perHour} i timen`));
+  const size = def.input;
+  const info = pattern
+    ? `<p>Legger <b>${esc(pt!.name.toLowerCase())}</b> fra under disken på bordet når det er plass.</p><p class="muted">${left ? `${left} klar under disken${grip ? ' (også i esker)' : ''}` : grip ? 'Ingen under disken eller i eskene den når.' : 'Ingen løst under disken. Fra esker tar den bare med gripearm.'}</p>`
+    : '<p class="muted">Legg én salgsvare her. Den blir liggende som mønster og selges ikke.</p>';
+  if (!panelPos.has(m.id)) {
+    const w = size.cols * BOX_CELL + 30;
+    const h = (size.rows * BOX_CELL + 11) * 1.5;
+    const idx = openPanels.indexOf(m.id);
+    panelPos.set(m.id, { x: Math.max(1, 98.5 - w - idx * 2.5), y: Math.max(1, Math.min(14 + idx * 6, 98 - h)) });
+  }
+  const pos = panelPos.get(m.id)!;
+  return `
+  <div class="box-panel kettle-panel kaster-panel ${hot ? 'hot' : ''}" data-panel="${m.id}" style="left:${pos.x}%;top:${pos.y}%;z-index:${20 + n}">
+    <div class="box-head" data-panel-head title="Dra for å flytte"><span>${icon(ITEM_TYPES[m.typeId])} ${esc(entryName(itemSocket(m.typeId, m.id), items).name)}</span><button class="small ghost" data-action="close-box" data-panel-key="${m.id}" aria-label="Lukk">✕</button></div>
+    <div class="pot-grids">
+      <div class="pot-col">
+        <div class="pot-label">Mønster</div>
+        <div class="grid box-grid innmat" data-grid="pot_in" data-box="${m.id}" style="width:${size.cols * BOX_CELL}cqw;height:${size.rows * BOX_CELL}cqw;--cols:${size.cols};--rows:${size.rows};${innmat(m.typeId, 'pot_in')}">
+          ${itemsIn(items, 'pot_in', m.id).map((i) => gridItemView(i, size.cols, size.rows)).join('')}
+        </div>
+      </div>
+      <div class="pot-arrow">⬆️</div>
+      <div class="pot-col kaster-info">${info}</div>
+    </div>
+    <div class="slot-row">${cellView(s, m)}${moduleView(s, m)}</div>
+    <div class="pot-controls">
+      <button class="fold-run ${on ? 'on' : ''}" data-action="folder-power" data-folder="${m.id}" aria-pressed="${on}">${on ? 'Stopp' : 'Start'}</button>
+    </div>
+    ${nextBar(on && hot && !feedProblem(m, stall) && !!source && !stuck, m.folder?.progress ?? 0, machineRate(items, m), 'Neste vare opp')}
     <div class="pot-status">${plugIcon(m, stall)}<span>${status}</span></div>
   </div>`;
 }
@@ -5600,7 +5684,8 @@ function plugView(s: GameState, strip: number | null, index: number): string {
   const stall = myStall(s);
   if (!stall) return '';
   const loose = loosePlugs(stall.power, s.me.items, strip === null ? 'main' : 'strip');
-  const where = strip === null ? `kontakt ${index + 1} på stolpen` : `kontakt ${index + 1} i ${esc(entryName(stripEntry(strip), s.me.items).name.toLowerCase())}`;
+  const hub = strip === null ? undefined : s.me.items.find((i) => i.id === strip);
+  const where = !hub ? `kontakt ${index + 1} på stolpen` : `kontakt ${index + 1} i ${esc(entryName(stripEntry(hub), s.me.items).name.toLowerCase())}`;
   const list = loose.length
     ? loose
         .map((e) => {
@@ -7348,6 +7433,18 @@ app.addEventListener('click', (e) => {
       st.on = !st.on;
       if (st.on) playSound('kassettspillerPa');
       act('/api/player', { itemId: p.id, on: st.on });
+    }
+  }
+  if (action === 'timer-step' && state) {
+    const t = state.me.items.find((i) => i.id === Number(el.dataset.item) && i.typeId === TIMER.id);
+    if (t) {
+      const cur = { ...timerOf(t) };
+      const which = el.dataset.which === 'to' ? 'to' : 'from';
+      const next = (cur[which] + Number(el.dataset.delta) + 24 * 60) % (24 * 60);
+      const other = which === 'from' ? cur.to : cur.from;
+      cur[which] = next === other ? (next + Number(el.dataset.delta) + 24 * 60) % (24 * 60) : next; // hopp over «samme klokkeslett»
+      t.timer = cur;
+      act('/api/timer', { itemId: t.id, from: cur.from, to: cur.to });
     }
   }
   if (action === 'folder-power' && state) {
