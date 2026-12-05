@@ -262,7 +262,7 @@ import { GLAZE_BY_ID, GLAZE_PER_BOX, SMULTRING, isGlaze } from '../shared/fryer.
 import { LICENSE_BAN_DAYS, LICENSE_PRICE, LICENSE_REVOKE_REP_HIT, LIQUOR_FINE_FACTOR, LIQUOR_FROM_HOUR, LIQUOR_REP_HIT, isAlcohol, liquorDemand } from '../shared/liquor.ts';
 import { BURNT, cookPlan, knownRecipes } from '../shared/recipes.ts';
 import { findFree, fits, type GridSize } from '../shared/grid.ts';
-import { LANGTID, TERMOSTAT, TURBO, machineWaiting, moduleIn, moduleSpeed, workUnits } from '../shared/modules.ts';
+import { LANGTID, TERMOSTAT, TURBO, machineRate, machineWaiting, moduleIn } from '../shared/modules.ts';
 import type { Module } from '../shared/products.ts';
 import { CASSETTE_PLAYER, SPEAKERS, TAPE_BY_ID, TAPE_SALAD } from '../shared/products.ts';
 import { EAT_CHANCE, NEIGHBOUR_HIT, PIRATE_FINE, PIRATE_REP_HIT, musicBoost, playerReady, songOf, tapeIn } from '../shared/music.ts';
@@ -4384,10 +4384,41 @@ export function setMaker(player: PlayerRow, itemId: number, on: boolean | undefi
   saveState(m.id, st);
 }
 
-/** Én spilltime for maskinene: én time nærmere ferdig hvis råvarene ligger klare. */
-function makerHour(market: MarketRow, s: StallRow, t: number, gridDown = false) {
-  const items = itemsOf(s.id);
-  for (const m of runningMakers(s, items, gridDown)) if (!MAKER_BY_ID[m.typeId].fast) makeOne(market, s, t, itemsOf(s.id), m);
+// ---------- Maskinklokka: ett steg per spillminutt ----------
+// Maskinene regnes for seg, ett spillminutt om gangen, og ikke sammen med salget. Før hver salgsrunde (5 minutter)
+// går maskinene de fem minuttene fram. Da gir turbo og strømsparing riktig tid også på korte programmer.
+
+const MINUTE = HOUR / 60;
+/** Brøkdelen av arbeidet som går unna på ett minutt med fart `rate` per time. */
+const perMinute = (rate: number) => rate / 60;
+/** Flyttall fra minutt-steg: rund av så 60 × 1/60 blir nøyaktig 1. */
+const tidy = (x: number) => Math.round(x * 1e6) / 1e6;
+const EPS = 1e-6;
+
+/** Ett spillminutt (som slutter ved `t`) for alle maskinene i markedet som står på. */
+function machinesMinute(market: MarketRow, t: number) {
+  const mid = t - MINUTE / 2; // minuttet hører til timen det begynte i
+  const hour = osloParts(mid).hour;
+  const outage = outageFor(market.id, currentEdition(mid).key);
+  for (const s of all<StallRow>(db.prepare('SELECT * FROM stalls WHERE market_id = ?'), market.id)) {
+    const items = itemsOf(s.id);
+    if (!items.some((i) => i.kettle?.on || i.folder?.on || i.maker?.on)) continue;
+    const down = !!outage && LAYOUT[s.slot_index].street === outage.street && hour >= outage.from && hour < outage.to;
+    if (items.some((i) => i.kettle?.on)) kettleMinute(market, s, t, down);
+    if (items.some((i) => i.folder?.on)) folderMinute(market, s, t, down);
+    if (items.some((i) => i.maker?.on)) makerMinute(market, s, t, down);
+  }
+}
+
+/** Ett minutt for maskinene med programmer: et minutt nærmere ferdig hvis råvarene ligger klare. */
+function makerMinute(market: MarketRow, s: StallRow, t: number, gridDown = false) {
+  for (const m of runningMakers(s, itemsOf(s.id), gridDown)) {
+    const items = itemsOf(s.id);
+    const fresh = items.find((i) => i.id === m.id);
+    if (!fresh) continue;
+    if (MAKER_BY_ID[m.typeId].fast) fryOne(market, s, t, items, fresh);
+    else makeOne(market, s, t, items, fresh);
+  }
 }
 
 /**
@@ -4456,8 +4487,9 @@ function makeOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: It
   const inside = itemsIn(items, 'pot_in', m.id);
   if (inside.length === 0) return; // tom: står og venter
   const mod = moduleIn(items, m);
-  const progress = Math.max(st.progress, Math.min(prog.hours, st.progress + workUnits(moduleSpeed(mod))));
-  if (progress < prog.hours) return saveState(m.id, { ...st, progress });
+  const raw = tidy(st.progress + perMinute(machineRate(items, m)));
+  const progress = Math.max(st.progress, Math.min(prog.hours, raw));
+  if (progress < prog.hours - EPS) return saveState(m.id, { ...st, progress });
   // Riktige ingredienser (nok av alt, og ingenting annet)? Ellers blir det en mislykket batch.
   const have = (id: string) => inside.filter((i) => i.typeId === id).length;
   const right = Object.entries(prog.inputs).every(([id, n]) => have(id) >= n) && inside.every((i) => prog.inputs[i.typeId]);
@@ -4469,7 +4501,7 @@ function makeOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: It
     (extraId && outputSpots(items, streetOf(s.id), m, def.output, Object.entries({ ...result, [extraId]: result[extraId] + 1 }), mod)) ||
     outputSpots(items, streetOf(s.id), m, def.output, Object.entries(result), mod);
   if (!spots) {
-    if (st.progress < prog.hours) event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig, men det er fullt i ferdig-feltet.`);
+    if (st.progress < prog.hours - EPS) event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig, men det er fullt i ferdig-feltet.`);
     return saveState(m.id, { ...st, progress: prog.hours });
   }
   const extra = !!extraId && spots.length > Object.values(result).reduce((a, b) => a + b, 0);
@@ -4481,7 +4513,7 @@ function makeOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: It
         .forEach((i) => q.deleteItem.run(i.id));
   else for (const i of inside) q.deleteItem.run(i.id); // feil batch: alt går med
   putOutputs(s, spots);
-  saveState(m.id, { ...st, progress: 0 });
+  saveState(m.id, { ...st, progress: right ? tidy(Math.max(0, raw - prog.hours)) : 0 }); // det som ble til overs går til neste omgang
   if (!right) {
     event(market, s.owner_id, t, `🫠 Feil batch! ${def.name} fikk ikke riktige ingredienser til ${prog.name.toLowerCase()}. Alt ble til en mislykket klump.`);
     return;
@@ -4495,21 +4527,9 @@ function makeOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: It
 // ---------- Frityrgryta (shared/fryer.ts) ----------
 
 /**
- * Én salgsrunde (5 spillminutter) for maskinene som går i runder (frityrgryta). Gryta steker bare når
- * råvarene til en porsjon og olje (i gryta, eller en flaske i råvarefeltet) er der.
+ * Frityrgryta, ett minutt (maskinklokka). Gryta steker bare når råvarene til en porsjon og olje (i gryta,
+ * eller en flaske i råvarefeltet) er der.
  */
-function fastMakersSlice(market: MarketRow, slice: number) {
-  const t = slice * SLICE;
-  const parts = osloParts(t);
-  const outage = outageFor(market.id, currentEdition(t).key);
-  for (const s of all<StallRow>(db.prepare('SELECT * FROM stalls WHERE market_id = ?'), market.id)) {
-    const items = itemsOf(s.id);
-    if (!items.some((i) => MAKER_BY_ID[i.typeId]?.fast && i.maker?.on)) continue;
-    const down = !!outage && LAYOUT[s.slot_index].street === outage.street && parts.hour >= outage.from && parts.hour < outage.to;
-    for (const m of runningMakers(s, items, down)) if (MAKER_BY_ID[m.typeId].fast) fryOne(market, s, t, itemsOf(s.id), m);
-  }
-}
-
 function fryOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Item) {
   const def = MAKER_BY_ID[m.typeId];
   const st = m.maker!;
@@ -4522,14 +4542,15 @@ function fryOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Ite
   if (food.length === 0) return; // tom: står og venter
   if (def.oil && oil <= 0 && !bottle) return; // ingen olje: steker ikke
   const mod = moduleIn(items, m);
-  const progress = Math.min(prog.hours, st.progress + (SLICE / HOUR) * moduleSpeed(mod));
-  if (progress < prog.hours - 1e-9) return saveState(m.id, { ...st, progress });
+  const raw = tidy(st.progress + perMinute(machineRate(items, m)));
+  const progress = Math.min(prog.hours, raw);
+  if (progress < prog.hours - EPS) return saveState(m.id, { ...st, progress });
   const have = (id: string) => food.filter((i) => i.typeId === id).length;
   const right = Object.entries(prog.inputs).every(([id, n]) => have(id) >= n) && food.every((i) => prog.inputs[i.typeId]);
   const result: Record<string, number> = right ? prog.outputs : { [FAILED_BATCH]: 1 };
   const spots = outputSpots(items, streetOf(s.id), m, def.output, Object.entries(result), mod);
   if (!spots) {
-    if (st.progress < prog.hours) event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig, men det er fullt i ferdig-feltet.`);
+    if (st.progress < prog.hours - EPS) event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig, men det er fullt i ferdig-feltet.`);
     return saveState(m.id, { ...st, progress: prog.hours });
   }
   // Olje: fyll gryta fra flaska når den er tom, og bruk én porsjon.
@@ -4547,7 +4568,7 @@ function fryOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Ite
         .forEach((i) => q.deleteItem.run(i.id));
   else for (const i of food) q.deleteItem.run(i.id);
   putOutputs(s, spots);
-  saveState(m.id, { ...st, progress: 0, ...(def.oil ? { oil: left } : {}) });
+  saveState(m.id, { ...st, progress: right ? tidy(Math.max(0, raw - prog.hours)) : 0, ...(def.oil ? { oil: left } : {}) });
   const oilNote = def.oil && left <= 0 ? ' 🫗 Oljen er brukt opp. Legg en ny flaske i råvarefeltet.' : '';
   if (!right) {
     event(market, s.owner_id, t, `🫠 Feil batch! ${def.name} fikk ikke riktige ingredienser til ${prog.name.toLowerCase()}. Alt ble til en mislykket klump.${oilNote}`);
@@ -4670,18 +4691,30 @@ export function unfoldBag(player: PlayerRow, itemId: number) {
   });
 }
 
-/** Én spilltime for alle posebrettere på boden som står på. */
-function foldHour(market: MarketRow, s: StallRow, t: number, gridDown = false) {
-  const items = itemsOf(s.id);
-  for (const m of runningFolders(s, items, gridDown)) {
-    const mod = moduleIn(items, m);
-    if (FOLDER_BY_ID[m.typeId].mode === 'shred') {
-      shredOne(market, s, t, items, m, workUnits(FOLDER_BY_ID[m.typeId].perHour * moduleSpeed(mod)));
-      continue;
+/** Hvordan det gikk da maskinen prøvde å gjøre én ting: gjort, ingenting å gjøre, eller fullt i ut-feltet. */
+type WorkResult = 'ok' | 'none' | 'full';
+
+/**
+ * Ett minutt for alle posebrettere og makuleringsmaskiner på boden som står på. Framdriften (0–1) samles opp
+ * fra minutt til minutt; når den når 1, brettes eller makuleres én ting. Uten noe å gjøre står den på null.
+ */
+function folderMinute(market: MarketRow, s: StallRow, t: number, gridDown = false) {
+  for (const m of runningFolders(s, itemsOf(s.id), gridDown)) {
+    const items = itemsOf(s.id);
+    const fresh = items.find((i) => i.id === m.id);
+    if (!fresh?.folder) continue;
+    const before = fresh.folder.progress ?? 0;
+    let progress = tidy(before + perMinute(machineRate(items, fresh)));
+    const shred = FOLDER_BY_ID[m.typeId].mode === 'shred';
+    while (progress >= 1 - EPS) {
+      // Si fra om fullt ut-felt bare første gang, ikke hvert minutt den står fast.
+      const r = shred ? shredOne(market, s, t, itemsOf(s.id), fresh, 1, before < 1 - EPS) : foldOne(market, s, t, itemsOf(s.id), fresh, before < 1 - EPS);
+      if (r === 'none') progress = 0;
+      else if (r === 'full') progress = 1;
+      else progress = tidy(progress - 1);
+      if (r !== 'ok') break;
     }
-    // Autobretting (Fullutstyrt) bretter to i timen; turbo og strømsparing endrer farten.
-    const units = mod?.effect === 'autobretting' && mod.grade === 3 ? 2 : workUnits(moduleSpeed(mod));
-    for (let n = 0; n < units; n++) if (!foldOne(market, s, t, itemsOf(s.id), m)) break;
+    if (progress !== before) saveState(fresh.id, { ...fresh.folder, progress });
   }
 }
 
@@ -4696,8 +4729,8 @@ function bagToFetch(items: Item[], mod: Module): Item | undefined {
   return items.find((i) => i.place === 'box' && empty(i) && items.find((b) => b.id === i.boxId)?.place === 'storage');
 }
 
-/** Én posebretter, én time: brett sammen én tom pose til en 1×1-klump i ferdig-feltet. */
-function foldOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Item): boolean {
+/** Én posebretter, én ting: brett sammen én tom pose til en 1×1-klump i ferdig-feltet. */
+function foldOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Item, announce = true): WorkResult {
   const def = FOLDER_BY_ID[m.typeId];
   const mod = moduleIn(items, m);
   const bag =
@@ -4705,41 +4738,43 @@ function foldOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: It
       const type = ITEM_TYPES[i.typeId];
       return type.kind === 'container' && !!FOLD_OUTPUT[i.typeId] && contentsOf(items, i.id).length === 0;
     }) ?? (mod?.effect === 'autobretting' ? bagToFetch(items, mod) : undefined);
-  if (!bag) return false;
+  if (!bag) return 'none';
   const foldedId = FOLD_OUTPUT[bag.typeId];
-  if (!foldedId) return false;
+  if (!foldedId) return 'none';
   const spots = outputSpots(items, streetOf(s.id), m, def.output, [[foldedId, 1]], mod);
   if (!spots) {
-    event(market, s.owner_id, t, '🗜️ Brettemaskinen står på, men ferdig-feltet er fullt.');
-    return false;
+    if (announce) event(market, s.owner_id, t, '🗜️ Brettemaskinen står på, men ferdig-feltet er fullt.');
+    return 'full';
   }
   const fetched = bag.place !== 'pot_in';
   q.deleteItem.run(bag.id);
   putOutputs(s, spots);
   event(market, s.owner_id, t, `🗜️ Brettemaskinen ${fetched ? 'hentet og ' : ''}brettet sammen en ${ITEM_TYPES[bag.typeId].name.toLowerCase()}${outputWhere(spots)}.`);
-  return true;
+  return 'ok';
 }
 
 /**
- * Makuleringsmaskinen, én time: makulerer opptil `perHour` ting. Papir forsvinner helt; plastposer blir
+ * Makuleringsmaskinen: makulerer opptil `count` ting (maskinklokka gir én om gangen). Papir forsvinner helt; plastposer blir
  * borte, men av og til blir de til mikroplast i ut-feltet.
  */
-function shredOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Item, perHour = FOLDER_BY_ID[m.typeId].perHour) {
+function shredOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Item, count: number, announce = true): WorkResult {
   const def = FOLDER_BY_ID[m.typeId];
-  const queue = itemsIn(items, 'pot_in', m.id).sort((a, b) => a.y - b.y || a.x - b.x).slice(0, perHour);
-  if (queue.length === 0) return;
+  const queue = itemsIn(items, 'pot_in', m.id).sort((a, b) => a.y - b.y || a.x - b.x).filter((i) => !(ITEM_TYPES[i.typeId].kind === 'container' && contentsOf(items, i.id).length > 0)) // ikke poser med noe i
+    .slice(0, count);
+  if (queue.length === 0) return 'none';
   const out = itemsIn(items, 'pot_out', m.id);
   const done: string[] = [];
   let plastic = 0;
+  let full = false;
   for (const it of queue) {
     const type = ITEM_TYPES[it.typeId];
     const isPlastic = (type.kind === 'container' && type.shopBag) || type.kind === 'folded';
-    if (type.kind === 'container' && contentsOf(items, it.id).length > 0) continue; // ikke tomme poser
     if (isPlastic && Math.random() < MICROPLASTIC_CHANCE) {
       const mp = sizeOf(MICROPLASTIC);
       const free = findFree(mp.w, mp.h, out, def.output);
       if (!free) {
-        event(market, s.owner_id, t, `${def.emoji} Makuleringsmaskinen stoppet – ut-feltet er fullt av mikroplast.`);
+        if (announce) event(market, s.owner_id, t, `${def.emoji} Makuleringsmaskinen stoppet – ut-feltet er fullt av mikroplast.`);
+        full = true;
         break;
       }
       q.insertItem.run(s.id, MICROPLASTIC, 'pot_out', m.id, free.x, free.y, null);
@@ -4756,25 +4791,43 @@ function shredOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: I
       t,
       `${def.emoji} Makulert: ${done.join(', ')}.${plastic ? ` ${plastic === 1 ? 'Én pose' : `${plastic} poser`} ble til mikroplast.` : ''}`,
     );
+  return full ? 'full' : 'ok';
 }
 
-/** Én spilltime for alle kjelene på boden som står og koker. */
-function cookHour(market: MarketRow, s: StallRow, t: number, gridDown = false) {
-  const items = itemsOf(s.id);
-  for (const k of runningKettles(s, items, gridDown)) {
-    // Turbo: av og til to porsjoner i timen. Strømsparing: står over en time av og til.
-    const units = workUnits(moduleSpeed(moduleIn(items, k)));
-    for (let n = 0; n < units; n++) cookOne(market, s, t, itemsOf(s.id), k);
+/**
+ * Ett minutt for alle kjelene på boden som står og koker. Framdriften mot neste porsjon (0–1) samles opp fra
+ * minutt til minutt: en kjele uten modul lager én porsjon i timen, turbo og strømsparing endrer farten.
+ * Uten noe å koke står den på null.
+ */
+function kettleMinute(market: MarketRow, s: StallRow, t: number, gridDown = false) {
+  for (const k of runningKettles(s, itemsOf(s.id), gridDown)) {
+    const items = itemsOf(s.id);
+    const fresh = items.find((i) => i.id === k.id);
+    if (!fresh?.kettle) continue;
+    const before = fresh.kettle.progress ?? 0;
+    const counts = new Map<string, number>();
+    for (const i of itemsIn(items, 'pot_in', fresh.id)) counts.set(i.typeId, (counts.get(i.typeId) ?? 0) + 1);
+    const hasWork = !!cookPlan(counts, fresh.kettle.level, knownRecipes(items));
+    let progress = hasWork ? tidy(before + perMinute(machineRate(items, fresh))) : 0;
+    while (progress >= 1 - EPS) {
+      // Si fra om fullt ferdig-felt bare første gang, ikke hvert minutt den står fast.
+      const r = cookOne(market, s, t, itemsOf(s.id), fresh, before < 1 - EPS);
+      if (r === 'none') progress = 0;
+      else if (r === 'full') progress = 1;
+      else progress = tidy(progress - 1);
+      if (r !== 'ok') break;
+    }
+    if (progress !== before) saveState(fresh.id, { ...fresh.kettle, progress });
   }
 }
 
-/** Én kjele, én time: lag en porsjon på riktig styrke, eller svi den hvis det er for varmt. */
-function cookOne(market: MarketRow, s: StallRow, t: number, items: Item[], k: Item) {
+/** Én kjele, én porsjon: lag den på riktig styrke, eller svi den hvis det er for varmt. */
+function cookOne(market: MarketRow, s: StallRow, t: number, items: Item[], k: Item, announce = true): WorkResult {
   const inside = itemsIn(items, 'pot_in', k.id);
   const counts = new Map<string, number>();
   for (const i of inside) counts.set(i.typeId, (counts.get(i.typeId) ?? 0) + 1);
   let plan = cookPlan(counts, k.kettle!.level, knownRecipes(items));
-  if (!plan) return;
+  if (!plan) return 'none';
   const mod = moduleIn(items, k);
   // Termostaten skrur ned varmen før det svir seg (Fullutstyrt alltid).
   if (plan.burn && mod?.effect === 'termostat' && Math.random() < TERMOSTAT.save[mod.grade - 1]) {
@@ -4787,8 +4840,8 @@ function cookOne(market: MarketRow, s: StallRow, t: number, items: Item[], k: It
   // Finn plass i ferdig-rutenettet før vi bruker opp noe.
   const spots = outputSpots(items, streetOf(s.id), k, KETTLE.output, outputs, mod);
   if (!spots) {
-    if (s.power_on) event(market, s.owner_id, t, '🍲 Kjelen står og koker, men det er fullt i ferdig-rutenettet.');
-    return;
+    if (announce && s.power_on) event(market, s.owner_id, t, '🍲 Kjelen står og koker, men det er fullt i ferdig-rutenettet.');
+    return 'full';
   }
   // Bruk råvarene.
   for (const [id, n] of Object.entries(plan.recipe.inputs)) {
@@ -4808,6 +4861,7 @@ function cookOne(market: MarketRow, s: StallRow, t: number, items: Item[], k: It
       .join(', ');
     event(market, s.owner_id, t, `🍲 Kjelen er ferdig: ${made}${outputWhere(spots)}.`);
   }
+  return 'ok';
 }
 
 // ---------- Julelotteriet (shared/lottery.ts) ----------
@@ -7703,14 +7757,11 @@ function processHour(market: MarketRow, hour: number) {
   if (parts.hour === 8) nightPrize(market, t); // Nattens konge
   expireOrders(market, t); // bestillinger som ikke ble hentet
 
-  // Kjelene koker og posebrettere bretter døgnet rundt så lenge de står på.
-  // Under strømbrudd går bare maskiner med ladet batteri.
+  // Maskinene jobber på maskinklokka (machinesMinute), døgnet rundt så lenge de står på. Her går bare det som
+  // regnes per time: sikringsfaren med turbo og batteriene. Under strømbrudd går bare maskiner med ladet batteri.
   for (const s of stalls) {
     const down = dark(s);
     turboHour(market, s, t, down);
-    cookHour(market, s, t, down);
-    foldHour(market, s, t, down);
-    makerHour(market, s, t, down);
     batteryHour(market, s, t, down);
   }
 
@@ -8113,6 +8164,7 @@ export function tick(): number[] {
   const changed: number[] = [];
   for (const market of all<MarketRow>(q.allMarkets)) {
     // Salgsrundene går hvert 5. spillminutt; timeutregningen kjøres i første runde i hver time, før salget.
+    // Maskinene går ett steg per spillminutt (machinesMinute), men regnes ut samlet før hver runde.
     const target = Math.floor(nowFor(market) / SLICE);
     const last = market.last_slice ?? market.last_hour * SALE_SLICES;
     if (last >= target) continue;
@@ -8120,8 +8172,9 @@ export function tick(): number[] {
     const end = Math.min(target, last + 6 * SALE_SLICES);
     tx(() => {
       for (let sl = last + 1; sl <= end; sl++) {
+        // Maskinklokka: de fem minuttene fram til runden, ett spillminutt om gangen, før timen og salget.
+        for (let k = SLICE / MINUTE - 1; k >= 0; k--) machinesMinute(market, sl * SLICE - k * MINUTE);
         if (sl % SALE_SLICES === 0) processHour(market, sl / SALE_SLICES);
-        fastMakersSlice(market, sl); // frityrgryta steker i runder
         sellSlice(market, sl);
       }
       db.prepare('UPDATE markets SET last_hour = ?, last_slice = ? WHERE id = ?').run(Math.floor(end / SALE_SLICES), end, market.id);

@@ -57,7 +57,7 @@ export function moduleIn(items: Item[], machine: Item): Module | undefined {
   return m && moduleFits(m.id, machine.typeId) ? m : undefined;
 }
 
-/** Arbeidsfart: 1 = som vanlig. Over 1 gir av og til en ekstra time, under 1 står den over en time av og til. */
+/** Arbeidsfart: 1 = som vanlig, 1.5 = halvannen gang så fort. Maskinklokka går ett steg per spillminutt. */
 export function moduleSpeed(m: Module | undefined): number {
   if (!m) return 1;
   const g = m.grade - 1;
@@ -67,10 +67,16 @@ export function moduleSpeed(m: Module | undefined): number {
   return 1;
 }
 
-/** Hvor mange arbeidstimer maskinen får gjort denne timen (0, 1 eller 2) med en gitt fart. */
-export function workUnits(speed: number, roll = Math.random()): number {
-  const whole = Math.floor(speed);
-  return whole + (roll < speed - whole ? 1 : 0);
+/**
+ * Hvor fort maskinen jobber, per spilltime: porsjoner (kjelen), poser (brettemaskinen), ting (makuleringsmaskinen),
+ * eller programtimer (bake-, strikke-, dekormaskinen og frityrgryta). Brukes av maskinklokka og framdriftslinja.
+ */
+export function machineRate(items: Item[], m: Item): number {
+  const mod = moduleIn(items, m);
+  const k = machineKind(m.typeId);
+  if (k === 'shred') return FOLDER_BY_ID[m.typeId].perHour * moduleSpeed(mod);
+  if (k === 'fold' && mod?.effect === 'autobretting' && mod.grade === 3) return 2; // bretter to i timen
+  return moduleSpeed(mod);
 }
 
 /** Strømfaktor: turbo trekker mer, strømsparing mindre, hvilemodus nesten ingenting mens maskinen venter. */
@@ -117,6 +123,8 @@ export function machineWaiting(items: Item[], m: Item): boolean {
   const inside = items.filter((i) => i.place === 'pot_in' && i.boxId === m.id);
   const k = machineKind(m.typeId);
   if (k === 'maker') return makerWaiting(items, m);
+  // Kjelen og posebretteren står fast med fullt ut-felt når framdriften har nådd 1 (maskinklokka): da venter de også.
+  if ((m.kettle?.progress ?? 0) >= 1 || (m.folder?.progress ?? 0) >= 1) return true;
   if (k === 'shred') return inside.length === 0;
   if (k === 'fold')
     return !inside.some((i) => FOLD_OUTPUT[i.typeId] && !items.some((c) => c.boxId === i.id && c.place === 'box'));

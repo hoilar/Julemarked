@@ -54,6 +54,7 @@ export interface ShopView {
 export interface KettleState {
   on: boolean;
   level: number; // 1–4
+  progress?: number; // hvor langt den er kommet på neste porsjon (0–1), regnet av maskinklokka
 }
 
 /** Én fysisk gjenstand: én vareenhet eller én eske. */
@@ -66,7 +67,7 @@ export interface Item {
   place: Place;
   edition?: number; // bare aviser: hvilken utgave (ÅÅÅÅMMDD)
   kettle?: KettleState; // bare kjeler
-  folder?: { on: boolean }; // bare posebrettere
+  folder?: { on: boolean; progress?: number }; // bare posebrettere (progress: hvor langt den er kommet på neste ting, 0–1)
   player?: { on: boolean; tape?: number; hours?: number; day?: number }; // kassettspilleren: av/på, og hvor lenge samme kassett har gått i dag
   strip?: { sockets: (string | null)[] }; // bare ekstra grenuttak: hva som står i de fire kontaktene
   maker?: { on: boolean; program: string; progress: number; oil?: number }; // bare maskiner med programmer (timer gjort på omgangen; oil = porsjoner olje igjen i frityrgryta)

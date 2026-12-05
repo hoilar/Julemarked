@@ -1,5 +1,5 @@
 import { HOUR, formatClock, osloParts, phaseOf } from '../shared/clock.ts';
-import { makerWaiting, moduleEffectText, moduleFitsText, moduleIn } from '../shared/modules.ts';
+import { machineRate, makerWaiting, moduleEffectText, moduleFitsText, moduleIn } from '../shared/modules.ts';
 import { FATIGUE, fatigue, tapeIn } from '../shared/music.ts';
 import { PRIZE_BOX, PRIZE_GRID } from '../shared/products.ts';
 import { iconOf, rollOf, TAPET_REMOVE, tileOf, WALLPAPER_BY_ID, WALLPAPERS, WALLPAPERS_FOR_SALE, wallpaperOfRoll } from '../shared/wallpaper.ts';
@@ -2536,7 +2536,7 @@ const hhmm = (t: number) => formatClock(osloParts(t)).replace(/^.* kl\. /, '');
 
 /** Spilltida akkurat nå. */
 const gameTime = () => clockBase.game + (Date.now() - clockBase.real) * clockBase.speed;
-/** Starten på spilltimen vi er i (maskinene jobber i hele timer, på timeslaget). */
+/** Starten på spilltimen vi er i (batteriene lades på timeslaget). */
 const hourStart = (t = gameTime()) => Math.floor(t / HOUR) * HOUR;
 const barPct = (from: number, to: number, t: number) => Math.round(Math.max(0, Math.min(1, (t - from) / Math.max(1, to - from))) * 1000) / 10;
 
@@ -2549,11 +2549,17 @@ function workBar(live: { from: number; to: number } | null, pct: number, note = 
   const data = live ? ` data-bar-from="${live.from}" data-bar-to="${live.to}"` : '';
   return `<div class="work-bar"><div class="maker-bar ${live ? 'live' : ''}"><span${data} style="width:${width}%"></span></div>${note ? `<small>${esc(note)}</small>` : ''}</div>`;
 }
-/** Linja for én omgang som tar én time (kjelen, posebretteren): fra timeslaget til neste. */
-function hourBar(running: boolean, what: string): string {
-  if (!running) return workBar(null, 0);
-  const from = hourStart();
-  return workBar({ from, to: from + HOUR }, 0, `${what} kl. ${hhmm(from + HOUR)}`);
+/** Starten på salgsrunden vi er i (5 spillminutter). Serveren har regnet maskinene fram hit. */
+const sliceStart = (t = gameTime()) => Math.floor(t / (5 * 60_000)) * 5 * 60_000;
+/**
+ * Linja for neste ting kjelen eller posebretteren gjør: `progress` (0–1) er hvor langt den var kommet ved
+ * starten av runden, `rate` hvor mange den gjør i timen (maskinklokka).
+ */
+function nextBar(running: boolean, progress: number, rate: number, what: string): string {
+  if (!running || rate <= 0) return workBar(null, progress * 100);
+  const from = sliceStart() - (progress / rate) * HOUR;
+  const to = from + HOUR / rate;
+  return workBar({ from, to }, 0, `${what} ca. kl. ${hhmm(to)}`);
 }
 
 /** Bilen bakfra: med åpent bagasjerom når vinduet for bagasjerommet er åpent. */
@@ -2966,7 +2972,7 @@ function kettlePanel(s: GameState, k: Item, n: number): string {
         .map((l) => `<button class="pot-level ${st.level === l ? 'on' : ''}" data-action="kettle-level" data-kettle="${k.id}" data-level="${l}" aria-pressed="${st.level === l}">${l}</button>`)
         .join('')}
     </div>
-    ${hourBar(st.on && hot && !feedProblem(k, stall) && itemsIn(s.me.items, 'pot_in', k.id).length > 0, 'Neste porsjon')}
+    ${nextBar(st.on && hot && !feedProblem(k, stall) && itemsIn(s.me.items, 'pot_in', k.id).length > 0 && (st.progress ?? 0) < 1, st.progress ?? 0, machineRate(s.me.items, k), 'Neste porsjon')}
     <div class="pot-status">${plugIcon(k, stall)}<span>${status}</span></div>
   </div>`;
 }
@@ -3298,9 +3304,15 @@ function makerPanel(s: GameState, m: Item, n: number): string {
         })
         .join('')
     : `<p class="maker-none">Du har ingen oppskrifter til ${esc(def.name.toLowerCase())}en. Se etter dem under «Fra verkstedet» i avisa, og skriv dem av med penn og papir.</p>`;
-  // Frityrgryta går i runder på 5 minutter og viser minutter; de andre hele timer.
-  const minutes = !!def.fast;
-  const doneText = (h: number) => (minutes ? `${Math.round(h * 60)}/${Math.round(prog.hours * 60)} min` : `${h}/${prog.hours} t`);
+  // Maskinklokka går i spillminutter: vis tida som «1 t 20 min av 2 t».
+  const dur = (h: number) => {
+    const min = Math.round(h * 60);
+    const hh = Math.floor(min / 60);
+    const mm = min % 60;
+    return hh ? (mm ? `${hh} t ${mm} min` : `${hh} t`) : `${mm} min`;
+  };
+  const doneText = (h: number) => `${dur(h)} av ${dur(prog.hours)}`;
+  const rate = machineRate(s.me.items, m);
   const status = !knowsCurrent
     ? 'Velg en oppskrift'
     : !st.on
@@ -3309,10 +3321,10 @@ function makerPanel(s: GameState, m: Item, n: number): string {
         (!ready ? '⏳ Tom' : !hasOil ? '🫗 Tom for olje' : `${def.emoji} ${def.verb} · ${kwStr(machineKw(m, s.me.items))} kW · ${doneText(st.progress)}`));
   const done = Math.min(st.progress, prog.hours);
   const working = knowsCurrent && st.on && hot && ready && hasOil && !feedProblem(m, stall) && done < prog.hours;
-  const sliceStart = Math.floor(gameTime() / (5 * 60_000)) * 5 * 60_000;
-  const from = (minutes ? sliceStart : hourStart()) - done * HOUR;
+  const from = sliceStart() - (done / rate) * HOUR;
+  const to = from + (prog.hours / rate) * HOUR;
   const bar = working
-    ? workBar({ from, to: from + prog.hours * HOUR }, 0, `Ferdig ca. kl. ${hhmm(from + prog.hours * HOUR)}`)
+    ? workBar({ from, to }, 0, `Ferdig ca. kl. ${hhmm(to)}`)
     : workBar(null, (done / prog.hours) * 100, done > 0 && done < prog.hours ? `${doneText(done)} · står stille` : '');
   const oilRow = def.oil
     ? `<div class="oil-row" title="Én flaske olje holder til ${def.oil.portions} porsjoner. Legg en flaske i råvarefeltet; den fylles på når gryta er tom.">
@@ -3383,7 +3395,7 @@ function folderPanel(s: GameState, m: Item, n: number): string {
     <div class="pot-controls">
       <button class="fold-run ${on ? 'on' : ''}" data-action="folder-power" data-folder="${m.id}" aria-pressed="${on}">${on ? 'Stopp' : shred ? 'Makuler' : 'Brett sammen'}</button>
     </div>
-    ${hourBar(on && hot && !feedProblem(m, stall) && !inputEmpty, shred ? 'Makulerer neste gang' : 'Neste pose ferdig')}
+    ${nextBar(on && hot && !feedProblem(m, stall) && !inputEmpty && (m.folder?.progress ?? 0) < 1, m.folder?.progress ?? 0, machineRate(s.me.items, m), shred ? 'Makulerer neste' : 'Neste pose ferdig')}
     <div class="pot-status">${plugIcon(m, stall)}<span>${status}</span></div>
   </div>`;
 }
