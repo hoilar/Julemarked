@@ -3459,7 +3459,7 @@ export function getState(player: PlayerRow): GameState {
       car: {
         fuelPrice: fuelPrice(market.id, currentEdition(t).key),
         fuelExpensive: fuelExpensive(market.id, currentEdition(t).key),
-        trip: trip ? { store: trip.store, until: trip.until } : null,
+        trip: trip ? { store: trip.store, until: trip.until, ...(trip.toStall ? { to: (q.stallById.get(trip.toStall) as StallRow | undefined)?.name } : {}) } : null,
       },
       leads: mine && servingOf(mine) === 'open' ? leadsFor(market, mine, t).filter((l) => l.until > t) : [],
       meter: mine

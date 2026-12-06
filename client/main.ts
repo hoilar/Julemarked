@@ -5,7 +5,7 @@ import { GIFT_BOX, GIFT_BOX_BAUBLES, PRIZE_BOX, PRIZE_GRID } from '../shared/pro
 import { iconOf, rollOf, TAPET_REMOVE, tileOf, WALLPAPER_BY_ID, WALLPAPERS, WALLPAPERS_FOR_SALE, wallpaperOfRoll } from '../shared/wallpaper.ts';
 import { sections, shelfPrice, shelfRect, shelvesBought, wallPrice, WALL_GRID, WALL_KINDS, WALL_SHELVES, NO_WALL } from '../shared/wall.ts';
 import { findTrashSpot, gridOf, isTrashed, isTwoHanded, isUndelivered, itemsIn, placementError, boxTabs, planBoxToBox, planStash, tabContents, stashBoxes, stashSources, STALL_AREA, type Spot, type StashTo, type Street } from '../shared/items.ts';
-import { BACKPACK, CARRY_SLOTS, CARS, CAR_BY_ID, driveMinutes, TRADE_IN, tripFuelCost, tripPlaceName } from '../shared/car.ts';
+import { BACKPACK, CARRY_SLOTS, CARS, CAR_BY_ID, DRIVE_STORE, DUMP, driveMinutes, TRADE_IN, tripFuelCost, tripPlaceName } from '../shared/car.ts';
 import {
   CONTAINERS,
   LOUPE,
@@ -2620,7 +2620,7 @@ function carView(s: GameState): string {
   const spec = CAR_BY_ID[car.typeId];
   const trip = s.me.car.trip;
   if (trip)
-    return `<div class="car away" style="${carFrame(car.typeId)}" title="Du er ute og kjører til ${esc(tripPlaceName(trip.store, STORE_BY_ID))}"><img class="sprite" src="/art/biler/parkering-tom.png" alt=""><small>${trip.store === 'gjenbruk' ? 'På gjenbruksstasjonen' : 'Ute og handler'}<br>tilbake kl. ${hhmm(trip.until)}</small></div>`;
+    return `<div class="car away" style="${carFrame(car.typeId)}" title="Du er ute og kjører til ${esc(trip.to ? `«${trip.to}»` : tripPlaceName(trip.store, STORE_BY_ID))}"><img class="sprite" src="/art/biler/parkering-tom.png" alt=""><small>${trip.store === DUMP.id ? 'På gjenbruksstasjonen' : trip.store === DRIVE_STORE ? `Kjører til «${esc(trip.to ?? 'en annen bod')}»` : 'Ute og handler'}<br>tilbake kl. ${hhmm(trip.until)}</small></div>`;
   const t = ITEM_TYPES[car.typeId];
   const open = isOpen(car.id);
   const n = itemsIn(s.me.items, 'box', car.id).length;

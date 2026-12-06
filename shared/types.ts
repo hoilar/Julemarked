@@ -367,7 +367,7 @@ export interface GameState {
     gift: { store: string; name: string; seed: string; pitch: string; offer: { productId: string; qty: number; value: number } | null } | null;
     meter: { kwh: number; sinceBill: number; cost: number; rolledToday: boolean } | null;
     /** Bilen: dagens bensinpris, og handleturen du er på (null når bilen står parkert). */
-    car: { fuelPrice: number; fuelExpensive: boolean; trip: { store: string; until: number } | null };
+    car: { fuelPrice: number; fuelExpensive: boolean; trip: { store: string; until: number; to?: string } | null }; // to: navnet på boden du kjører til
   };
   events: GameEvent[];
   /** Topplisten: alle spillere med bod, med omsetning i dag (spilldøgnet) og hele sesongen. Usortert. */
