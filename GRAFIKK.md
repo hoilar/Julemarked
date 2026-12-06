@@ -1,5 +1,25 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Pyntepakkene «Flagg i snor» og «Strikket løper» som bunter – bestilling (06.12.2026)
+
+**Problemet:** pakkebildene var flaggsnora og løperen snudd 90° (60×1160 og 110×1160). Varer på disken tegnes
+med fast bredde og høyden fra bildet, så en pakke på disken ble en stang fra disken helt opp til taket.
+Pakkene er nå **2×2** (var 2×6) i `shared/decor.ts`. Claude har tegnet midlertidige bunter som allerede ligger på
+filene (commit `3522f56`). De skal erstattes av ordentlig grafikk.
+
+| Fil i `client/public/art/bodfront/` | Lerret | Motiv |
+|---|---|---|
+| `d16-flagg-pakke.png` | 128×128, bunnfeste | En **bunt** med flaggsnor klar til salg: det gule, tvunnede tauet kveilet i en ryddig ring med en liten sløyfe, og noen små **norske papirflagg** (samme flagg som i `d16-flagg.png`) brettet og stablet sammen, med korsene godt synlige. Sett litt ovenfra og forfra, omtrent like bred som høy |
+| `d15-strikket-loper-pakke.png` | 128×128, bunnfeste | En **sammenrullet strikket løper** som ligger på siden: en tykk, liggende rull med det samme lusekoftemønsteret og de samme fargene som i `d15-strikket-loper.png` (røde kanter med kremhvit sikksakk, beige midtfelt med røde åttebladsroser). Spiralen synes i høyre ende, og et tynt rødt bånd er knyttet rundt midten |
+
+Samme pikselstørrelse (2×2-blokker i 128 px, som resten av pynten), palett og mørke kontur som resten.
+Transparent bakgrunn, ingen skygge på bakken og ingen tekst. Flaggsnora og løperen på bodfronten
+(`d16-flagg.png`, `d15-strikket-loper.png`) skal ikke endres.
+
+**Ingen spillkopier og ingen kodeendringer:** 128 px er lite nok, så `tools/spillbilder.py` hopper over disse.
+Kjører du skriptet likevel, lager det alle de andre kopiene på nytt med små forskjeller. Ta bare med endringene for
+disse to filene. Bestillingen i maskinlesbar form ligger i `GFX_assets/planlagte/pakker-disk/bestilling.json`.
+
 ## Gaveeska og «Den femte kula» – grafikk klar (06.12.2026)
 
 En tom premieeske kan få merkelappen klippet av med saks. Da blir den en **gaveeske** med fire plasser (alt kan ligge i den).
