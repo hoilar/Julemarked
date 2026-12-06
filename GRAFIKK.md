@@ -1,5 +1,32 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Modulutvidelse, julespilledåse og powerbanker – grafikk klar og i bruk (06.12.2026)
+
+De fem PNG-filene er levert og koblet til de eksisterende varene og modulutvidelsen.
+
+- **Modulutvidelse** (Klas Olsen, 349 kr): en liten elektronikkboks som står rett inntil venstre eller høyre side av
+  en maskin under disken og gir maskinen en modulplass til. Den har sin egen batteriplass.
+- **Julespilledåse** (leketøy, lages i dekormaskinen av treemne, glassemne, glassmaling og et fulladet batteri).
+- **Powerbank, Powerbank+ og Powerbank++**: et fulladet batteri som noen har skrevet «Powerbank» på med kulepenn.
+
+| Fil i `client/public/art/` | Lerret | Motiv |
+|---|---|---|
+| `elektro/modulutvidelse.png` | 128×256 (1×2 ruter), bunnfeste | En **smal, stående elektronikkboks** i samme stil som maskinmodulene og sikringsboksen: mørkegrå/grønn metallkasse med skruer i hjørnene, en **kortplass** (en åpen spalte for et kretskort) på forsiden, en liten **batteriluke** nederst og en kort flatkabel med plugg som stikker ut på den ene siden (mot maskinen). Én liten grønn lysdiode. Generell, ikke knyttet til én maskin |
+| `goods/julespilledase.png` | 256×256 (2×2 ruter), bunnfeste | En **hjemmelaget julespilledåse**: en liten treboks med malt rødt og grønt rosemønster, lokket oppe, og inni en **glasskuppel** med en bitte liten snødekt gran og en nisse på en dreieskive. En liten **messingsveiv** på siden. Skal se hjemmelaget og koselig ut, ikke som den antikke «Musikkboks med nisse» (`goods/musikkboks.png`) |
+| `elektro/powerbank.png` | 128×128 | **Batteri** (`elektro/batteri.png`), men med ordet **POWERBANK** skrevet for hånd med blå kulepenn tvers over etiketten, litt skjevt. Ellers likt |
+| `elektro/powerbank-pluss.png` | 128×128 | Samme på **Batteri+** (`elektro/batteri-pluss.png`) |
+| `elektro/powerbank-pluss2.png` | 128×128 | Samme på **Batteri++** (`elektro/batteri-pluss2.png`) |
+
+Unntak fra «ingen tekst»: powerbankene skal ha den håndskrevne teksten, i blått blekk som pennen (`verktoy/penn.png`).
+Ellers samme pikselstørrelse, palett og mørke kontur som resten, transparent bakgrunn og ingen skygge på bakken.
+
+Modulutvidelsen og julespilledåsa har egne nedskalerte spillbilder. Powerbankene bruker 128 px-bildene med
+håndskrift. Bildestiene er oppdatert i `shared/products.ts`.
+
+Kontrollarket viser utvidelsen ved siden av bakemaskinen, spilledåsa ved siden av den antikke musikkboksen og
+alle tre powerbankene ved siden av batteriene. Det ligger sammen med originalene i
+`GFX_assets/planlagte/modulutvidelse-spilledase-powerbank/`.
+
 ## Pyntepakkene «Flagg i snor» og «Strikket løper» som bunter – bestilling (06.12.2026)
 
 **Problemet:** pakkebildene var flaggsnora og løperen snudd 90° (60×1160 og 110×1160). Varer på disken tegnes

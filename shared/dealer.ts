@@ -22,12 +22,15 @@ export const EVENING_CATEGORIES: Category[] = ['drikke', 'mat'];
 export const EVENING_SHARE = 0.25;
 export const eveningSale = (category: Category, hour: number) => EVENING_HOURS.includes(hour) && EVENING_CATEGORIES.includes(category);
 
-/** Kan varen selges denne timen? Om dagen alt unntatt det luguberte; om natta det luguberte, og kveldstrafikken. */
+/**
+ * Kan varen selges denne timen? Om dagen alt unntatt det luguberte; om natta det luguberte, kveldstrafikken og
+ * de lovlige varene som selges hele døgnet (powerbanken).
+ */
 export function sellsNow(productId: string, night: boolean, hour: number): boolean {
   const p = PRODUCT_BY_ID[productId];
   if (!p) return false;
   if (!night) return !isLuguber(productId);
-  return isLuguber(productId) || eveningSale(p.category, hour);
+  return isLuguber(productId) || !!p.allHours || eveningSale(p.category, hour);
 }
 
 /** Nattkunder ved disken (klienten): høyst så mange om gangen, og bare når du står bak disken. */

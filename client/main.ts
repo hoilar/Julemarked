@@ -1,5 +1,5 @@
 import { HOUR, formatClock, osloParts, phaseOf } from '../shared/clock.ts';
-import { kasterCandidates, kasterSource, machineRate, makerWaiting, moduleEffectText, moduleFitsText, moduleIn } from '../shared/modules.ts';
+import { batteryInputsReady, extensionAt, extensionBattery, kasterCandidates, kasterSource, machineRate, makerWaiting, moduleEffectText, moduleFitsText, moduleProblem, moduleWith } from '../shared/modules.ts';
 import { FATIGUE, fatigue, tapeIn } from '../shared/music.ts';
 import { GIFT_BOX, GIFT_BOX_BAUBLES, PRIZE_BOX, PRIZE_GRID } from '../shared/products.ts';
 import { iconOf, rollOf, TAPET_REMOVE, tileOf, WALLPAPER_BY_ID, WALLPAPERS, WALLPAPERS_FOR_SALE, wallpaperOfRoll } from '../shared/wallpaper.ts';
@@ -72,6 +72,11 @@ import {
   CHARGE_EFFICIENCY,
   CELL_GRID,
   MODULE_GRID,
+  MODULE_SLOT_W,
+  MODULE_BY_ID,
+  EXTENSION,
+  POWERBANK_OF,
+  moduleSlotOf,
   MODULES,
   RECIPE_NOTE,
   bookRecipes,
@@ -2442,6 +2447,13 @@ function gridItemView(i: Item, cols: number, rows: number): string {
     const pct = batteryPct(i);
     return `<div class="gitem has-img battery-item ${pct < 15 ? 'low' : ''}" style="${style}" data-drag="${i.id}" title="${esc(t.name)} – ${pct} %">${sprite(t)}<span class="charge"><span style="width:${pct}%"></span></span></div>`;
   }
+  if (t.kind === 'extension') {
+    const b = extensionBattery(state!.me.items, i);
+    const pct = b ? batteryPct(b) : 0;
+    // Bildet er tegnet for venstre side (støpselet peker mot høyre): står den på høyre side av en maskin, speilvendes den.
+    const right = state!.me.items.some((m) => ['kettle', 'folder', 'maker'].includes(ITEM_TYPES[m.typeId]?.kind ?? '') && extensionAt(state!.me.items, m, 'right')?.id === i.id);
+    return `<div class="gitem box has-img extension-item ${right ? 'mirror' : ''} ${isOpen(i.id) ? 'open' : ''} ${b && pct > 0 ? '' : 'dead'}" style="${style}" data-drag="${i.id}" title="${esc(t.name)} – ${b ? `batteri ${pct} %` : 'uten batteri'} (trykk for å åpne)">${sprite(t)}${b ? `<span class="charge"><span style="width:${pct}%"></span></span>` : ''}</div>`;
+  }
   if (t.kind === 'charger') {
     const busy = chargingIn(state!.me.items, i.id).length > 0;
     const inside = Math.min(4, itemsIn(state!.me.items, 'pot_in', i.id).length);
@@ -2805,6 +2817,7 @@ function boxPanel(s: GameState, key: PanelKey, n: number): string {
     if (box && t?.kind === 'folder') return withShelve(s, box, folderPanel(s, box, n));
     if (box && t?.kind === 'maker') return withShelve(s, box, makerPanel(s, box, n));
     if (box && t?.kind === 'charger') return chargerPanel(s, box, n);
+    if (box && t?.kind === 'extension') return extensionPanel(s, box, n);
     if (box && t?.kind === 'player') return playerPanel(s, box, n);
     if (box && t && isStripType(t.id)) return stripPanel(s, box, n);
     if (box && t && isFusebox(t.id)) return fusePanel(s, box, n);
@@ -3001,17 +3014,59 @@ function kettlePanel(s: GameState, k: Item, n: number): string {
   </div>`;
 }
 
-/** Modulplassen på en maskin (2×2): kretskortet som står der, og hva det gjør. */
+/**
+ * Modulplassene på en maskin: maskinens egen i midten, og én på hver side som virker med en modulutvidelse
+ * (med strøm) rett inntil den siden. En modul som ikke virker, er krysset over. Hver plass er et eget 2×2-rutenett
+ * (data-xoff gir x i hele 6×2-feltet).
+ */
 function moduleView(s: GameState, m: Item): string {
-  const it = itemsIn(s.me.items, 'module', m.id)[0];
-  const mod = moduleIn(s.me.items, m);
-  const text = !it ? 'Modulplass' : mod ? moduleEffectText(mod) : 'Passer ikke i denne maskinen';
-  return `<div class="module-slot" title="Dra en maskinmodul hit (Klas Olsen har dem). Én modul per maskin.">
-    <div class="grid box-grid module-grid ${it ? '' : 'empty'}" data-grid="module" data-box="${m.id}" style="width:${MODULE_GRID.cols * BOX_CELL}cqw;height:${MODULE_GRID.rows * BOX_CELL}cqw;--cols:${MODULE_GRID.cols};--rows:${MODULE_GRID.rows}">
-      ${itemsIn(s.me.items, 'module', m.id).map((i) => gridItemView(i, MODULE_GRID.cols, MODULE_GRID.rows)).join('')}
+  const items = s.me.items;
+  const w = MODULE_SLOT_W;
+  const slots = (['left', 'main', 'right'] as const).map((slot, n) => {
+    const ext = slot === 'main' ? undefined : extensionAt(items, m, slot);
+    const inSlot = itemsIn(items, 'module', m.id).filter((i) => moduleSlotOf(i.x) === slot);
+    const it = inSlot[0];
+    const problem = it ? moduleProblem(items, m, it) : null;
+    const mod = it && !problem ? MODULE_BY_ID[it.typeId] : undefined;
+    const closed = slot !== 'main' && !ext;
+    const text = it ? (problem ?? (mod ? moduleEffectText(mod) : '')) : slot === 'main' ? 'Modulplass' : ext ? 'Ledig plass' : 'Trenger utvidelse';
+    const side = slot === 'left' ? 'venstre' : 'høyre';
+    const tip =
+      slot === 'main'
+        ? 'Maskinens egen modulplass. Dra en maskinmodul hit (Klas Olsen har dem).'
+        : `Ekstra modulplass. Virker når en modulutvidelse med ladet batteri står rett inntil ${side} side av maskinen under disken.`;
+    return `<div class="module-slot ${slot} ${closed ? 'closed' : ''}" title="${esc(tip)}">
+      <div class="grid box-grid module-grid ${it ? '' : 'empty'} ${problem ? 'dead' : ''}" data-grid="module" data-box="${m.id}" data-xoff="${n * w}" style="width:${w * BOX_CELL}cqw;height:${MODULE_GRID.rows * BOX_CELL}cqw;--cols:${w};--rows:${MODULE_GRID.rows}">
+        ${inSlot.map((i) => gridItemView({ ...i, x: i.x - n * w }, w, MODULE_GRID.rows)).join('')}
+      </div>
+      <span class="module-info">${esc(text)}</span>
+    </div>`;
+  });
+  return `<div class="module-slots">${slots.join('')}</div>`;
+}
+
+/** Modulutvidelsen: batteriplassen og hvilken maskin den står inntil. */
+function extensionPanel(s: GameState, e: Item, n: number): string {
+  const items = s.me.items;
+  const b = extensionBattery(items, e);
+  const pct = b ? batteryPct(b) : 0;
+  const machine = items.find((m) => ['kettle', 'folder', 'maker'].includes(ITEM_TYPES[m.typeId]?.kind ?? '') && (extensionAt(items, m, 'left')?.id === e.id || extensionAt(items, m, 'right')?.id === e.id));
+  const side = machine && extensionAt(items, machine, 'left')?.id === e.id ? 'venstre' : 'høyre';
+  const status = !machine
+    ? 'Står ikke inntil en maskin. Sett den rett inntil venstre eller høyre side av en maskin under disken.'
+    : !b
+      ? `Inntil ${side} side av ${ITEM_TYPES[machine.typeId].name.toLowerCase()}. Trenger et batteri.`
+      : (b.charge ?? 0) <= 0.001
+        ? '🪫 Batteriet er tomt. Lad det i ladestasjonen.'
+        : `🔋 ${pct} % · inntil ${side} side av ${ITEM_TYPES[machine.typeId].name.toLowerCase()} · bruker ${kwStr(EXTENSION.kw)} kWh i timen mens maskinen jobber`;
+  return smallPanel(e.id, n, 'extension-panel', `${icon(EXTENSION)} ${esc(EXTENSION.name)}`, `
+    <div class="cell-slot" title="Dra et ladet batteri hit.">
+      <div class="grid box-grid cell-grid ${b ? '' : 'empty'}" data-grid="cell" data-box="${e.id}" style="width:${BOX_CELL}cqw;height:${BOX_CELL}cqw;--cols:1;--rows:1">
+        ${itemsIn(items, 'cell', e.id).map((i) => gridItemView(i, CELL_GRID.cols, CELL_GRID.rows)).join('')}
+      </div>
+      ${b ? `<div class="cell-info"><div class="cell-bar"><span style="width:${pct}%"></span></div></div>` : ''}
     </div>
-    <span class="module-info">${esc(text)}</span>
-  </div>`;
+    <div class="pot-status"><span>${esc(status)}</span></div>`, 14, 26);
 }
 
 /** Prosent igjen på et batteri. */
@@ -3354,9 +3409,9 @@ function makerPanel(s: GameState, m: Item, n: number): string {
     : !st.on
       ? 'Av'
       : (feedProblem(m, stall) ??
-        (!ready ? '⏳ Tom' : !hasOil ? '🫗 Tom for olje' : `${def.emoji} ${def.verb} · ${kwStr(machineKw(m, s.me.items))} kW · ${doneText(st.progress)}`));
+        (!ready ? '⏳ Tom' : !hasOil ? '🫗 Tom for olje' : !batteryInputsReady(inside) ? '🪫 Batteriet må være fulladet' : `${def.emoji} ${def.verb} · ${kwStr(machineKw(m, s.me.items))} kW · ${doneText(st.progress)}`));
   const done = Math.min(st.progress, prog.hours);
-  const working = knowsCurrent && st.on && hot && ready && hasOil && !feedProblem(m, stall) && done < prog.hours;
+  const working = knowsCurrent && st.on && hot && ready && hasOil && batteryInputsReady(inside) && !feedProblem(m, stall) && done < prog.hours;
   const from = sliceStart() - (done / rate) * HOUR;
   const to = from + (prog.hours / rate) * HOUR;
   const bar = working
@@ -3447,7 +3502,7 @@ function kasterPanel(s: GameState, m: Item, n: number): string {
   const pattern = itemsIn(items, 'pot_in', m.id)[0];
   const pt = pattern ? ITEM_TYPES[pattern.typeId] : undefined;
   const left = kasterCandidates(items, m).length;
-  const grip = moduleIn(items, m)?.effect === 'gripearm';
+  const grip = !!moduleWith(items, m, 'gripearm');
   const source = kasterSource(items, m);
   const stuck = (m.folder?.progress ?? 0) >= 1; // bordet er fullt
   const status = !on
@@ -4665,8 +4720,9 @@ function klasView(s: GameState): string {
     return klasCard({ name: e.name, image: e.image, emoji: e.emoji, size: e.size, price: e.price, sub: esc(e.blurb), have: n, buy: room === 0 ? '<span class="pill">Har</span>' : qty(e.id, room), incart: !!cart[e.id] });
   });
   const batteries = BATTERIES.map((e) =>
-    klasCard({ name: e.name, image: e.image, emoji: e.emoji, size: e.size, price: e.price, sub: `${e.capacity} kWh, fulladet. Går i batteriplassen på maskiner og i ladestasjonen.`, have: has(e.id), buy: qty(e.id, 10), incart: !!cart[e.id] }),
+    klasCard({ name: e.name, image: e.image, emoji: e.emoji, size: e.size, price: e.price, sub: `${e.capacity} kWh. Kommer utladet: lad det i ladestasjonen først. Går i batteriplassen på maskiner og modulutvidelser.`, have: has(e.id), buy: qty(e.id, 10), incart: !!cart[e.id] }),
   );
+  const extension = klasCard({ name: EXTENSION.name, image: EXTENSION.image, emoji: EXTENSION.emoji, size: EXTENSION.size, price: EXTENSION.price, sub: esc(EXTENSION.blurb), have: has(EXTENSION.id), buy: qty(EXTENSION.id, 10), incart: !!cart[EXTENSION.id] });
   const modules = MODULES.map((e) =>
     klasCard({ name: e.name, image: e.image, emoji: e.emoji, size: e.size, price: e.price, sub: `${esc(moduleEffectText(e))}.<br><span class="muted">Passer i ${esc(moduleFitsText(e))}.</span>`, have: has(e.id), buy: qty(e.id, 10), incart: !!cart[e.id] }),
   );
@@ -4699,7 +4755,7 @@ function klasView(s: GameState): string {
     ${section('Elektrisk', '', electric)}
     ${section('Batterier', '', batteries)}
     ${section('🎵 Kassetter', 'Julemusikk til kassettspilleren. Bytt av og til – samme sang hele dagen blir slitsomt.', tapes)}
-    ${section('Maskinmoduler', 'Kretskort til modulplassen på maskinene, én per maskin. Grønt kort (Enkel), blått (Utvidet) og lilla (Fullutstyrt).', modules)}
+    ${section('Maskinmoduler', 'Kretskort til modulplassene på maskinene. Grønt kort (Enkel), blått (Utvidet) og lilla (Fullutstyrt). Med en modulutvidelse inntil venstre eller høyre side får maskinen en plass til på den siden. Hver effekt teller bare én gang, og turbo og strømsparing kan ikke stå sammen.', [extension, ...modules])}
     ${section('Oppbevaring', 'Esker tar litt plass under disken, men rommer mer inni.', boxes)}
     ${section('🧰 Verktøy', '', tools)}
     <div class="cart" id="cart">
@@ -5601,6 +5657,19 @@ function inspectorView(): string {
 /** Nærbilde av et verktøy eller et ark du har laget selv. */
 function itemView(s: GameState, it: Item): string {
   const t = ITEM_TYPES[it.typeId];
+  if (t.kind === 'battery') {
+    const cap = capacityOf(it.typeId);
+    const full = (it.charge ?? 0) >= cap - 0.001;
+    const loose = it.place === 'storage' || it.place === 'box';
+    const to = POWERBANK_OF[it.typeId] ? ITEM_TYPES[POWERBANK_OF[it.typeId]] : undefined;
+    const why = !hasTool(s, PEN) ? 'Du trenger en penn' : !full ? 'Batteriet må være fulladet' : !loose ? 'Ta batteriet ut av maskinen først' : '';
+    return itemCard(t, `<h2>${esc(t.name)}</h2>
+      <p>🔋 ${batteryPct(it)} % (${String(Math.round((it.charge ?? 0) * 10) / 10).replace('.', ',')} av ${cap} kWh). Dra det til batteriplassen på en maskin eller en modulutvidelse, eller i ladestasjonen.</p>
+      ${to ? `<div class="ticket-write">
+        <button data-action="write-powerbank" data-item="${it.id}" ${why ? `disabled title="${esc(why)}"` : ''}>🖊️ Skriv «Powerbank» på det</button>
+        <small class="muted">Da blir det en ${esc(to.name.toLowerCase())} du kan selge på bordet, både dag og natt (helt lovlig). Det kan ikke brukes som batteri etterpå.</small>
+      </div>` : ''}`);
+  }
   if (it.typeId === RECIPE_NOTE) {
     const r = it.recipe ? BOOK_BY_ID[it.recipe] : undefined;
     if (!r) return '<p class="muted">Lappen er uleselig.</p>';
@@ -5994,6 +6063,7 @@ function modalView(s: GameState): string {
       p,
       `<h2>${esc(p.name)}</h2>
       <p class="cat-pill">${categoryLabel(p.category)}</p>
+      ${p.allHours ? '<p class="liquor-note">🌙 Selges både på dagmarkedet og nattmarkedet. Helt lovlig.</p>' : ''}
       ${isLuguber(p.id) ? `<p class="liquor-note warn">🕶️ Lugubert: selges bare om natta (kl. 21–08). ${esc(INSPECTOR.name)} leter under disken – en låst safe ser han ikke inn i.</p>` : ''}
       ${p.divisive ? `<p class="liquor-note warn">😬 Delte meninger: noen elsker den og skryter av boden, andre klager. Mens den står på bordet, kommer ${Math.round(p.divisive.avoid * 100)} % færre kunder til resten av varene.</p>` : ''}
       ${isAlcohol(p.id) ? `<p class="liquor-note ${s.me.license.has ? '' : 'warn'}">${s.me.license.has ? '🏛️ Du har skjenkebevilling.' : '⚠️ Du har ikke skjenkebevilling – kjøp den i Kommunen-appen.'} Alkohol er bare lov å selge etter kl. ${LIQUOR_FROM_HOUR}.</p>` : ''}
@@ -6370,9 +6440,8 @@ function endDrag(cancelled = false) {
     else if (t.kind === 'tool' && t.decor) act('/api/decor/hang', { itemId: d.item.id }, `${t.emoji} ${t.name} henger foran på boden. Se fronten for å se den.`);
     else if (t.kind === 'container' && d.item.safe?.locked) modal = { kind: 'safe', itemId: d.item.id };
     else if (t.kind === 'container' && d.item.taped) modal = { kind: 'taped', itemId: d.item.id };
-    else if (t.kind === 'container' || t.kind === 'kettle' || t.kind === 'folder' || t.kind === 'electric' || t.kind === 'maker' || t.kind === 'charger' || t.kind === 'player') togglePanel(d.item.id);
-    else if (t.kind === 'battery')
-      toast(`🔋 ${t.name}: ${batteryPct(d.item)} % (${String(Math.round((d.item.charge ?? 0) * 10) / 10).replace('.', ',')} av ${capacityOf(d.item.typeId)} kWh). Dra det til batteriplassen på en maskin, eller i ladestasjonen.`);
+    else if (t.kind === 'container' || t.kind === 'kettle' || t.kind === 'folder' || t.kind === 'electric' || t.kind === 'maker' || t.kind === 'charger' || t.kind === 'player' || t.kind === 'extension') togglePanel(d.item.id);
+    else if (t.kind === 'battery') modal = { kind: 'tool', itemId: d.item.id };
     else if (t.kind === 'tape') toast(`${t.emoji} ${t.name}. ${t.blurb}`);
     else if (t.kind === 'module') toast(`${t.emoji} ${t.name}: ${moduleEffectText(t)}. Passer i ${moduleFitsText(t)}. Dra den til modulplassen på maskinen.`);
     else if (t.kind === 'folded') modal = { kind: 'folded', itemId: d.item.id };
@@ -6824,6 +6893,12 @@ app.addEventListener('click', (e) => {
   if (action === 'buy-car') {
     const c = CAR_BY_ID[el.dataset.car ?? ''];
     if (c && confirm(`Kjøpe ${c.name}? Den gamle bilen tas i innbytte.`)) void act('/api/car/buy', { car: c.id }, `🚗 ${c.name} står parkert ved boden.`);
+    return;
+  }
+  if (action === 'write-powerbank') {
+    const itemId = Number(el.dataset.item);
+    modal = null;
+    void act('/api/battery/powerbank', { itemId }, '🖊️ Batteriet er nå en powerbank. Legg den på bordet for å selge den.');
     return;
   }
   if (action === 'write-tickets') {

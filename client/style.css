@@ -2019,6 +2019,22 @@ body.night .table-front::after { background: rgba(20, 30, 90, 0.28); }
 .module-slot { flex: 1; display: flex; align-items: center; gap: 0.6cqw; padding: 0.3cqw 0.4cqw; border-radius: 0.4cqw; background: rgba(0, 0, 0, 0.25); color: #f5d9b0; font-size: max(9px, 0.75cqw); }
 .module-grid.empty { background: repeating-linear-gradient(45deg, rgba(40, 90, 50, 0.35) 0 0.4cqw, rgba(28, 10, 6, 0.6) 0.4cqw 0.8cqw); border: 1px dashed rgba(245, 217, 176, 0.35); }
 .module-info { flex: 1; line-height: 1.25; }
+.module-slots { flex: 2; display: flex; gap: 0.3cqw; }
+.module-slots .module-slot { flex-direction: column; align-items: center; text-align: center; gap: 0.25cqw; }
+.module-slots .module-slot.main { background: rgba(0, 0, 0, 0.35); }
+.module-slots .module-info { font-size: max(9px, 0.65cqw); }
+.module-slot.closed { opacity: 0.55; }
+/* Modul som ikke virker (ingen utvidelse, tomt batteri, samme effekt eller turbo + strømsparing): krysset over. */
+.module-grid.dead { position: relative; }
+.module-grid.dead::after { content: ''; position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(45deg, transparent calc(50% - 0.15cqw), rgba(224, 70, 50, 0.9) calc(50% - 0.15cqw) calc(50% + 0.15cqw), transparent calc(50% + 0.15cqw)),
+  linear-gradient(-45deg, transparent calc(50% - 0.15cqw), rgba(224, 70, 50, 0.9) calc(50% - 0.15cqw) calc(50% + 0.15cqw), transparent calc(50% + 0.15cqw)); }
+.module-grid.dead .gitem { filter: grayscale(0.8) brightness(0.7); }
+.extension-item .charge { position: absolute; left: 20%; right: 20%; bottom: 4%; height: 5%; border-radius: 1cqw; background: rgba(0, 0, 0, 0.55); overflow: hidden; pointer-events: none; }
+.extension-item .charge span { display: block; height: 100%; background: #7fe0a0; }
+.extension-item.dead .sprite { filter: grayscale(0.6) brightness(0.8); }
+.extension-item.mirror .sprite { transform: scaleX(-1); }
+.extension-panel { color: #f5d9b0; font-size: max(10px, 0.85cqw); }
 
 /* Høyttaleranlegget: ett bilde med begge høyttalerne, delt i to ved bodnavnskiltet (1536×1024-bildet). */
 .speaker { position: absolute; top: 21.8%; width: 3.65%; height: 11%; background: url('/art/maskiner/hoyttaleranlegg-av.png') 0 0 / 200% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0.3cqw 0.3cqw rgba(0, 0, 0, 0.4)); }

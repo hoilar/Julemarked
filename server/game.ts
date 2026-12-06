@@ -108,6 +108,8 @@ import {
   ALARM_STEAL_FACTOR,
   capacityOf,
   isBattery,
+  EXTENSION,
+  POWERBANK_OF,
   CHARGER,
   CHARGE_EFFICIENCY,
   CHARGE_KW,
@@ -262,7 +264,7 @@ import { GLAZE_BY_ID, GLAZE_PER_BOX, SMULTRING, isGlaze } from '../shared/fryer.
 import { LICENSE_BAN_DAYS, LICENSE_PRICE, LICENSE_REVOKE_REP_HIT, LIQUOR_FINE_FACTOR, LIQUOR_FROM_HOUR, LIQUOR_REP_HIT, isAlcohol, liquorDemand } from '../shared/liquor.ts';
 import { BURNT, cookPlan, knownRecipes } from '../shared/recipes.ts';
 import { findFree, fits, type GridSize } from '../shared/grid.ts';
-import { LANGTID, TERMOSTAT, TURBO, kasterCandidates, kasterSource, machineRate, machineWaiting, moduleIn } from '../shared/modules.ts';
+import { LANGTID, TERMOSTAT, TURBO, batteryInputsReady, drainingExtensions, kasterCandidates, kasterSource, machineRate, machineWaiting, moduleWith } from '../shared/modules.ts';
 import type { Module } from '../shared/products.ts';
 import { CASSETTE_PLAYER, SPEAKERS, TAPE_BY_ID, TAPE_SALAD } from '../shared/products.ts';
 import { EAT_CHANCE, NEIGHBOUR_HIT, PIRATE_FINE, PIRATE_REP_HIT, musicBoost, playerReady, songOf, tapeIn } from '../shared/music.ts';
@@ -908,6 +910,13 @@ export function renameBoxTab(player: PlayerRow, itemId: number, tab: number, nam
 /** Har boden et verktøy i hende (ikke i søpla, ikke på vei)? */
 function holds(items: Item[], typeId: string): Item | undefined {
   return items.find((i) => i.typeId === typeId && !isTrashed(items, i) && !isUndelivered(items, i));
+}
+
+/** Legger en kjøpt ting i en eske/pose. Batterier kommer utladet fra butikken: de må i ladestasjonen først. */
+function insertBought(stallId: number, typeId: string, boxId: number, x: number, y: number): number {
+  const id = Number(q.insertItem.run(stallId, typeId, 'box', boxId, x, y, null).lastInsertRowid);
+  if (isBattery(typeId)) saveState(id, { charge: 0 });
+  return id;
 }
 
 function insertItem(stallId: number, items: Item[], typeId: string, spot: Spot, edition: number | null = null) {
@@ -1705,7 +1714,7 @@ function klasUnits(stall: StallRow, lines: KlasLine[], now: number): KlasUnit[] 
     if (t.kind === 'electric' && t.dealerOnly) throw new GameError('Det har ikke Klas Olsen. Spør heller Fyren bak containeren.');
     if (t.kind === 'electric' && t.hangs) throw new GameError('Ukjent vare.'); // bestilles som apparat (device:<id>)
     if (t.kind === 'tape' && (t.dealerOnly || t.eaten)) throw new GameError('Det har ikke Klas Olsen. Spør heller Fyren bak containeren.');
-    if (!((t.kind === 'container' && !t.shopBag) || t.kind === 'tool' || t.kind === 'electric' || t.kind === 'battery' || t.kind === 'module' || t.kind === 'tape'))
+    if (!((t.kind === 'container' && !t.shopBag) || t.kind === 'tool' || t.kind === 'electric' || t.kind === 'battery' || t.kind === 'module' || t.kind === 'extension' || t.kind === 'tape'))
       throw new GameError('Varer kjøper du i nettbutikkene (KIWI, REMA 1000, Extra).');
     const have = items.filter((i) => i.typeId === t.id && !isTrashed(items, i)).length; // også det som er på vei
     if (t.kind === 'electric' && isFusebox(t.id)) {
@@ -1749,7 +1758,7 @@ export function placeKlasOrder(player: PlayerRow, lines: unknown, mode: 'standar
       for (const box of packKlas(units)) {
         const id = Number(q.insertItem.run(stall.id, MACHINE_BOX, 'transit', null, 0, 0, null).lastInsertRowid);
         saveState(id, { arrives, from: KLAS.id });
-        for (const c of box) q.insertItem.run(stall.id, c.typeId, 'box', id, c.x, c.y, null);
+        for (const c of box) insertBought(stall.id, c.typeId, id, c.x, c.y);
       }
       if (instantDelivery.has(market.id)) deliverArrived(market, t); // dev: står ved boden med en gang
     }
@@ -2020,6 +2029,27 @@ export function writeNote(player: PlayerRow, kind: 'code' | 'text', text: string
     if (left > 0) q.setState.run(JSON.stringify({ sheets: left }), pad.id);
     else q.deleteItem.run(pad.id);
     event(market, player.id, nowFor(market), `✏️ Du skrev ${kind === 'code' ? 'en kodelapp' : 'et notat'}.${left > 0 ? '' : ' Papirblokka er tom.'}`);
+  });
+}
+
+/**
+ * Skriver «Powerbank» på et fulladet batteri med penn. Da er det ikke et batteri lenger, men en lovlig vare som
+ * selges både på dag- og nattmarkedet (allHours i shared/products.ts).
+ */
+export function writePowerbank(player: PlayerRow, itemId: number) {
+  const market = marketOf(player);
+  const stall = myStall(player);
+  tx(() => {
+    const items = itemsOf(stall.id);
+    if (!holds(items, PEN)) throw new GameError('Du har ingenting å skrive med.');
+    const it = items.find((i) => i.id === itemId);
+    if (!it || isTrashed(items, it) || isUndelivered(items, it)) throw new GameError('Fant ikke batteriet.');
+    const to = POWERBANK_OF[it.typeId];
+    if (!to) throw new GameError('Det er ikke et batteri.');
+    if (it.place !== 'storage' && it.place !== 'box') throw new GameError('Ta batteriet ut av maskinen eller ladestasjonen først.');
+    if ((it.charge ?? 0) < capacityOf(it.typeId) - 0.001) throw new GameError('Batteriet må være fulladet før du kan selge det som powerbank.');
+    db.prepare('UPDATE items SET type_id = ?, state = NULL WHERE id = ?').run(to, it.id);
+    event(market, player.id, nowFor(market), `🖊️ Du skrev «Powerbank» på ${ITEM_TYPES[it.typeId].name.toLowerCase()}. Nå er det en ${ITEM_TYPES[to].name.toLowerCase()} du kan selge, både dag og natt.`);
   });
 }
 
@@ -3561,6 +3591,17 @@ function batteryHour(market: MarketRow, s: StallRow, t: number, gridDown: boolea
     saveState(b.id, { charge: left });
     if (left <= 0.001) event(market, s.owner_id, t, `🪫 Batteriet i ${entryName(itemSocket(m.typeId, m.id), items).name.toLowerCase()} er tomt.`);
   }
+  // Modulutvidelsene: hver utvidelse med en modul som virker, tapper sitt eget batteri mens maskinen jobber.
+  for (const m of machines) {
+    if (machineWaiting(items, m)) continue;
+    for (const { battery } of drainingExtensions(items, m)) {
+      const left = Math.max(0, Math.round(((battery.charge ?? 0) - EXTENSION.kw) * 1000) / 1000);
+      saveState(battery.id, { charge: left });
+      battery.charge = left;
+      if (left <= 0.001)
+        event(market, s.owner_id, t, `🪫 Batteriet i modulutvidelsen ved ${entryName(itemSocket(m.typeId, m.id), items).name.toLowerCase()} er tomt. Modulen der virker ikke før det er ladet.`);
+    }
+  }
   if (gridDown) return;
   const powered = poweredEntries(power, items);
   for (const c of items.filter((i) => i.typeId === CHARGER.id && powered.has(itemSocket(CHARGER.id, i.id)))) {
@@ -4286,7 +4327,7 @@ function finishTrip(market: MarketRow, s: StallRow, t: number) {
       const newIds = [...bagIds];
       for (const g of trip.goods) {
         const boxId = typeof g.box === 'number' ? g.box : bagIds[g.box.bag];
-        newIds.push(Number(q.insertItem.run(s.id, g.typeId, 'box', boxId, g.x, g.y, null).lastInsertRowid));
+        newIds.push(insertBought(s.id, g.typeId, boxId, g.x, g.y));
       }
       settleArrived(market, s.id, s.owner_id, trip.until, newIds);
     }
@@ -4467,7 +4508,8 @@ function makerMinute(market: MarketRow, s: StallRow, t: number, gridDown = false
  * Finner plass til det en maskin har laget: i ferdig-feltet, eller (med utmatingsmodul) under disken / på bordet.
  * Null hvis det ikke er plass til alt. Ingenting flyttes her.
  */
-function outputSpots(items: Item[], street: Street, m: Item, out: GridSize, result: [string, number][], mod: Module | undefined) {
+function outputSpots(items: Item[], street: Street, m: Item, out: GridSize, result: [string, number][]) {
+  const mod = moduleWith(items, m, 'utmating');
   const work = [...items];
   const spots: { typeId: string; place: Place; boxId: number | null; x: number; y: number }[] = [];
   for (const [typeId, n] of result) {
@@ -4515,8 +4557,8 @@ function turboHour(market: MarketRow, s: StallRow, t: number, gridDown: boolean)
   const power = powerOf(s);
   const machines = [...runningKettles(s, items, gridDown), ...runningFolders(s, items, gridDown), ...runningMakers(s, items, gridDown)];
   for (const m of machines) {
-    const mod = moduleIn(items, m);
-    if (mod?.effect !== 'turbo' || machineWaiting(items, m)) continue;
+    const mod = moduleWith(items, m, 'turbo');
+    if (!mod || machineWaiting(items, m)) continue;
     if (machineSource(power, items, m, gridDown) !== 'grid') continue;
     if (Math.random() < TURBO.blow[mod.grade - 1]) blowFuse(market, s, t, `${m.typeId}:${m.id}`, 'Turbomodulen trakk for mye');
   }
@@ -4528,7 +4570,8 @@ function makeOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: It
   const prog = def.programs.find((p) => p.id === st.program) ?? def.programs[0];
   const inside = itemsIn(items, 'pot_in', m.id);
   if (inside.length === 0) return; // tom: står og venter
-  const mod = moduleIn(items, m);
+  if (!batteryInputsReady(inside)) return; // julespilledåsen: batteriet må være fulladet
+  const mod = moduleWith(items, m, 'langtid');
   const raw = tidy(st.progress + perMinute(machineRate(items, m)));
   const progress = Math.max(st.progress, Math.min(prog.hours, raw));
   if (progress < prog.hours - EPS) return saveState(m.id, { ...st, progress });
@@ -4540,8 +4583,8 @@ function makeOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: It
   const extraId = right && mod?.effect === 'langtid' && Math.random() < LANGTID.extra[mod.grade - 1] ? Object.keys(result)[0] : null;
   // Ferdig: finn plass til alt før noe brukes opp.
   const spots =
-    (extraId && outputSpots(items, streetOf(s.id), m, def.output, Object.entries({ ...result, [extraId]: result[extraId] + 1 }), mod)) ||
-    outputSpots(items, streetOf(s.id), m, def.output, Object.entries(result), mod);
+    (extraId && outputSpots(items, streetOf(s.id), m, def.output, Object.entries({ ...result, [extraId]: result[extraId] + 1 }))) ||
+    outputSpots(items, streetOf(s.id), m, def.output, Object.entries(result));
   if (!spots) {
     if (st.progress < prog.hours - EPS) event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig, men det er fullt i ferdig-feltet.`);
     return saveState(m.id, { ...st, progress: prog.hours });
@@ -4583,14 +4626,13 @@ function fryOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Ite
   const food = inside.filter((i) => i.typeId !== oilId);
   if (food.length === 0) return; // tom: står og venter
   if (def.oil && oil <= 0 && !bottle) return; // ingen olje: steker ikke
-  const mod = moduleIn(items, m);
   const raw = tidy(st.progress + perMinute(machineRate(items, m)));
   const progress = Math.min(prog.hours, raw);
   if (progress < prog.hours - EPS) return saveState(m.id, { ...st, progress });
   const have = (id: string) => food.filter((i) => i.typeId === id).length;
   const right = Object.entries(prog.inputs).every(([id, n]) => have(id) >= n) && food.every((i) => prog.inputs[i.typeId]);
   const result: Record<string, number> = right ? prog.outputs : { [FAILED_BATCH]: 1 };
-  const spots = outputSpots(items, streetOf(s.id), m, def.output, Object.entries(result), mod);
+  const spots = outputSpots(items, streetOf(s.id), m, def.output, Object.entries(result));
   if (!spots) {
     if (st.progress < prog.hours - EPS) event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig, men det er fullt i ferdig-feltet.`);
     return saveState(m.id, { ...st, progress: prog.hours });
@@ -4800,16 +4842,16 @@ function bagToFetch(items: Item[], mod: Module): Item | undefined {
 /** Én posebretter, én ting: brett sammen én tom pose til en 1×1-klump i ferdig-feltet. */
 function foldOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Item, announce = true): WorkResult {
   const def = FOLDER_BY_ID[m.typeId];
-  const mod = moduleIn(items, m);
+  const mod = moduleWith(items, m, 'autobretting');
   const bag =
     itemsIn(items, 'pot_in', m.id).find((i) => {
       const type = ITEM_TYPES[i.typeId];
       return type.kind === 'container' && !!FOLD_OUTPUT[i.typeId] && contentsOf(items, i.id).length === 0;
-    }) ?? (mod?.effect === 'autobretting' ? bagToFetch(items, mod) : undefined);
+    }) ?? (mod ? bagToFetch(items, mod) : undefined);
   if (!bag) return 'none';
   const foldedId = FOLD_OUTPUT[bag.typeId];
   if (!foldedId) return 'none';
-  const spots = outputSpots(items, streetOf(s.id), m, def.output, [[foldedId, 1]], mod);
+  const spots = outputSpots(items, streetOf(s.id), m, def.output, [[foldedId, 1]]);
   if (!spots) {
     if (announce) event(market, s.owner_id, t, '🗜️ Brettemaskinen står på, men ferdig-feltet er fullt.');
     return 'full';
@@ -4896,7 +4938,7 @@ function cookOne(market: MarketRow, s: StallRow, t: number, items: Item[], k: It
   for (const i of inside) counts.set(i.typeId, (counts.get(i.typeId) ?? 0) + 1);
   let plan = cookPlan(counts, k.kettle!.level, knownRecipes(items));
   if (!plan) return 'none';
-  const mod = moduleIn(items, k);
+  const mod = moduleWith(items, k, 'termostat');
   // Termostaten skrur ned varmen før det svir seg (Fullutstyrt alltid).
   if (plan.burn && mod?.effect === 'termostat' && Math.random() < TERMOSTAT.save[mod.grade - 1]) {
     plan = { recipe: plan.recipe, burn: false };
@@ -4906,7 +4948,7 @@ function cookOne(market: MarketRow, s: StallRow, t: number, items: Item[], k: It
   // Det som kommer ut: oppskriftens varer, eller én svidd klump.
   const outputs: [string, number][] = plan.burn ? [[BURNT, 1]] : Object.entries(plan.recipe.outputs);
   // Finn plass i ferdig-rutenettet før vi bruker opp noe.
-  const spots = outputSpots(items, streetOf(s.id), k, KETTLE.output, outputs, mod);
+  const spots = outputSpots(items, streetOf(s.id), k, KETTLE.output, outputs);
   if (!spots) {
     if (announce && s.power_on) event(market, s.owner_id, t, '🍲 Kjelen står og koker, men det er fullt i ferdig-rutenettet.');
     return 'full';
@@ -8109,7 +8151,7 @@ function sellSlice(market: MarketRow, slice: number) {
   // Kamuflert (hostesafta): selges også om dagen, til folk som tror det er vanlig hostesaft (se disguise i products.ts).
   const disguisedDay = (pid: string) => !night && !!PRODUCT_BY_ID[pid]?.disguise;
   const sellable = (pid: string, serving: Serving) =>
-    (isLuguber(pid) === night || eveningOf(pid) || disguisedDay(pid)) && !(serving === 'self' && isDecorGood(pid)); // pynt selges bare når noen står bak disken
+    (isLuguber(pid) === night || eveningOf(pid) || disguisedDay(pid) || !!PRODUCT_BY_ID[pid]?.allHours) && !(serving === 'self' && isDecorGood(pid)); // pynt selges bare når noen står bak disken
 
   // Kundene kjøper bare det som står på bordet. Per bod og vare: hvor mange som står ute med
   // «hjemmelaget»-etikett og hvor mange butikkjøpte. Bare boder som selger nå, og varer som selges nå.

@@ -1,8 +1,8 @@
 // Regler for hvor gjenstander kan ligge. Brukes av serveren (autoritativt)
 // og klienten (grønn/rød forhåndsvisning).
 import { findFree, fits, type GridSize, type Rect } from './grid.ts';
-import { MODULE_GRID, PRIZE_GRID, isPrizeItem, PRIZE_BOX, PRODUCT_BY_ID } from './products.ts';
-import { moduleFits, moduleFitsText } from './modules.ts';
+import { MAKER_BY_ID, MODULE_GRID, MODULE_SLOT_W, PRIZE_GRID, isPrizeItem, PRIZE_BOX, PRODUCT_BY_ID, moduleSlotOf } from './products.ts';
+import { extensionAt, moduleFits, moduleFitsText } from './modules.ts';
 import { COOKIE_BOX, COOKIE_SORTS, PLASTIC_BOX, CELL_GRID, FOLDER_BY_ID, FOLD_OUTPUT, PHONE, FUSE, fuseboxKind, isFusebox, FUSE_GRID, MAIL_GRID, NEWSPAPER, COUNTER_GRID, ITEM_TYPES, NAIL_GRID, STORAGE_GRID, TRASH_GRID, WANTED } from './products.ts';
 import type { Item, MarketSlot, Place } from './types.ts';
 import { BACKPACK, CAR_BY_ID } from './car.ts';
@@ -66,7 +66,7 @@ export function gridOf(items: Item[], street: Street, place: Place, boxId: numbe
   }
   if (place === 'fuse') return t && fuseboxKind(t.id) === 'screw' ? FUSE_GRID : null; // bare boksen med skrusikringer
   // Batteriplass: maskinene, og elbilen (ID Fuzz).
-  if (place === 'cell') return t?.kind === 'kettle' || t?.kind === 'folder' || t?.kind === 'maker' || CAR_BY_ID[t?.id ?? '']?.fuel === 'batteri' ? CELL_GRID : null;
+  if (place === 'cell') return t?.kind === 'kettle' || t?.kind === 'folder' || t?.kind === 'maker' || t?.kind === 'extension' || CAR_BY_ID[t?.id ?? '']?.fuel === 'batteri' ? CELL_GRID : null;
   // Modulplass: kjele, brette- og makuleringsmaskin og program-maskinene.
   if (place === 'module') return t?.kind === 'kettle' || t?.kind === 'folder' || t?.kind === 'maker' ? MODULE_GRID : null;
   if (t?.kind === 'charger' || t?.kind === 'player') return place === 'pot_in' ? t.input : null;
@@ -184,6 +184,12 @@ export function placementError(items: Item[], street: Street, item: { id?: numbe
   const intoFolder = spot.place === 'pot_in' && boxKind(spot.boxId) === 'folder';
   const machine = spot.boxId == null ? undefined : FOLDER_BY_ID[items.find((b) => b.id === spot.boxId)?.typeId ?? ''];
   const shredder = machine?.mode === 'shred';
+  // Et batteri i råvarefeltet på en maskin som har et program med batteri (dekormaskinen: julespilledåsen).
+  const makerTakes = (id: string) => {
+    const mk = spot.boxId == null ? undefined : MAKER_BY_ID[items.find((b) => b.id === spot.boxId)?.typeId ?? ''];
+    return !!mk && mk.programs.some((p) => !!p.inputs[id]);
+  };
+  const batteryInMaker = t.kind === 'battery' && spot.place === 'pot_in' && boxKind(spot.boxId) === 'maker' && makerTakes(t.id);
   const kaster = machine?.mode === 'kaster';
   // Opp-kasteren: én salgsvare som mønster, ingenting i ut-feltet (varene går rett på bordet).
   if (intoFolder && kaster) {
@@ -261,7 +267,12 @@ export function placementError(items: Item[], street: Street, item: { id?: numbe
     const r = { x: spot.x, y: spot.y, w: t.size.w, h: t.size.h };
     return fits(r, itemsIn(items, spot.place, spot.boxId), grid, (o) => o.id === item.id) ? null : 'Det er ikke plass der.';
   }
-  if (spot.place === 'pot_in' && boxKind(spot.boxId) === 'maker' && t.kind !== 'ingredient') return 'Maskinen tar bare råvarer.';
+  if (spot.place === 'pot_in' && boxKind(spot.boxId) === 'maker' && t.kind !== 'ingredient' && !batteryInMaker) return 'Maskinen tar bare råvarer.';
+  // Modulutvidelsen: står under disken (inntil en maskin), og batteriet tas ut før den pakkes i en eske eller kastes.
+  if (t.kind === 'extension') {
+    if (spot.place !== 'storage' && spot.place !== 'box' && spot.place !== 'trash') return 'Modulutvidelsen skal stå under disken, inntil en maskin.';
+    if ((spot.place === 'box' || spot.place === 'trash') && item.id && contentsOf(items, item.id).length > 0) return 'Ta batteriet ut av modulutvidelsen først.';
+  }
   if (spot.place === 'pot_out' && boxKind(spot.boxId) === 'maker' && items.find((i) => i.id === item.id)?.boxId !== spot.boxId)
     return 'Her kommer det ferdige ut.';
   if (spot.place === 'fuse' && t.id !== FUSE.id) return 'Her passer bare en skrusikring.';
@@ -280,11 +291,17 @@ export function placementError(items: Item[], street: Street, item: { id?: numbe
     if (t.kind !== 'module') return 'Her passer bare en maskinmodul.';
     const machine = items.find((i) => i.id === spot.boxId);
     if (machine && !moduleFits(t.id, machine.typeId)) return `${t.name} passer bare i ${moduleFitsText(t)}.`;
+    if (spot.x % MODULE_SLOT_W !== 0 || spot.y !== 0) return 'Sett modulen rett i én av modulplassene.';
+    const side = moduleSlotOf(spot.x);
+    const cur = items.find((i) => i.id === item.id);
+    const stays = cur?.place === 'module' && cur.boxId === spot.boxId && moduleSlotOf(cur.x) === side;
+    if (machine && side !== 'main' && !stays && !extensionAt(items, machine, side))
+      return `Den plassen virker bare med en modulutvidelse rett inntil ${side === 'left' ? 'venstre' : 'høyre'} side av maskinen.`;
   }
   if (t.kind === 'module' && (spot.place === 'counter' || spot.place === 'pot_in' || spot.place === 'pot_out'))
     return spot.place === 'counter' ? 'Modulen er ikke til salgs.' : 'Modulen går i modulplassen på maskinen.';
   if (spot.place === 'pot_in' && boxKind(spot.boxId) === 'charger' && t.kind !== 'battery') return 'Ladestasjonen tar bare batterier.';
-  if (t.kind === 'battery' && (spot.place === 'counter' || ((spot.place === 'pot_in' || spot.place === 'pot_out') && boxKind(spot.boxId) !== 'charger')))
+  if (t.kind === 'battery' && !batteryInMaker && (spot.place === 'counter' || ((spot.place === 'pot_in' || spot.place === 'pot_out') && boxKind(spot.boxId) !== 'charger')))
     return spot.place === 'counter' ? 'Batteriet er ikke til salgs.' : 'Batteriet går i batteriplassen eller i ladestasjonen.';
   if (t.kind === 'charger' && spot.place !== 'storage' && spot.place !== 'trash') return 'Ladestasjonen skal stå under disken.';
   if (t.kind === 'player' && spot.place !== 'storage' && spot.place !== 'trash') return 'Kassettspilleren skal stå under disken.';

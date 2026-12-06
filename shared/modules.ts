@@ -1,6 +1,7 @@
-// Maskinmodulene: kretskort (2×2) som settes i modulplassen på en maskin. Én modul per maskin, så turbo og
-// strømsparing kan aldri stå sammen. Tallene er per grad (Enkel, Utvidet, Fullutstyrt) og ment å være lette å justere.
-import { FOLDER_BY_ID, FOLD_OUTPUT, ITEM_TYPES, MAKER_BY_ID, MODULE_BY_ID, PRODUCT_BY_ID, type Module, type ModuleEffect } from './products.ts';
+// Maskinmodulene: kretskort (2×2) som settes i modulplassene på en maskin. Maskinen har én plass selv, og én til
+// på hver side der en modulutvidelse (med strøm på batteriet) står inntil den. Hver effekt teller bare én gang, og
+// turbo og strømsparing kan ikke stå sammen. Tallene er per grad (Enkel, Utvidet, Fullutstyrt) og lette å justere.
+import { EXTENSION, FOLDER_BY_ID, FOLD_OUTPUT, ITEM_TYPES, MAKER_BY_ID, MODULE_BY_ID, PRODUCT_BY_ID, capacityOf, isBattery, moduleSlotOf, type Module, type ModuleEffect, type ModuleSlot } from './products.ts';
 import { cookPlan, knownRecipes } from './recipes.ts';
 import type { Item } from './types.ts';
 
@@ -56,12 +57,93 @@ export const moduleFits = (moduleId: string, machineTypeId: string): boolean => 
   return !!m && !!k && MODULE_FITS[m.effect].includes(k);
 };
 
-/** Modulen som står i modulplassen på en maskin (og passer i den). */
-export function moduleIn(items: Item[], machine: Item): Module | undefined {
-  const it = items.find((i) => i.place === 'module' && i.boxId === machine.id);
-  const m = it && MODULE_BY_ID[it.typeId];
-  return m && moduleFits(m.id, machine.typeId) ? m : undefined;
+/** Modulutvidelsen som står rett inntil venstre eller høyre side av maskinen (samme sted, radene overlapper). */
+export function extensionAt(items: Item[], machine: Item, side: 'left' | 'right'): Item | undefined {
+  if (machine.place !== 'storage' && machine.place !== 'counter') return undefined;
+  return items.find(
+    (e) =>
+      e.typeId === EXTENSION.id &&
+      e.place === machine.place &&
+      e.y < machine.y + machine.h &&
+      machine.y < e.y + e.h &&
+      (side === 'left' ? e.x + e.w === machine.x : e.x === machine.x + machine.w),
+  );
 }
+
+/** Batteriet i batteriplassen på en modulutvidelse. */
+export const extensionBattery = (items: Item[], ext: Item): Item | undefined =>
+  items.find((i) => i.place === 'cell' && i.boxId === ext.id && isBattery(i.typeId));
+
+/** Har utvidelsen strøm (et batteri som ikke er tomt)? */
+export const extensionPowered = (items: Item[], ext: Item): boolean => (extensionBattery(items, ext)?.charge ?? 0) > 0.001;
+
+/** Hvordan det står til med en modulplass: maskinens egen virker alltid; en side trenger en utvidelse med strøm. */
+export function slotState(items: Item[], machine: Item, slot: ModuleSlot): 'ok' | 'no-extension' | 'no-power' {
+  if (slot === 'main') return 'ok';
+  const ext = extensionAt(items, machine, slot);
+  if (!ext) return 'no-extension';
+  return extensionPowered(items, ext) ? 'ok' : 'no-power';
+}
+
+/** Kretskortene i modulplassene på en maskin (også de som ikke virker), med plassen de står i. */
+export function moduleItems(items: Item[], machine: Item): { item: Item; slot: ModuleSlot }[] {
+  return items.filter((i) => i.place === 'module' && i.boxId === machine.id).map((item) => ({ item, slot: moduleSlotOf(item.x) }));
+}
+
+const SLOT_ORDER: ModuleSlot[] = ['main', 'left', 'right'];
+const clash = (a: ModuleEffect, b: ModuleEffect) => (a === 'turbo' && b === 'sparing') || (a === 'sparing' && b === 'turbo');
+
+/**
+ * Hvorfor en modul i maskinen ikke virker (eller null når den virker): feil maskin, ingen utvidelse eller tomt
+ * batteri på den siden, samme effekt i en plass som går før, eller turbo sammen med strømsparing. Maskinens egen
+ * plass går først, så venstre og høyre.
+ */
+export function moduleProblem(items: Item[], machine: Item, it: Item): string | null {
+  const m = MODULE_BY_ID[it.typeId];
+  if (!m) return 'Ikke en modul';
+  if (!moduleFits(m.id, machine.typeId)) return 'Passer ikke i denne maskinen';
+  const slot = moduleSlotOf(it.x);
+  const st = slotState(items, machine, slot);
+  if (st === 'no-extension') return 'Ingen utvidelse inntil maskinen på denne siden';
+  if (st === 'no-power') return 'Utvidelsen har ikke strøm (sett et ladet batteri i den)';
+  const before = moduleItems(items, machine)
+    .filter((o) => o.item.id !== it.id && SLOT_ORDER.indexOf(o.slot) < SLOT_ORDER.indexOf(slot))
+    .filter((o) => !!MODULE_BY_ID[o.item.typeId] && moduleFits(o.item.typeId, machine.typeId) && slotState(items, machine, o.slot) === 'ok')
+    .map((o) => MODULE_BY_ID[o.item.typeId]);
+  if (before.some((o) => o.effect === m.effect)) return 'Samme effekt står allerede i en annen plass';
+  if (before.some((o) => clash(o.effect, m.effect))) return 'Turbo og strømsparing kan ikke stå sammen';
+  return null;
+}
+
+/** Modulene som virker i maskinen nå. */
+export function modulesIn(items: Item[], machine: Item): Module[] {
+  return moduleItems(items, machine)
+    .filter((o) => !moduleProblem(items, machine, o.item))
+    .map((o) => MODULE_BY_ID[o.item.typeId]);
+}
+
+/** Modulen med denne effekten som virker i maskinen (hver effekt teller bare én gang). */
+export const moduleWith = (items: Item[], machine: Item, effect: ModuleEffect): Module | undefined =>
+  modulesIn(items, machine).find((m) => m.effect === effect);
+
+/** Modulutvidelsene inntil maskinen som har strøm og en modul som virker: de tappes mens maskinen jobber. */
+export function drainingExtensions(items: Item[], machine: Item): { ext: Item; battery: Item }[] {
+  const used = new Set(
+    moduleItems(items, machine)
+      .filter((o) => o.slot !== 'main' && !moduleProblem(items, machine, o.item))
+      .map((o) => o.slot),
+  );
+  return (['left', 'right'] as const).flatMap((side) => {
+    if (!used.has(side)) return [];
+    const ext = extensionAt(items, machine, side);
+    const battery = ext && extensionBattery(items, ext);
+    return ext && battery ? [{ ext, battery }] : [];
+  });
+}
+
+/** Er batteriene i råvarefeltet fulladet (julespilledåsen tar bare et fulladet batteri)? */
+export const batteryInputsReady = (inside: Item[]): boolean =>
+  inside.filter((i) => isBattery(i.typeId)).every((b) => (b.charge ?? 0) >= capacityOf(b.typeId) - 0.001);
 
 /** Arbeidsfart: 1 = som vanlig, 1.5 = halvannen gang så fort. Maskinklokka går ett steg per spillminutt. */
 export function moduleSpeed(m: Module | undefined): number {
@@ -78,12 +160,16 @@ export function moduleSpeed(m: Module | undefined): number {
  * eller programtimer (bake-, strikke-, dekormaskinen og frityrgryta). Brukes av maskinklokka og framdriftslinja.
  */
 export function machineRate(items: Item[], m: Item): number {
-  const mod = moduleIn(items, m);
+  const mods = modulesIn(items, m);
+  const speed = mods.reduce((n, mod) => n * moduleSpeed(mod), 1);
   const k = machineKind(m.typeId);
-  if (k === 'shred' || k === 'kaster') return FOLDER_BY_ID[m.typeId].perHour * moduleSpeed(mod);
-  if (k === 'fold' && mod?.effect === 'autobretting' && mod.grade === 3) return 2; // bretter to i timen
-  return moduleSpeed(mod);
+  if (k === 'shred' || k === 'kaster') return FOLDER_BY_ID[m.typeId].perHour * speed;
+  if (k === 'fold' && mods.some((mod) => mod.effect === 'autobretting' && mod.grade === 3)) return 2 * speed; // bretter to i timen
+  return speed;
 }
+
+/** Strømfaktoren for alle modulene som virker i maskinen. */
+export const modulesKwFactor = (mods: Module[], waiting: boolean): number => mods.reduce((n, m) => n * moduleKwFactor(m, waiting), 1);
 
 /** Strømfaktor: turbo trekker mer, strømsparing mindre, hvilemodus nesten ingenting mens maskinen venter. */
 export function moduleKwFactor(m: Module | undefined, waiting: boolean): number {
@@ -168,8 +254,7 @@ function gripBox(box: Item | undefined, grade: number): boolean {
 export function kasterCandidates(items: Item[], m: Item): Item[] {
   const pattern = items.find((i) => i.place === 'pot_in' && i.boxId === m.id && PRODUCT_BY_ID[i.typeId]);
   if (!pattern) return [];
-  const mod = moduleIn(items, m);
-  const grip = mod?.effect === 'gripearm' ? mod.grade : 0;
+  const grip = moduleWith(items, m, 'gripearm')?.grade ?? 0;
   const ok = (i: Item) => i.typeId === pattern.typeId && !i.boxName;
   const loose = items.filter((i) => i.place === 'storage' && ok(i));
   const boxed = grip ? items.filter((i) => i.place === 'box' && ok(i) && gripBox(items.find((b) => b.id === i.boxId), grip)) : [];
@@ -190,5 +275,6 @@ export function makerWaiting(items: Item[], m: Item): boolean {
   const inside = items.filter((i) => i.place === 'pot_in' && i.boxId === m.id);
   // Frityrgryta: venter også uten olje (verken i gryta eller en flaske i råvarefeltet).
   if (def.oil && (m.maker.oil ?? 0) <= 0 && !inside.some((i) => i.typeId === oilId)) return true;
+  if (!batteryInputsReady(inside)) return true; // et batteri som ikke er fulladet: starter ikke
   return !inside.some((i) => i.typeId !== oilId) || m.maker.progress >= prog.hours;
 }

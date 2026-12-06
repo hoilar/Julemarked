@@ -37,6 +37,8 @@ export interface Product {
   divisive?: Divisive;
   /** Varer i samme familie (f.eks. smultringer med ulik glasur) deler etterspørselen: flere varianter gir ikke flere kunder. */
   family?: string;
+  /** Lovlig vare som selges både på dagmarkedet og nattmarkedet (powerbanken). */
+  allHours?: boolean;
 }
 
 /**
@@ -331,7 +333,24 @@ export interface Tape {
   dealerOnly?: boolean;
 }
 
-export type ItemType = Battery | Charger | Product | Container | Newspaper | Ingredient | Kettle | Folder | FoldedBag | Policy | Tool | Doc | Electric | Maker | Module | Player | Tape;
+/**
+ * Modulutvidelse (1×2) fra Klas Olsen: står rett inntil venstre eller høyre side av en maskin (under disken eller
+ * på bordet) og gir maskinen en modulplass til på den siden. Den har sin egen batteriplass og virker bare med
+ * strøm på batteriet. Se shared/modules.ts.
+ */
+export interface Extension {
+  kind: 'extension';
+  id: string;
+  name: string;
+  emoji: string;
+  image?: string;
+  price: number;
+  size: Size;
+  kw: number; // det utvidelsen tapper fra batteriet sitt per time mens maskinen jobber
+  blurb: string;
+}
+
+export type ItemType = Battery | Charger | Product | Container | Newspaper | Ingredient | Kettle | Folder | FoldedBag | Policy | Tool | Doc | Electric | Maker | Module | Player | Tape | Extension;
 
 // Kontorrekvisita hos Klas Olsen.
 /** Fanene i «Julebakst – seks slag». Heftet gir alle oppskriftene i fanene. */
@@ -655,6 +674,8 @@ export const MAKERS: Maker[] = [
       { id: 'snurrebasser', name: 'Snurrebasser', inputs: { treemne: 1, maling: 1 }, outputs: { snurrebass: 3 }, hours: 1 },
       { id: 'tretog', name: 'Tretog', inputs: { treemne: 3, maling: 1 }, outputs: { tretog: 1 }, hours: 3 },
       { id: 'julekrans', name: 'Julekrans', inputs: { granbar: 2, kongler: 1 }, outputs: { julekrans: 1 }, hours: 2 },
+      // Batteriet må være fulladet (shared/modules.ts: batteryInputsReady); det går med i spilledåsen.
+      { id: 'spilledaser', name: 'Julespilledåse', inputs: { treemne: 1, glassemne: 1, maling: 1, batteri: 1 }, outputs: { julespilledase: 1 }, hours: 3 },
     ],
   },
   {
@@ -685,6 +706,8 @@ export const BATTERIES: Battery[] = [
 export const BATTERY = BATTERIES[0];
 export const BATTERY_BY_ID: Record<string, Battery> = Object.fromEntries(BATTERIES.map((b) => [b.id, b]));
 export const isBattery = (typeId: string) => !!BATTERY_BY_ID[typeId];
+/** Fulladet batteri → powerbanken det blir når du skriver på det med penn. */
+export const POWERBANK_OF: Record<string, string> = { batteri: 'powerbank', batteri_pluss: 'powerbank_pluss', batteri_pluss2: 'powerbank_pluss2' };
 /** Hvor mye et batteri rommer (kWh). */
 export const capacityOf = (typeId: string) => BATTERY_BY_ID[typeId]?.capacity ?? 0;
 export const CHARGER: Charger = {
@@ -749,8 +772,28 @@ export const TAPES: Tape[] = [
 export const TAPE_BY_ID: Record<string, Tape> = Object.fromEntries(TAPES.map((t) => [t.id, t]));
 export const TAPE_SALAD = 'bandsalat';
 
-/** Modulplassen i en maskin: plass til én modul (2×2). */
-export const MODULE_GRID: GridSize = { cols: 2, rows: 2 };
+/**
+ * Modulplassene i en maskin: tre plasser à 2×2 ved siden av hverandre (x = 0, 2, 4). Den midterste er maskinens
+ * egen; den venstre og den høyre virker bare med en modulutvidelse inntil den siden av maskinen (shared/modules.ts).
+ */
+export const MODULE_GRID: GridSize = { cols: 6, rows: 2 };
+export const MODULE_SLOT_W = 2;
+/** Plassene etter x / 2: venstre utvidelse, maskinens egen, høyre utvidelse. */
+export const MODULE_SLOTS = ['left', 'main', 'right'] as const;
+export type ModuleSlot = (typeof MODULE_SLOTS)[number];
+export const moduleSlotOf = (x: number): ModuleSlot => MODULE_SLOTS[Math.max(0, Math.min(2, Math.floor(x / MODULE_SLOT_W)))];
+export const EXTENSION: Extension = {
+  kind: 'extension',
+  id: 'modulutvidelse',
+  name: 'Modulutvidelse',
+  emoji: '🧩',
+  image: '/art/elektro/modulutvidelse.png',
+  price: 349,
+  size: { w: 1, h: 2 },
+  kw: 0.1,
+  blurb: 'Sett den rett inntil venstre eller høyre side av en maskin, så får maskinen en modulplass til. Trenger et batteri i sin egen batteriplass.',
+};
+export const isExtension = (typeId: string) => typeId === EXTENSION.id;
 
 /** Gradene til maskinmodulene: navn, filendelse på bildet og prisfaktor. */
 export const MODULE_GRADES = [
@@ -1055,6 +1098,12 @@ export const PRODUCTS: Product[] = [
   // Leketøy
   vare('snurrebass', 'Snurrebass', '🌀', 1, 1, 5, 39, 1.0, 'Hjemmelaget', 'leketoy', crafted),
   vare('tretog', 'Tretog', '🚂', 2, 1, 27, 249, 0.35, 'Hjemmelaget', 'leketoy', crafted),
+  // Dekormaskinen: treemne, glassemne, glassmaling og et fulladet batteri (bildet kommer, emojien vises til da).
+  vare('julespilledase', 'Julespilledåse', '🎶', 2, 2, 175, 599, 0.3, 'Hjemmelaget', 'leketoy', crafted),
+  // Powerbank: et fulladet batteri du har skrevet «Powerbank» på med penn. Lovlig, selges dag og natt.
+  vare('powerbank', 'Powerbank', '🔋', 1, 1, 149, 379, 0.5, 'Omskrevet batteri', 'verktoy', { ...crafted, allHours: true, image: '/art/elektro/powerbank.png', sprite: 1.15 }),
+  vare('powerbank_pluss', 'Powerbank+', '🔋', 1, 1, 279, 699, 0.35, 'Omskrevet batteri', 'verktoy', { ...crafted, allHours: true, image: '/art/elektro/powerbank-pluss.png', sprite: 1.15 }),
+  vare('powerbank_pluss2', 'Powerbank++', '🔋', 1, 1, 499, 1249, 0.2, 'Omskrevet batteri', 'verktoy', { ...crafted, allHours: true, image: '/art/elektro/powerbank-pluss2.png', sprite: 1.15 }),
   vare('bamse', 'Strikket bamse', '🧸', 2, 2, 55, 229, 0.45, 'Hjemmelaget', 'leketoy', crafted),
   vare('puslespill', 'Julepuslespill', '🧩', 2, 2, 55, 169, 0.5, 'Spillfabrikken', 'leketoy'),
   vare('blikkbil', 'Blikkbil fra 50-tallet', '🚗', 2, 1, 180, 1290, 0.12, 'Loppemarkedet', 'leketoy', rare(0.1)),
@@ -1498,7 +1547,7 @@ export const ANTIQUE_BAUBLE = 'antikk_julekule';
 export const PRIZE_GRID: GridSize = { cols: 12, rows: 2 };
 
 export const ITEM_TYPES: Record<string, ItemType> = Object.fromEntries(
-  [...PRODUCTS, ...CONTAINERS, NEWSPAPER, ...INGREDIENTS, KETTLE, ...FOLDERS, ...FOLDED_BAGS, FLATPACK, ...POLICIES, ...TOOLS, ...DECOR_PACKS, ...DOCS, ...ELECTRICS, ...HANG_PACKS, BLOWN_FUSE, ...MAKERS, ...BATTERIES, CHARGER, ...MODULES, CASSETTE_PLAYER, ...TAPES, ...PRIZE_ITEMS, PRIZE_BOX, GIFT_BOX, ...WALLPAPER_ROLLS].map((t) => [t.id, t]),
+  [...PRODUCTS, ...CONTAINERS, NEWSPAPER, ...INGREDIENTS, KETTLE, ...FOLDERS, ...FOLDED_BAGS, FLATPACK, ...POLICIES, ...TOOLS, ...DECOR_PACKS, ...DOCS, ...ELECTRICS, ...HANG_PACKS, BLOWN_FUSE, ...MAKERS, ...BATTERIES, CHARGER, ...MODULES, EXTENSION, CASSETTE_PLAYER, ...TAPES, ...PRIZE_ITEMS, PRIZE_BOX, GIFT_BOX, ...WALLPAPER_ROLLS].map((t) => [t.id, t]),
 );
 
 /**

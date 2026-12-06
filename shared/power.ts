@@ -10,7 +10,7 @@ import { BLOWN_FUSE, FOLDER_BY_ID, capacityOf, isBattery, CHARGER, CHARGE_KW, DE
 import { osloParts } from './clock.ts';
 import { isTrashed, isUndelivered } from './items.ts';
 import type { Item, Power } from './types.ts';
-import { machineWaiting, moduleIn, moduleKwFactor } from './modules.ts';
+import { machineWaiting, modulesIn, modulesKwFactor } from './modules.ts';
 import { anyPlayerReady } from './music.ts';
 
 /** Gjenstanden er hos deg: ikke i søpla og ikke på vei med budet. */
@@ -120,7 +120,7 @@ export function entryKw(entry: string, items: Item[]): number {
   const m = items.find((i) => i.id === e.itemId);
   if (!m || !usable(items, m)) return 0;
   // Maskinmodulen kan endre hvor mye den trekker (turbo, strømsparing, hvilemodus).
-  const mod = (kw: number) => Math.round(kw * moduleKwFactor(moduleIn(items, m), machineWaiting(items, m)) * 100) / 100;
+  const mod = (kw: number) => Math.round(kw * modulesKwFactor(modulesIn(items, m), machineWaiting(items, m)) * 100) / 100;
   if (m.kettle) return m.kettle.on ? mod(m.kettle.level * KETTLE_KW_PER_LEVEL) : 0;
   if (m.folder) return m.folder.on ? mod(FOLDER_BY_ID[m.typeId]?.kw ?? FOLDER_KW) : 0;
   if (m.maker) return m.maker.on ? mod(MAKER_BY_ID[m.typeId]?.kw ?? 0) : 0;

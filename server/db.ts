@@ -233,6 +233,12 @@ if (!db.prepare("SELECT 1 FROM migrations WHERE name = 'omdomme-1000'").get()) {
   db.exec('UPDATE stalls SET reputation = MAX(0, MIN(1000, 500 + (reputation - 50) * 6))');
   db.prepare("INSERT INTO migrations (name, at) VALUES ('omdomme-1000', ?)").run(Date.now());
 }
+// Maskinene fikk tre modulplasser (06.12.2026): venstre utvidelse (x 0), maskinens egen (x 2) og høyre utvidelse (x 4).
+// Modulen som sto i den gamle, eneste plassen (x 0), flyttes til maskinens egen plass.
+if (!db.prepare("SELECT 1 FROM migrations WHERE name = 'modulplasser-3'").get()) {
+  db.exec("UPDATE items SET x = 2, y = 0 WHERE place = 'module'");
+  db.prepare("INSERT INTO migrations (name, at) VALUES ('modulplasser-3', ?)").run(Date.now());
+}
 // Kransekakekomiteen (shared/komite.ts): hvem som leverte kransekake til Velforeningen, i hvilken rekkefølge, per år.
 // Statistisk Lokal Byrå (shared/slb.ts): ett besøk per rad. n = 1–3, day = avisdagen, correct = 0/1,
 // letter = avisdagen brevet om feil svar skal ligge i postkassa (0 = levert eller ingen).
