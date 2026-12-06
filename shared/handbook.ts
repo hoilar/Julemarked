@@ -15,7 +15,10 @@ import { LOTTO_CHARITY, LOTTO_PRICE, LOTTO_SECOND } from './lottery.ts';
 import { EXTRA_BACKSTREET_PRICE } from './marketmap.ts';
 import { REP_DRIFT, REP_MAX, START_REPUTATION } from './mood.ts';
 import { ORDER_REP_DONE, ORDER_REP_FAILED } from './orders.ts';
-import { STORY_DECOR_PRICE } from './products.ts';
+import { CHARGE_EFFICIENCY, CHARGE_KW, EXTENSION, PRODUCT_BY_ID, STORY_DECOR_PRICE } from './products.ts';
+
+const kwh = (x: number) => String(Math.round(x * 100) / 100).replace('.', ',');
+const powerbankPrices = ['powerbank', 'powerbank_pluss', 'powerbank_pluss2'].map((id) => `${PRODUCT_BY_ID[id].basePrice} kr`);
 import { BIPPS_DAILY, SELF_CROWD } from './sign.ts';
 import { EXPRESS_MINUTES, FREE_EXPRESS_HOURS, RARE_FROM, RARE_TO, SHIPPING } from './shop.ts';
 import { POLICE } from './snoop.ts';
@@ -218,7 +221,20 @@ export const HANDBOOK: HandbookPage[] = [
       '## Maskinene',
       '- Bakemaskin, strikkemaskin og dekormaskin har programmer. Maskinen viser bare programmer du har oppskriften på.',
       '- Feil råvarer gir en feilbatch.',
-      '- Moduler (Klas Olsen) gjør maskinene raskere, sparsommere eller lar dem gå lenger.',
+      '- Julespilledåsen fra dekormaskinen trenger et **fulladet** batteri i råvarefeltet. Batteriet går med i spilledåsen.',
+      '## Modulene',
+      '- Moduler er kretskort fra Klas Olsen, i tre grader: **Enkel** (grønt), **Utvidet** (blått) og **Fullutstyrt** (lilla). Høyere grad virker bedre.',
+      '- **Turbo** gjør maskinen raskere, men trekker mer strøm og kan få sikringen til å ryke. **Strømsparing** gjør det motsatte.',
+      '- **Langtid** gir sjanse for en ekstra vare, men tar lengre tid. **Hvile** gjør at maskinen nesten ikke trekker strøm mens den venter. **Termostaten** redder kjelen fra å brenne seg.',
+      '- **Utmating** legger det ferdige under disken i stedet for i ferdig-feltet. Fullutstyrt legger salgsvarer rett på bordet.',
+      '- **Innmating** henter en hel porsjon råvarer til programmet fra under disken når råvarefeltet er tomt, også en oljeflaske til frityrgryta. Mangler noe, henter den ingenting. Utvidet henter også fra esker og kasser, Fullutstyrt også fra safen.',
+      '- Med innmating og utmating på samme maskin går den av seg selv så lenge det finnes råvarer.',
+      '- **Posebretting** passer bare brettemaskinen, og **gripearmen** bare opp-kasteren.',
+      '## Flere modulplasser',
+      '- Hver maskin har én modulplass selv. En **modulutvidelse** (Klas Olsen) rett inntil venstre eller høyre side av maskinen under disken gir én plass til på den siden, tre i alt.',
+      `- Utvidelsen trenger et ladet batteri i sin egen batteriplass. Den bruker ${kwh(EXTENSION.kw)} kWh i timen mens maskinen jobber.`,
+      '- Uten utvidelse, eller med tomt batteri, er modulen på den siden krysset over og virker ikke. Du kan ta den ut, men ikke sette den inn igjen før utvidelsen står der.',
+      '- Hver effekt teller bare én gang, og turbo og strømsparing kan ikke stå sammen.',
       '## Opp-kasteren',
       '- Legg én salgsvare i mønsterplassen. Opp-kasteren henter samme vare løst under disken og legger den på bordet når det er plass, fire i timen.',
       '- Mønstervaren blir liggende og selges ikke. Den trekker mye strøm, og passer bare turbo-, sparings- og hvilemodulen, og **gripearmen**: med den henter den også fra pappkartonger og poser, plastkasser (Utvidet) og safen (Fullutstyrt).',
@@ -297,6 +313,15 @@ export const HANDBOOK: HandbookPage[] = [
       '- Alle boder har en gammel sikringsboks med skrusikringer.',
       '- **Automatsikringer** slås inn igjen for hånd. Den **smarte** sikringsboksen ordner seg selv når strømmen kommer tilbake.',
       '- Turbo-moduler på maskinene kan også få sikringer til å ryke.',
+      '## Batterier',
+      '- Batteriene fra Klas Olsen kommer **utladet**. Lad dem i ladestasjonen først.',
+      `- Ladestasjonen trekker ${kwh(CHARGE_KW)} kW per batteri som ikke er fullt, og fyller ${kwh(CHARGE_KW * CHARGE_EFFICIENCY)} kWh i timen. Litt går tapt som varme.`,
+      '- I batteriplassen på en maskin går maskinen på batteri når den ikke får strøm fra grenuttaket, for eksempel i et strømbrudd.',
+      '- Modulutvidelsene har også en batteriplass (se «Produksjon og oppskrifter»).',
+      '## Powerbank',
+      '- Skriv «Powerbank» på et **fulladet** batteri med penn (trykk på batteriet), så blir det en powerbank du kan selge på bordet.',
+      `- Den selges både på dagmarkedet og nattmarkedet, og den er helt lovlig. Kundene betaler rundt ${powerbankPrices[0]} for en Powerbank, ${powerbankPrices[1]} for en Powerbank+ og ${powerbankPrices[2]} for en Powerbank++.`,
+      '- En powerbank kan ikke brukes som batteri igjen.',
       '## Tidsuret',
       '- Et **tidsur** (Klas Olsen) plugges i stolpen som et grenuttak, og har to kontakter. De gir bare strøm mellom klokkeslettene du stiller inn, i halvtimer. Det kan gå over midnatt.',
       '- Slik står kjelen og maskinene bare på når du vil, og strømregningen blir mindre.',
