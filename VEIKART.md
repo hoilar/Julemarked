@@ -34,6 +34,8 @@ Status: 💡 idé · 🗣️ avklares · ✅ bygd. Størrelse: S (en kveld), M (
 | Premier (gjenstander i premieeske, bare pynt) | Konsept 12.10 | ✅ 04.12.2026 (grafikk bestilt) | Des 2026 (del 2 av bakveggen) | M | Krever bakvegg. Topplisten, lotteriet, det luguberte |
 | Bakvegg med hyller | Konsept 12.10 | ✅ Del 1 04.12.2026 (grafikk bestilt) | Des 2026 | L | 12.3 bodtyper, fronten (samme bredde), leie av lager (12.9), strøm, snoking, Tilsynsmannen, ny grafikk |
 | Tapet på bakveggen (Dekoringen, Fyren fjerner) | Konsept 12.10 | ✅ 04.12.2026 (grafikk i bruk) | Des 2026 | M | Bakveggen, Dekoringen, Fyren |
+| Gaveeska og Stian Strev («Bedre før») | Konsept 12.4 | ✅ 06.12.2026 (grafikk i bruk) | Des 2026 | M | Premiene (premieeska), saks, antikke julekuler, historiene |
+| Bestillingen ligger klar på disken (hentes uten at du er der) | Konsept 12.4 | 💡 | Des 2026 eller 2027 | M | Alle bestillinger, penn (navn), tyven, snoking, spillrytmen (morgen og kveld) |
 | Ansatte | Konsept 12.11 | 💡 | 2027 | XL | 12.1, 12.5, 12.7, snoking, det luguberte, julekaffe |
 | Plassere pynt selv | Konsept 12.9 | 🗣️ | Usikkert | M | Fronten, historiepynt |
 | MF-appen | Konsept 12.9 | 🗣️ | Usikkert | M | Kundene |
@@ -53,6 +55,8 @@ Status: 💡 idé · 🗣️ avklares · ✅ bygd. Størrelse: S (en kveld), M (
 3. ✅ **Bakveggen, del 1** (bygd 04.12.2026): veggen, hyllene og flytting til og fra hyllene. Bordet var alt ulikt per gate, så den trengte ikke vente på 12.3. Grafikken er bestilt.
 4. ✅ **Bakveggen, del 2: premiene** (bygd 04.12.2026). Seks premier på premiehylla.
 5. ✅ **Tapet på bakveggen** (bygd 04.12.2026), med de eksklusive tapetene til premiene.
+6. ✅ **Gaveeska og Stian Strev** (bygd 06.12.2026). Ny stamkunde og historie som gjenbruker premieeska.
+7. 💡 **Bestillingen klar på disken** (12.4): kunden henter selv, så morgen- og kveldsspillere kan fullføre bestillinger.
 
 **2027:**
 

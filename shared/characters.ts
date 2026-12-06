@@ -86,6 +86,8 @@ export interface Character {
     days: number;
     hours?: [number, number];
     markup: number;
+    /** Fast pris for hele bestillingen (i stedet for veiledende pris + påslag), f.eks. gaveeska til Stian Strev. */
+    price?: number;
     deposit?: number;
     ask: string;
     thanks: string;
@@ -790,6 +792,55 @@ export const CHARACTERS: Character[] = [
       'Andre besøk: riktig svar gir en varmeovn.',
       'Tredje besøk: riktig svar gir en terrassevarmer.',
       'Feil svar: et brev i postkassa neste morgen, og byrået kommer aldri igjen.',
+    ],
+  },
+  {
+    id: 'stian-strev',
+    name: 'Stian Strev',
+    title: 'Kjæreste på prøve',
+    role: 'stamkunde',
+    personality:
+      'Nervøs, velkledd og fast bestemt på å imponere Vivian, som ikke er lett å imponere. Betaler hva som helst for at det skal bli riktig, men vet ikke helt hva riktig er. Får han feil, kommer han tilbake. Hver dag.',
+    micah: {
+      ...base,
+      seed: 'Stian Strev',
+      hair: ['dannyPhantom'],
+      hairColor: ['e0b36a'],
+      baseColor: ['f9c9b6'],
+      shirt: ['collared'],
+      shirtColor: ['1f3a5f'],
+      mouth: ['nervous'],
+      eyes: ['eyes'],
+      eyebrows: ['up'],
+      nose: ['tound'],
+    },
+    accessories: [{ id: 'skjerf', color: 'a3262a', color2: 'f2e6d0' }],
+    likes: ['dekor'],
+    dislikes: ['billig skrap'],
+    budget: [100, 600],
+    haggle: 'aldri',
+    visits: 'Når som helst mellom kl. 8 og 23, oftest fredag og lørdag',
+    visit: { from: 8, to: 23, chance: 0.2, peakDays: [5, 6], peakChance: 0.5 },
+    buy: { base: 0.85, slope: 1 },
+    lines: { yes: '«Tror du hun liker den? Jeg tar den uansett.»', no: '«Nei … hun ville sagt at den var for enkel.»' },
+    order: {
+      productId: 'gaveeske', // gaveeska med julekuler (GIFT_BOX i shared/products.ts)
+      chance: 0.6,
+      days: 5,
+      hours: [8, 23], // hele hentedagen: også de som bare er innom morgen og kveld
+      markup: 0,
+      price: 5000,
+      ask: '«Vivian fyller år. Jeg trenger fire julekuler i en ordentlig gaveeske, ikke en pose. Hun sier alltid at det var bedre før. Fem tusen kontant, hvis du klarer det.»',
+      thanks: '«Takk. Takk! Ikke si noe til henne hvis du ser henne.»',
+      happy: '«Perfekt. Hun kommer til å elske dem. Tror jeg.»',
+      sad: '«Ingen eske? Nå må jeg kjøpe blomster på bensinstasjonen igjen.»',
+    },
+    quote: '«Hva ville du gitt en som har alt, og som ikke liker noe av det?»',
+    story: [
+      'Bestiller fire julekuler i en gaveeske til kjæresten Vivian, og betaler 5000 kr. Gaveeska får du ved å klippe merkelappen av en tom premieeske med saks.',
+      'Hun vil ha fire antikke julekuler, men det sier han ikke. Han hinter bare: «Hun sier alltid at det var bedre før.»',
+      'Er det en eneste vanlig kule i eska, kommer han tilbake dagen etter, flere ganger om dagen, og krever pengene tilbake. Han går ikke før han har fått dem, og omdømmet faller hver dag.',
+      'Han leverer bare eska tilbake: «Hun kastet kulene.» Historien er tapt, og den kan ikke prøves igjen.',
     ],
   },
 

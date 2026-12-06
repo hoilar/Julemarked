@@ -152,6 +152,7 @@ export const DECOR: Decor[] = [
   d('lucia_krans', 'Luciakrans fra barnehagen', '🕯️', 0, 'bakke', 'h11-lucia-krans.png', 80, 110, [1, 2], 'Laget av barna i Tyttebærhaugen. Fire lys som trekker folk til boden når det er mørkt.', [kunder(12, 'mork'), salg('kaker', 10)], { story: 'styrer-turid', glow: 'h11b-lucia-krans-glod.png' }),
   d('vel_diplom', 'Diplom fra Velforeningen', '📜', 0, 'panel', 'h12-vel-diplom.png', 180, 150, [2, 2], 'Kransekaka di sto på julebordet til Velforeningen. Det sier noe om en bod.', [pris('kaker', 12), kunder(6)], { story: 'fru-lund' }),
   d('vel_pokal', 'Vandrepokalen', '🏆', 0, 'stolpe', 'h12b-vel-pokal.png', 90, 120, [1, 2], 'Først med kransekake til Velforeningen. Alle vil se pokalen.', [kunder(10), salg('kaker', 10)], { story: 'fru-lund' }),
+  d('strev_kule', 'Den femte kula', '🟢', 0, 'bjelke', 'h13-strev-kule.png', 60, 110, [1, 2], 'Vivian ville bare ha fire. Antikk, håndmalt og litt falmet. De som kan julepynt, ser det med en gang.', [pris('dekor', 20), salg('dekor', 10)], { story: 'stian-strev' }),
 ];
 export const DECOR_BY_ID: Record<string, Decor> = Object.fromEntries(DECOR.map((x) => [x.id, x]));
 

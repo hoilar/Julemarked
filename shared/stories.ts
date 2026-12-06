@@ -10,6 +10,8 @@
 //   den bare når lappen ligger i boden. Lappen kan stjeles når noen snoker.
 // - Du kan utsette en historie selv (telefonen). Da spør ikke figuren om bestillinger, og trinnene teller ikke,
 //   før du tar den opp igjen.
+// - Unntaket er Stian Strev («Bedre før»): leverer du vanlige julekuler i stedet for antikke, kommer han tilbake og
+//   krever pengene igjen (RETURN_* i shared/orders.ts). Da er historien tapt for godt (lost).
 // - Kaster du historiepynten (eller oppskriftslappen), kan historien spilles på nytt for å få den tilbake.
 
 /** Det som fullfører et trinn. */
@@ -266,6 +268,21 @@ export const STORIES: Story[] = [
     finale: '«På vegne av Velforeningen: diplomet ditt. Det er ikke hvem som helst som kommer med på julebordet.»',
     retry: '',
   },
+  {
+    id: 'strev-julekuler',
+    charId: 'stian-strev',
+    title: 'Bedre før',
+    steps: [
+      {
+        hint: 'Si ja når Stian Strev bestiller fire julekuler i en gaveeske. Gaveeska får du ved å klippe merkelappen av en tom premieeske med saks, så du må vinne en premie først. Hvilke julekuler kjæresten vil ha, sier han ikke.',
+        on: { kind: 'levert' },
+        line: '«Hun smilte! Hun smiler aldri.»',
+      },
+    ],
+    reward: 'strev_kule',
+    finale: '«Hun ville bare ha fire. Den femte fikk jeg beholde, og den skal du ha. Heng den opp der folk ser den.»',
+    retry: '«Jeg kjøpte blomster på bensinstasjonen. Hun sa ingenting. Jeg prøver igjen senere.»',
+  },
 ];
 
 export const STORY_BY_ID: Record<string, Story> = Object.fromEntries(STORIES.map((s) => [s.id, s]));
@@ -289,4 +306,5 @@ export interface StoryView {
   paused: boolean; // utsatt av spilleren
   retryDay: number | null; // pause etter feil: ny sjanse fra denne avisdagen (ÅÅÅÅMMDD)
   started: boolean; // figuren har vært innom eller noe har skjedd
+  lost: boolean; // tapt for godt (Stian Strev fikk vanlige julekuler og ville ha pengene tilbake)
 }

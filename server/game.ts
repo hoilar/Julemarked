@@ -271,7 +271,7 @@ import { ACCOUNTS, ACCOUNT_BY_KIND, CREDIT_RATE, SAVINGS_RATE, XMAS_PAYOUT_DAY, 
 import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neighbourSlots, npcCounter, slotCode } from '../shared/marketmap.ts';
 import { PRIZES, type PrizeId } from '../shared/prizes.ts';
 import { rollOf, TAPET_REMOVE, WALLPAPER_BY_ID, wallpaperOfRoll } from '../shared/wallpaper.ts';
-import { PRIZE_BOX, isPrizeItem } from '../shared/products.ts';
+import { ANTIQUE_BAUBLE, GIFT_BOX, GIFT_BOX_BAUBLES, PRIZE_BOX, isPrizeItem } from '../shared/products.ts';
 import { TIMER, TIMER_DEFAULT, isStripType } from '../shared/products.ts';
 import { timerClock, timerOf } from '../shared/power.ts';
 import { parseWall, shelfPrice, shelfRect, shelvesBought, wallPrice, WALL_KINDS, WALL_SECTIONS, WALL_SHELVES, type WallState } from '../shared/wall.ts';
@@ -300,9 +300,9 @@ import { PAPER_HOUR, buildPaper, currentEdition, editionTime, powerPrice } from 
 import { WEATHER, forceWeather, forcedWeather, weatherDemand, weatherFor, type WeatherKind } from '../shared/weather.ts';
 import { HAGGLE_STEPS, customerType, haggleChance, hagglePrice, haggleReputation, type HaggleKind } from '../shared/haggle.ts';
 import { regularChance, regularLikes, regularReputation, regularVisits } from '../shared/regulars.ts';
-import { CHARACTER_BY_ID } from '../shared/characters.ts';
+import { CHARACTER_BY_ID, type Character } from '../shared/characters.ts';
 import { HANDBOOK_NAME, handbookUnlocks } from '../shared/handbook.ts';
-import { ORDER_REP_CAUGHT, ORDER_REP_DONE, ORDER_REP_FAILED, catchChance, orderHomemade, orderNameOk, dayName, hoursText, orderDeposit, orderDueDay, orderPrice, orderQty, orderWhat, pickupHours, type CustomerOrder } from '../shared/orders.ts';
+import { ORDER_REP_CAUGHT, ORDER_REP_DONE, ORDER_REP_FAILED, catchChance, orderHomemade, orderNameOk, dayName, hoursText, orderDeposit, orderDueDay, orderPrice, orderQty, orderWhat, pickupHours, RETURN_DONE_LINE, RETURN_HOURS, RETURN_REP_PER_DAY, returnLine, type CustomerOrder } from '../shared/orders.ts';
 
 export class GameError extends Error {}
 
@@ -854,6 +854,20 @@ export function closeCookieBox(player: PlayerRow, itemId: number) {
     const id = Number(q.insertItem.run(stall.id, COOKIE_BOX_FULL, 'storage', null, box.x, box.y, null).lastInsertRowid);
     if (label) q.setLabel.run(label, id);
     return { label };
+  });
+}
+
+/** Klipper merkelappen av en tom premieeske med saks: den blir en gaveeske (fire plasser, shared/products.ts). */
+export function cutPrizeBox(player: PlayerRow, itemId: number) {
+  const stall = myStall(player);
+  return tx(() => {
+    const items = itemsOf(stall.id);
+    const box = items.find((i) => i.id === itemId && i.typeId === PRIZE_BOX.id && !isTrashed(items, i) && !isUndelivered(items, i));
+    if (!box) throw new GameError('Fant ikke premieeska.');
+    if (itemsIn(items, 'box', box.id).length) throw new GameError('Ta premien ut av eska først. Saksa virker bare på en tom premieeske.');
+    if (!holds(items, SCISSORS)) throw new GameError('Du har ingenting å klippe med. Klas Olsen har sakser.');
+    db.prepare('UPDATE items SET type_id = ? WHERE id = ?').run(GIFT_BOX.id, box.id);
+    return { ok: true };
   });
 }
 
@@ -5433,12 +5447,14 @@ function regularAt(market: MarketRow, s: StallRow, t: number): RegularHere | nul
     if (hour >= from && hour < to)
       return { id: c.id, visitId: `bestilling:${o.id}`, pickup: { orderId: o.id, productId: o.product_id, qty: o.qty, price: o.price, deposit: o.deposit } };
   }
+  const back = returnAt(s, day, hour);
+  if (back) return back;
   const gunn = gunnAt(market, s, t);
   if (gunn) return gunn;
   const slb = slbAt(market, s, t);
   if (slb) return slb;
   // Den som henter en bestilling i dag, kommer ikke i tillegg på vanlig besøk.
-  const v = regularVisits(market.id, day, s.id).find((x) => x.hour === hour && !due.some((o) => o.char_id === x.id));
+  const v = regularVisits(market.id, day, s.id).find((x) => x.hour === hour && !due.some((o) => o.char_id === x.id) && !awaitsReturn(s.id, x.id));
   if (!v) return null;
   if (one(db.prepare('SELECT 1 FROM leads_used WHERE stall_id = ? AND lead = ?'), s.id, v.visitId)) return null;
   const out: RegularHere = { id: v.id, visitId: v.visitId };
@@ -5537,6 +5553,7 @@ function orderAsk(s: StallRow, charId: string, visitId: string, day: number): Re
   const c = CHARACTER_BY_ID[charId];
   if (!c?.order) return undefined;
   if (storyHolds(s.id, c.id, day)) return undefined; // historien er utsatt, eller figuren tar en pause etter en feil
+  if (awaitsReturn(s.id, c.id)) return undefined; // venter på pengene tilbake (gaveeska)
   if (!storyAtOrder(s, c.id, day)) return undefined; // historien er ikke kommet til bestillingen ennå (den ville ikke telt)
   if (hash01('bestilling', visitId, s.id) >= c.order.chance) return undefined;
   const dueDay = orderDueDay(c, day);
@@ -5617,6 +5634,7 @@ export function deliverOrder(player: PlayerRow, visitId: string) {
     const c = CHARACTER_BY_ID[here.id];
     if (!here.pickup || !c?.order) throw new GameError('Hen er ikke her for å hente noe.');
     const pk = here.pickup;
+    if (pk.productId === GIFT_BOX.id) return deliverGiftBox(market, player, stall, c, pk, t);
     const p = PRODUCT_BY_ID[pk.productId];
     const items = itemsOf(stall.id);
     const mine = items.filter((i) => i.typeId === p.id && !isTrashed(items, i) && !isUndelivered(items, i));
@@ -5651,6 +5669,127 @@ export function deliverOrder(player: PlayerRow, visitId: string) {
     storyProgress(market, stall, c.id, { kind: 'levert' }, t);
     return { amount: rest, txId: Number(res.lastInsertRowid), line: c.order.happy, caught: false };
   });
+}
+
+/**
+ * Stian Strev henter gaveeska: han tar eska med kulene (alle slags julekuler) og betaler hele beløpet. Bare fire
+ * antikke er riktig. Ligger det en eneste vanlig kule i eska, kommer han tilbake fra dagen etter og vil ha pengene
+ * igjen (refund = 1, se returnAt og settleReturn). Det merker du ikke før han står der.
+ */
+function deliverGiftBox(market: MarketRow, player: PlayerRow, stall: StallRow, c: Character, pk: NonNullable<RegularHere['pickup']>, t: number) {
+  const items = itemsOf(stall.id);
+  const boxes = items
+    .filter((i) => i.typeId === GIFT_BOX.id && !isTrashed(items, i) && !isUndelivered(items, i))
+    .map((b) => {
+      const inside = itemsIn(items, 'box', b.id);
+      const kuler = inside.filter((k) => GIFT_BOX_BAUBLES.has(k.typeId));
+      return { b, kuler, other: inside.length - kuler.length, antique: kuler.filter((k) => k.typeId === ANTIQUE_BAUBLE).length };
+    })
+    // Flere esker: den med flest antikke, så den fulleste.
+    .sort((a, b) => b.antique - a.antique || b.kuler.length - a.kuler.length);
+  if (!boxes.length) throw new GameError(`${c.name} skal ha julekuler i en gaveeske. Klipp merkelappen av en tom premieeske med saks, og legg kulene i den.`);
+  const ready = boxes.filter((x) => x.kuler.length > 0 && x.other === 0);
+  if (!ready.length)
+    throw new GameError(boxes.some((x) => x.other > 0) ? 'Det skal bare være julekuler i eska. Ta ut det andre først.' : 'Gaveeska er tom. Legg julekuler i den.');
+  const { b, kuler, antique } = ready[0];
+  const right = antique === 4 && kuler.length === 4;
+  for (const k of kuler) q.deleteItem.run(k.id);
+  q.deleteItem.run(b.id);
+  q.addCash.run(pk.price, stall.id); // kontant
+  const res = q.insertTx.run(market.id, t, 'npc_sale', stall.id, null, GIFT_BOX.id, 1, pk.price);
+  addRep(stall.id, ORDER_REP_DONE);
+  db.prepare("UPDATE customer_orders SET status = 'done', done_at = ?, refund = ? WHERE id = ?").run(t, right ? 0 : 1, pk.orderId);
+  const happy = c.order?.happy ?? '';
+  const n = kuler.length;
+  event(market, player.id, t, `🎁 ${c.name} hentet gaveeska med ${n} ${n === 1 ? 'julekule' : 'julekuler'} og betalte ${pk.price} kr. ${happy}`);
+  if (right) storyProgress(market, stall, c.id, { kind: 'levert' }, t);
+  return { amount: pk.price, txId: Number(res.lastInsertRowid), line: happy, caught: false };
+}
+
+/** Venter figuren på pengene tilbake (gaveeska med vanlige julekuler)? */
+const awaitsReturn = (stallId: number, charId: string) =>
+  !!one(db.prepare('SELECT 1 FROM customer_orders WHERE stall_id = ? AND char_id = ? AND refund = 1'), stallId, charId);
+
+/** Antall dager fra `from` til `day` (dagen etter leveringen er dag 1). */
+function daysAfter(from: number, day: number): number {
+  let n = 0;
+  while (n < 60 && addDays(from, n) < day) n++;
+  return n;
+}
+
+/** Står Stian Strev ved disken for å få pengene tilbake? Fra dagen etter leveringen, i RETURN_HOURS, til du har betalt. */
+function returnAt(s: StallRow, day: number, hour: number): RegularHere | null {
+  if (!RETURN_HOURS.some(([from, to]) => hour >= from && hour < to)) return null;
+  const o = one<OrderRow>(db.prepare('SELECT * FROM customer_orders WHERE stall_id = ? AND refund = 1 AND due_day < ? ORDER BY id LIMIT 1'), s.id, day);
+  if (!o || !CHARACTER_BY_ID[o.char_id]) return null;
+  const n = daysAfter(o.due_day, day);
+  return { id: o.char_id, visitId: `retur:${o.id}:${day}`, refund: { orderId: o.id, amount: o.price, day: n, line: returnLine(n) } };
+}
+
+/**
+ * Betaler Stian Strev tilbake. Han leverer eska tom («Hun kastet kulene»), og historien er tapt for godt.
+ * Salget telles ikke lenger med i omsetningen. Har du ikke nok i kassa, går han ikke.
+ */
+export function settleReturn(player: PlayerRow, visitId: string) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const stall = myStall(player);
+    const here = regularHere(market, stall, t, visitId);
+    const c = CHARACTER_BY_ID[here.id];
+    if (!here.refund || !c) throw new GameError('Hen er ikke her for å få pengene tilbake.');
+    const { amount, orderId } = here.refund;
+    if (stall.cash < amount) throw new GameError(`Du har bare ${stall.cash} kr i kassa. ${c.name} skal ha ${amount} kr tilbake, og han går ikke før han har fått dem.`);
+    q.addCash.run(-amount, stall.id);
+    db.prepare('UPDATE customer_orders SET refund = 2 WHERE id = ?').run(orderId);
+    const sale = one<{ id: number }>(
+      db.prepare("SELECT id FROM transactions WHERE kind = 'npc_sale' AND from_stall = ? AND product_id = ? AND amount = ? ORDER BY id DESC LIMIT 1"),
+      stall.id,
+      GIFT_BOX.id,
+      amount,
+    );
+    if (sale) db.prepare('DELETE FROM transactions WHERE id = ?').run(sale.id);
+    const items = itemsOf(stall.id);
+    const free = findFree(GIFT_BOX.size.w, GIFT_BOX.size.h, itemsIn(items, 'storage', null), storageGrid(streetOf(stall.id)));
+    q.insertItem.run(stall.id, GIFT_BOX.id, free ? 'storage' : 'ground', null, free?.x ?? 0, free?.y ?? 0, null);
+    storyLost(market, stall, c.id, t);
+    event(market, player.id, t, `💸 Du betalte ${c.name} tilbake ${amount} kr. ${RETURN_DONE_LINE} Den tomme gaveeska ${free ? 'står under disken' : 'står ved boden'}.`);
+    return { amount, line: RETURN_DONE_LINE };
+  });
+}
+
+/** Én gang per dag (fra første returtime) mens han venter på pengene: omdømmet faller, og du får høre det. */
+function returnPressure(market: MarketRow, t: number) {
+  const day = currentEdition(t).key;
+  if (osloParts(t).hour < RETURN_HOURS[0][0]) return;
+  const rows = all<OrderRow & { player_id: number | null }>(
+    db.prepare('SELECT o.*, s.owner_id AS player_id FROM customer_orders o JOIN stalls s ON s.id = o.stall_id WHERE s.market_id = ? AND o.refund = 1 AND o.due_day < ?'),
+    market.id,
+    day,
+  );
+  for (const o of rows) {
+    const lead = `retur-dag:${o.id}:${day}`;
+    if (one(db.prepare('SELECT 1 FROM leads_used WHERE stall_id = ? AND lead = ?'), o.stall_id, lead)) continue;
+    db.prepare('INSERT INTO leads_used (stall_id, lead) VALUES (?, ?)').run(o.stall_id, lead);
+    addRep(o.stall_id, RETURN_REP_PER_DAY);
+    const c = CHARACTER_BY_ID[o.char_id];
+    const n = daysAfter(o.due_day, day);
+    const when = RETURN_HOURS.map(([from]) => from).join(', ');
+    event(market, o.player_id, t, `😤 ${c?.name ?? 'Kunden'} er tilbake: ${returnLine(n)} Han vil ha ${o.price} kr tilbake og kommer til disken i dag (rundt kl. ${when}). Omdømmet faller hver dag til han har fått pengene.`);
+  }
+}
+
+/** Historien er tapt for godt (Stian Strev og de vanlige julekulene). */
+function storyLost(market: MarketRow, s: StallRow, charId: string, t: number) {
+  const story = STORY_OF_CHAR[charId];
+  if (!story) return;
+  const r = liveStory(s, story.id, currentEdition(t).key);
+  if (r.done_day !== null || r.lost) return;
+  r.lost = 1;
+  r.paused = 0;
+  r.retry_day = null;
+  saveStory(r);
+  event(market, s.owner_id, t, `📖 «${story.title}» er tapt. Den kan ikke spilles på nytt.`);
 }
 
 /** Bestillinger som ikke ble hentet innen figurens siste time på hentedagen: skuffet kunde og lavere omdømme. */
@@ -6015,6 +6154,7 @@ interface StoryRow {
   paused: number;
   retry_day: number | null;
   done_day: number | null;
+  lost: number;
 }
 
 function storyRow(stallId: number, storyId: string): StoryRow | undefined {
@@ -6023,11 +6163,11 @@ function storyRow(stallId: number, storyId: string): StoryRow | undefined {
 
 function saveStory(r: StoryRow) {
   db.prepare(
-    'INSERT INTO story_progress (stall_id, story_id, step, count, paused, retry_day, done_day) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (stall_id, story_id) DO UPDATE SET step = excluded.step, count = excluded.count, paused = excluded.paused, retry_day = excluded.retry_day, done_day = excluded.done_day',
-  ).run(r.stall_id, r.story_id, r.step, r.count, r.paused, r.retry_day, r.done_day);
+    'INSERT INTO story_progress (stall_id, story_id, step, count, paused, retry_day, done_day, lost) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (stall_id, story_id) DO UPDATE SET step = excluded.step, count = excluded.count, paused = excluded.paused, retry_day = excluded.retry_day, done_day = excluded.done_day, lost = excluded.lost',
+  ).run(r.stall_id, r.story_id, r.step, r.count, r.paused, r.retry_day, r.done_day, r.lost);
 }
 
-const freshStory = (stallId: number, storyId: string): StoryRow => ({ stall_id: stallId, story_id: storyId, step: 0, count: 0, paused: 0, retry_day: null, done_day: null });
+const freshStory = (stallId: number, storyId: string): StoryRow => ({ stall_id: stallId, story_id: storyId, step: 0, count: 0, paused: 0, retry_day: null, done_day: null, lost: 0 });
 
 /** Har boden historiepynten (hengt opp, innpakket eller i en kartong)? Ikke i søpla. */
 function hasStoryDecor(s: StallRow, decorId: string): boolean {
@@ -6073,6 +6213,7 @@ function storyHolds(stallId: number, charId: string, day: number): boolean {
   const story = STORY_OF_CHAR[charId];
   if (!story) return false;
   const r = storyRow(stallId, story.id);
+  if (r?.lost) return true; // tapt for godt
   if (!r || r.done_day !== null) return false;
   return !!r.paused || (r.retry_day !== null && r.retry_day > day);
 }
@@ -6097,7 +6238,7 @@ function storyProgress(market: MarketRow, s: StallRow, charId: string, hit: Stor
   if (!story) return;
   const day = currentEdition(t).key;
   const r = liveStory(s, story.id, day);
-  if (r.done_day !== null || r.paused || r.retry_day !== null) return;
+  if (r.lost || r.done_day !== null || r.paused || r.retry_day !== null) return;
   const step = storyStep(story, r.step, day % 10000);
   if (!step || step.on.kind !== hit.kind) return;
   if (step.on.kind === 'kjop' && hit.kind === 'kjop') {
@@ -6149,7 +6290,7 @@ function storyFailed(market: MarketRow, s: StallRow, charId: string, t: number) 
   if (!story) return;
   const day = currentEdition(t).key;
   const r = liveStory(s, story.id, day);
-  if (r.done_day !== null || r.paused) return;
+  if (r.lost || r.done_day !== null || r.paused) return;
   r.count = 0;
   r.retry_day = addDays(day, STORY_RETRY_DAYS);
   saveStory(r);
@@ -6162,7 +6303,7 @@ function storiesOf(s: StallRow, day: number): StoryView[] {
   return STORIES.map((story) => {
     const started = !!storyRow(s.id, story.id);
     const r = liveStory(s, story.id, day);
-    return { id: story.id, step: r.step, count: r.count, done: r.done_day !== null, paused: !!r.paused, retryDay: r.retry_day, started };
+    return { id: story.id, step: r.step, count: r.count, done: r.done_day !== null, paused: !!r.paused, retryDay: r.retry_day, started, lost: !!r.lost };
   });
 }
 
@@ -6176,6 +6317,7 @@ export function pauseStory(player: PlayerRow, storyId: string, paused: boolean) 
     const stall = myStall(player);
     const r = liveStory(stall, story.id, currentEdition(t).key);
     if (r.done_day !== null) throw new GameError('Historien er alt fullført.');
+    if (r.lost) throw new GameError('Historien er tapt.');
     r.paused = paused ? 1 : 0;
     saveStory(r);
     return { paused };
@@ -7810,6 +7952,7 @@ function processHour(market: MarketRow, hour: number) {
   if (parts.hour === 0) dailyPrizes(market, t); // premiene for dagen som gikk
   if (parts.hour === 8) nightPrize(market, t); // Nattens konge
   expireOrders(market, t); // bestillinger som ikke ble hentet
+  returnPressure(market, t); // Stian Strev vil ha pengene tilbake
 
   // Maskinene jobber på maskinklokka (machinesMinute), døgnet rundt så lenge de står på. Her går bare det som
   // regnes per time: sikringsfaren med turbo og batteriene. Under strømbrudd går bare maskiner med ladet batteri.

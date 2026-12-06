@@ -205,6 +205,8 @@ db.exec('CREATE TABLE IF NOT EXISTS thieves (market_id INTEGER NOT NULL, start_d
 db.exec('CREATE TABLE IF NOT EXISTS dumpings (id INTEGER PRIMARY KEY, market_id INTEGER NOT NULL, item_id INTEGER NOT NULL, type_id TEXT NOT NULL, by_stall INTEGER NOT NULL, by_name TEXT NOT NULL, to_stall INTEGER NOT NULL, at INTEGER NOT NULL, reported_at INTEGER)');
 // Historiene (shared/stories.ts): trinnet per bod. paused = utsatt av spilleren; retry_day = ny sjanse fra denne avisdagen etter en feil.
 db.exec('CREATE TABLE IF NOT EXISTS story_progress (stall_id INTEGER NOT NULL, story_id TEXT NOT NULL, step INTEGER NOT NULL DEFAULT 0, count INTEGER NOT NULL DEFAULT 0, paused INTEGER NOT NULL DEFAULT 0, retry_day INTEGER, done_day INTEGER, PRIMARY KEY (stall_id, story_id))');
+// lost = tapt for godt (Stian Strev fikk vanlige julekuler): kan ikke spilles på nytt.
+if (!hasColumn('story_progress', 'lost')) db.exec('ALTER TABLE story_progress ADD COLUMN lost INTEGER NOT NULL DEFAULT 0');
 // Chat (shared/chat.ts): to_player NULL = felleskanalen for markedet. at = spilltid, real_at = ekte tid (mot spam).
 db.exec('CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY, market_id INTEGER NOT NULL, from_player INTEGER NOT NULL, to_player INTEGER, text TEXT NOT NULL, at INTEGER NOT NULL, real_at INTEGER NOT NULL)');
 db.exec('CREATE INDEX IF NOT EXISTS chat_market ON chat_messages (market_id, to_player, id)');
@@ -244,6 +246,8 @@ if (!hasColumn('customer_orders', 'qty')) {
     ALTER TABLE customer_orders ADD COLUMN done_at INTEGER;`);
 }
 if (!hasColumn('customer_orders', 'caught')) db.exec('ALTER TABLE customer_orders ADD COLUMN caught INTEGER NOT NULL DEFAULT 0'); // jukset ble avslørt
+// Retur (Stian Strev og gaveeska, RETURN_* i shared/orders.ts): 0 = ingen, 1 = han vil ha pengene tilbake, 2 = betalt tilbake.
+if (!hasColumn('customer_orders', 'refund')) db.exec('ALTER TABLE customer_orders ADD COLUMN refund INTEGER NOT NULL DEFAULT 0');
 db.exec('CREATE TABLE IF NOT EXISTS leads_used (stall_id INTEGER NOT NULL, lead TEXT NOT NULL, PRIMARY KEY (stall_id, lead))');
 // Lageret under disken ble 28 ruter bredt (to nye kolonner på hver side): flytt det som lå der to ruter mot høyre, én gang.
 if (!hasColumn('stalls', 'storage_wide')) {

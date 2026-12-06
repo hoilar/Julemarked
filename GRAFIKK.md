@@ -1,5 +1,23 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Gaveeska og «Den femte kula» – grafikk klar (06.12.2026)
+
+En tom premieeske kan få merkelappen klippet av med saks. Da blir den en **gaveeske** med fire plasser (alt kan ligge i den).
+Stian Strev bestiller en slik eske til kjæresten sin (historien «Bedre før», `shared/stories.ts`). Fullfører du
+historien, får du historiepynten **Den femte kula**. Gaveeska og historiepynten har nå egne bilder på
+plassene under.
+
+| Fil | Lerret | Motiv |
+|---|---|---|
+| `client/public/art/premier/gaveeske.png` | som `premieeske.png` | **Helt lik** premieeska (mørkerød kartong, gullbånd, lokket på), men **uten den hvite lappen**. Der lappen satt, kan det synes en svak, litt lysere flekk og en kort tråd der den var festet |
+| `client/public/art/premier/gaveeske-apen.png` | som `premieeske-apen.png` | Samme eske med lokket av og silkepapir som stikker opp, også uten lapp |
+| `client/public/art/bodfront/h13-strev-kule.png` | 120×220 (2×, vises 60×110) | **Én** stor antikk julekule som henger fra bjelken på et falmet rødt fløyelsbånd. Håndmalt glass i dempet gull og flaskegrønt, litt slitt forgylling og en liten skår i toppen. Den skal se gammel og dyr ut, ikke som de nye kulene i `d03-julekuler.png`. Opphenget treffer øvre bildekant midt på |
+
+Samme pikselstørrelse, palett og mørk kontur som resten. Transparent bakgrunn. Eskene er kontrollert i 40 px:
+premieeska *med* lapp og gaveeska *uten*.
+
+Kontrollark og originaler ligger i `GFX_assets/planlagte/gaveeske-femte-kula/`. Spillbilder er oppdatert.
+
 ## Pynten som henger fra takbjelken – ny eksport levert (04.12.2026)
 
 **Problemet:** pynten på plassene `bjelke-1` til `bjelke-5` ser strukket og uskarp ut, både på boden og i Dekoringen.

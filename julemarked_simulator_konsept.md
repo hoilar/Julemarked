@@ -428,6 +428,18 @@ Forskuddet kommer i kassa når du sier ja, og resten ved henting. Er varen ikke 
 - **Line Berg** bestiller et pepperkakehus med «Familien Berg» på (om 3 dager, 540 kr, 110 kr i forskudd). Pepperkakehuset er en ny vare (3×3) fra bakemaskinen. Trykk på huset under disken, og skriv navnet med penn. Hun godtar alt der «Berg» står, og et hus med navn selges ikke til andre kunder.
 - **Per Penn** vil ha tre glass hjemmelaget syltetøy til en test i Markedsposten (om 2 dager, 460 kr). Fristelsen er å skrive «hjemmelaget» på butikkjøpt syltetøy. Han har med forstørrelsesglass og ser hver omskrevne etikett med 50 % sjanse; kundevinduet viser sjansen før du leverer. Avslørt: han går uten syltetøyet, etikettene blir rettet, omdømmet faller 8, og avisa skriver «AVSLØRT: …» dagen etter. Ekte hjemmelaget brukes alltid først.
 
+**✅ Gaveeska og Stian Strev (06.12.2026):** En tom premieeske får merkelappen klippet av med saks og blir en gaveeske med fire plasser (alt kan ligge i den). Stian Strev bestiller fire julekuler i gaveeske til kjæresten Vivian (om 5 dager, fast pris 5 000 kr). Han tar bare imot en eske med julekuler og ingenting annet, men alle slags. Hintet er svakt: «Hun sier alltid at det var bedre før.» Fire antikke fullfører historien «Bedre før» (historiepynten «Den femte kula»). Er det en eneste vanlig kule i eska, kommer han tilbake fra dagen etter, flere ganger om dagen, med verre replikker for hver dag, og omdømmet faller 40 per dag til du betaler tilbake. Han leverer bare eska: «Hun kastet kulene.» Da er historien tapt for godt. Grafikken er i bruk (GRAFIKK.md). Koden: `deliverGiftBox`, `returnAt`, `settleReturn` og `cutPrizeBox` i `server/game.ts`, `RETURN_*` i `shared/orders.ts`.
+
+**💡 Bestillingen ligger klar på disken (idé, 06.12.2026):** Testerne åpner PC-en for å «fikse litt» før de legger seg og om morgenen, men figurene henter i faste timer midt på dagen, og spilleren må stå bak disken. Idé: legg bestillingen klar på disken (med navnet på, som pepperkakehuset), så henter kunden den selv i sin time, også når du ikke er der. Varen og navnet sjekkes som nå, pengene havner i kassa, og du får en melding. Det passer rytmen: jobben gjøres om kvelden, og kunden henter neste dag.
+
+Åpne spørsmål:
+
+- Skal den ligge på bordet sammen med varene, og hvordan hindrer vi at en vanlig kunde kjøper den? (Pepperkakehus med navn selges allerede ikke til andre.)
+- Hva med en vare uten navn (seks kopper gløgg, fem pakker kinaputter)? Må alt som skal hentes, merkes med navn med penn?
+- Forstørrelsesglasset (Per Penn) og jukset: ser han det også når du ikke er der? Da får du vite det først i meldingen.
+- Kan en tyv eller en snoker ta en bestilling som ligger framme?
+- Stian Strev og returen: han kan gjerne hente eska fra disken, men pengene vil han ha tilbake ansikt til ansikt.
+
 **Eksempel:** «Fru Kvist kommer tilbake om 3 dager. Hun skal ha syv slag kakeboks.» Da må boden ha sju ulike småkaker i en kakeboks når hun kommer (krever flere kakesorter, se VAREPLAN.md, «Syv slag»).
 
 **Slik kan det virke:**

@@ -2,13 +2,33 @@
 // Første bestilling: Fru Kvist og kakeboksen med syv slag. Felles for serveren og nettleseren.
 import { addDays, seasonEnd } from './deals.ts';
 import type { Character } from './characters.ts';
-import { PRODUCT_BY_ID } from './products.ts';
+import { ITEM_TYPES, PRODUCT_BY_ID } from './products.ts';
 
 /** Omdømme når bestillingen blir levert i tide, og når den ikke er klar. */
 export const ORDER_REP_DONE = 30;
 export const ORDER_REP_FAILED = -40;
 /** Omdømme når kunden avslører en omskrevet etikett i bestillingen. */
 export const ORDER_REP_CAUGHT = -80;
+
+/**
+ * Retur (Stian Strev og gaveeska): ligger det en eneste vanlig julekule i eska, kommer han tilbake fra dagen etter,
+ * i timene under (flere ganger om dagen), og krever hele beløpet tilbake. Han går ikke før han har fått det.
+ * Hver dag det står ubetalt, faller omdømmet. Han leverer bare eska tilbake (kulene er kastet).
+ */
+/** Morgen, lunsj, ettermiddag og sen kveld, så også de som bare er innom før jobb og før leggetid, møter ham. */
+export const RETURN_HOURS: [number, number][] = [[7, 9], [12, 13], [17, 18], [21, 23]];
+export const RETURN_REP_PER_DAY = -40;
+/** Det han sier ved disken dag 1, 2, 3 … etter leveringen (den siste gjentas). */
+export const RETURN_LINES = [
+  '«Hun åpnet eska. Så sa hun: «Vanlige julekuler?» Bare det. Jeg vil ha pengene tilbake.»',
+  '«Jeg sover på sofaen. Fem tusen, takk.»',
+  '«Moren hennes har hørt om det nå. Hele familien vet det. Pengene.»',
+  '«Jeg har tatt fri fra jobben. Jeg står her til du betaler.»',
+  '«Jeg har ingen andre steder å være.»',
+];
+export const RETURN_DONE_LINE = '«Her er eska. Hun kastet kulene.»';
+/** Det han sier ved disken på dag n (1 = første dagen etter leveringen). */
+export const returnLine = (n: number) => RETURN_LINES[Math.min(RETURN_LINES.length, Math.max(1, n)) - 1];
 
 /** Må varene i bestillingen være hjemmelaget? */
 export const orderHomemade = (c: Character) => !!(c.order?.homemade || c.buy?.homemadeOnly);
@@ -33,6 +53,7 @@ export const orderQty = (c: Character) => c.order?.qty ?? 1;
 /** Avtalt pris for hele bestillingen: veiledende pris × antall pluss figurens påslag, rundet til nærmeste tier. */
 export function orderPrice(c: Character): number {
   const o = c.order!;
+  if (o.price !== undefined) return o.price;
   return Math.round((PRODUCT_BY_ID[o.productId].basePrice * orderQty(c) * (1 + o.markup)) / 10) * 10;
 }
 
@@ -64,7 +85,7 @@ export const hoursText = ([from, to]: [number, number]) => `kl. ${from}–${to}`
 
 /** «6 kopper gløgg», «kakeboks med syv slag» */
 export function orderWhat(productId: string, qty: number): string {
-  const name = PRODUCT_BY_ID[productId]?.name.toLowerCase() ?? productId;
+  const name = (PRODUCT_BY_ID[productId] ?? ITEM_TYPES[productId])?.name.toLowerCase() ?? productId;
   return qty > 1 ? `${qty} × ${name}` : name;
 }
 

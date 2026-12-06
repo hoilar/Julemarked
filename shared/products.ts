@@ -1481,11 +1481,24 @@ export const PRIZE_BOX: Container = {
   image: '/art/premier/premieeske.png', imageOpen: '/art/premier/premieeske-apen.png',
   price: 0, size: { w: 3, h: 3 }, inner: { cols: 2, rows: 2 },
 };
+/**
+ * Gaveeska: en tom premieeske som har fått merkelappen klippet av med saks (cutPrizeBox i server/game.ts).
+ * Fire plasser, og alt som får plass, kan ligge i den. Stian Strev bestiller den med julekuler (shared/stories.ts,
+ * «Bedre før») og tar bare imot en eske med julekuler og ingenting annet. Kan ikke kjøpes.
+ */
+export const GIFT_BOX: Container = {
+  kind: 'container', id: 'gaveeske', name: 'Gaveeske', emoji: '🎁',
+  image: '/art/premier/gaveeske.png', imageOpen: '/art/premier/gaveeske-apen.png',
+  price: 0, size: { w: 3, h: 3 }, inner: { cols: 2, rows: 2 },
+};
+/** Julekulene Stian tar imot i gaveeska, og kula kjæresten egentlig vil ha. */
+export const GIFT_BOX_BAUBLES: ReadonlySet<string> = new Set(['julekule', 'antikk_julekule']);
+export const ANTIQUE_BAUBLE = 'antikk_julekule';
 /** Premiehylla øverst på bakveggen: 6 plasser à 2×2. */
 export const PRIZE_GRID: GridSize = { cols: 12, rows: 2 };
 
 export const ITEM_TYPES: Record<string, ItemType> = Object.fromEntries(
-  [...PRODUCTS, ...CONTAINERS, NEWSPAPER, ...INGREDIENTS, KETTLE, ...FOLDERS, ...FOLDED_BAGS, FLATPACK, ...POLICIES, ...TOOLS, ...DECOR_PACKS, ...DOCS, ...ELECTRICS, ...HANG_PACKS, BLOWN_FUSE, ...MAKERS, ...BATTERIES, CHARGER, ...MODULES, CASSETTE_PLAYER, ...TAPES, ...PRIZE_ITEMS, PRIZE_BOX, ...WALLPAPER_ROLLS].map((t) => [t.id, t]),
+  [...PRODUCTS, ...CONTAINERS, NEWSPAPER, ...INGREDIENTS, KETTLE, ...FOLDERS, ...FOLDED_BAGS, FLATPACK, ...POLICIES, ...TOOLS, ...DECOR_PACKS, ...DOCS, ...ELECTRICS, ...HANG_PACKS, BLOWN_FUSE, ...MAKERS, ...BATTERIES, CHARGER, ...MODULES, CASSETTE_PLAYER, ...TAPES, ...PRIZE_ITEMS, PRIZE_BOX, GIFT_BOX, ...WALLPAPER_ROLLS].map((t) => [t.id, t]),
 );
 
 /**

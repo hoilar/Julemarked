@@ -1,7 +1,7 @@
 import { HOUR, formatClock, osloParts, phaseOf } from '../shared/clock.ts';
 import { kasterCandidates, kasterSource, machineRate, makerWaiting, moduleEffectText, moduleFitsText, moduleIn } from '../shared/modules.ts';
 import { FATIGUE, fatigue, tapeIn } from '../shared/music.ts';
-import { PRIZE_BOX, PRIZE_GRID } from '../shared/products.ts';
+import { GIFT_BOX, GIFT_BOX_BAUBLES, PRIZE_BOX, PRIZE_GRID } from '../shared/products.ts';
 import { iconOf, rollOf, TAPET_REMOVE, tileOf, WALLPAPER_BY_ID, WALLPAPERS, WALLPAPERS_FOR_SALE, wallpaperOfRoll } from '../shared/wallpaper.ts';
 import { sections, shelfPrice, shelfRect, shelvesBought, wallPrice, WALL_GRID, WALL_KINDS, WALL_SHELVES, NO_WALL } from '../shared/wall.ts';
 import { findTrashSpot, gridOf, isTrashed, isTwoHanded, isUndelivered, itemsIn, placementError, boxTabs, planBoxToBox, planStash, tabContents, stashBoxes, stashSources, STALL_AREA, type Spot, type StashTo, type Street } from '../shared/items.ts';
@@ -767,7 +767,7 @@ function ordersWidget(s: GameState): string {
   if (!s.me.orders.length) return '';
   const rows = s.me.orders.map((o) => {
     const c = CHARACTER_BY_ID[o.charId];
-    const p = PRODUCT_BY_ID[o.productId];
+    const p = PRODUCT_BY_ID[o.productId] ?? ITEM_TYPES[o.productId];
     if (!c || !p) return '';
     const status = o.status === 'done' ? '✅ Levert' : o.status === 'failed' ? '❌ Ikke klar' : `${dayName(o.dueDay)} ${hoursText(pickupHours(c))}`;
     return `<li class="${o.status}"><img src="${characterUrl(c)}" alt=""><span><b>${esc(c.name)}: ${esc(orderWhat(p.id, o.qty))}</b><small>${esc(status)} · ${kr(o.price)}${o.deposit && o.status === 'open' ? ` (${kr(o.deposit)} betalt)` : ''}</small></span></li>`;
@@ -843,12 +843,13 @@ function storyRow(s: GameState, st: Story, v: StoryView | undefined): string {
   const cur = storyStep(st, step, storyDay(s));
   let status: string;
   if (v?.done) status = `✅ Fullført – ${decorIcon(d)} ${esc(d.name)} er din.`;
+  else if (v?.lost) status = '❌ Tapt. Den kan ikke spilles på nytt.';
   else if (v?.paused) status = `⏸️ Utsatt. Ta den opp igjen når ${esc(c?.name ?? 'figuren')} kommer innom disken.`;
   else if (v?.retryDay) status = `⏳ På vent etter at noe gikk galt. Ny sjanse ${esc(dayName(v.retryDay))}.`;
   else status = `Trinn ${step + 1} av ${steps}${cur && stepNeed(cur) > 1 ? ` (${v?.count ?? 0} av ${stepNeed(cur)})` : ''}: ${esc(cur?.hint ?? '')}`;
   // Bestillingen du har sagt ja til hos figuren: hva og når, så du slipper å lete på hjemskjermen.
   const ord = c && s.me.orders.find((o) => o.charId === c.id && o.status === 'open');
-  const ordLine = ord && PRODUCT_BY_ID[ord.productId]
+  const ordLine = ord && (PRODUCT_BY_ID[ord.productId] ?? ITEM_TYPES[ord.productId])
     ? `<small class="story-order">📝 Du har lovet ${esc(orderWhat(ord.productId, ord.qty))}: henter ${esc(dayName(ord.dueDay))} ${hoursText(pickupHours(c))} · ${kr(ord.price)}</small>`
     : '';
   return `<li class="story ${v?.done ? 'done' : v?.paused ? 'paused' : ''}">
@@ -2417,7 +2418,7 @@ function gridItemView(i: Item, cols: number, rows: number): string {
     // Plastkasse med boksinndelere viser fanene (2 eller 3) over lokket.
     const tabbed = t.id === PLASTIC_BOX && i.tabs && i.tabs.length > 1 ? `/art/plastboks-${i.tabs.length}-faner.png` : null;
     const open = isOpen(i.id);
-    const alternate = t.id === PRIZE_BOX.id ? open : i.safe && !i.safe.locked;
+    const alternate = t.id === PRIZE_BOX.id || t.id === GIFT_BOX.id ? open : i.safe && !i.safe.locked;
     const image = tabbed || (i.taped && TAPED_IMAGE[t.id]) || (alternate && t.imageOpen) || t.image;
     // Kakeboksen viser kakene som ligger i den, i samme rom som på bildet av den fulle boksen (tools/syv-slag.py).
     if (t.id === COOKIE_BOX) {
@@ -2889,6 +2890,12 @@ function boxPanel(s: GameState, key: PanelKey, n: number): string {
       ? `<div class="cookie-note">🍪 ${COOKIE_SORTS.length - missing.length} av ${COOKIE_SORTS.length} slag. Mangler:</div>
          <ul class="cookie-missing">${missing.map((id) => `<li>${icon(ITEM_TYPES[id] as { emoji: string; image?: string })}<span>${esc(ITEM_TYPES[id].name)}</span></li>`).join('')}</ul>`
       : `<div class="unpack"><button class="small" data-action="cookie-close" data-box="${cbox.id}" title="Kakene og boksen blir én vare: «${esc(ITEM_TYPES[COOKIE_BOX_FULL].name)}»">🎁 Lukk kakeboksen</button></div>`;
+  }
+  // Tom premieeske: klipp av merkelappen med saks, så blir den en gaveeske (fire plasser).
+  const pbox = typeof key === 'number' ? s.me.items.find((i) => i.id === key && i.typeId === PRIZE_BOX.id) : undefined;
+  if (pbox && !itemsIn(s.me.items, 'box', pbox.id).length) {
+    const cut = hasTool(s, SCISSORS);
+    extra += `<div class="unpack"><button class="small" data-action="prizebox-cut" data-box="${pbox.id}" ${cut ? '' : 'disabled'} title="${cut ? 'Merkelappen klippes av, og esken blir en gaveeske med fire plasser.' : 'Du trenger en saks (Klas Olsen).'}">✂️ Klipp av merkelappen</button></div>`;
   }
   // Kakeboksen har større rom enn vanlige esker.
   const cell = cbox ? BOX_CELL * 1.7 : BOX_CELL;
@@ -5428,13 +5435,14 @@ function regularView(s: GameState, visitId: string, charId: string): string {
     (c.buy?.homemadeOnly ? '<span class="cust-tag like">Bare hjemmelaget</span>' : '') +
     (c.dislikes ?? []).map((d) => `<span class="cust-tag dislike">${esc(d)}</span>`).join('');
   const here = s.me.regular?.visitId === visitId ? s.me.regular : null;
+  if (here?.refund) return regularHead(c, '', here.refund.line) + refundView(s, c, here.refund);
   if (here?.pickup) return regularHead(c, tags, c.order?.ask ?? c.quote) + pickupView(s, c, here.pickup);
   if (here?.gunn) return regularHead(c, '', c.quote) + gunnView(here.gunn.recipe);
   if (here?.slb) return regularHead(c, '', c.quote) + slbView(here.slb);
   let deal = '';
   if (here?.ask && c.order) {
     const a = here.ask;
-    const p = PRODUCT_BY_ID[a.productId];
+    const p = PRODUCT_BY_ID[a.productId] ?? ITEM_TYPES[a.productId];
     deal = `<div class="cust-section order-ask"><div class="cust-kicker">Vil bestille</div>
         <div class="cust-item">${icon(p)}<div><b>${a.qty > 1 ? `${a.qty} × ` : ''}${esc(p.name)}</b><small>Henter ${esc(dayName(a.dueDay))} ${hoursText(pickupHours(c))} · betaler ${kr(a.price)}${a.deposit ? `, ${kr(a.deposit)} i forskudd nå` : ''}</small></div></div>
         <div class="order-buttons"><button class="primary" data-action="order-yes">📝 Ja, det skal bli</button><button data-action="order-no">Nei, beklager</button></div>
@@ -5497,6 +5505,7 @@ function storyAtCounter(s: GameState, c: Character): string {
   const st = STORY_OF_CHAR[c.id];
   const v = st && s.me.stories.find((x) => x.id === st.id);
   if (!st || !v || v.done) return '';
+  if (v.lost) return `<div class="cust-section cust-story"><div class="cust-kicker">📖 «${esc(st.title)}»</div><p class="cust-hint">Historien er tapt.</p></div>`;
   const cur = storyStep(st, v.step, storyDay(s));
   const line = v.paused
     ? `Du har utsatt historien. ${esc(c.name)} spør ikke om bestillinger, og ingenting teller før du tar den opp igjen.`
@@ -5519,6 +5528,7 @@ function regularHead(c: Character, tags: string, quote: string): string {
 
 /** Stamkunden henter bestillingen: lever hvis du har varen (hjemmelaget for den som krever det). */
 function pickupView(s: GameState, c: Character, pickup: { productId: string; qty: number; price: number; deposit: number }): string {
+  if (pickup.productId === GIFT_BOX.id) return giftPickupView(s, pickup.price);
   const p = PRODUCT_BY_ID[pickup.productId];
   const have = s.me.items.filter((i) => i.typeId === p.id && !isTrashed(s.me.items, i));
   const named = have.filter((i) => orderNameOk(c, i.boxName));
@@ -5544,6 +5554,41 @@ function pickupView(s: GameState, c: Character, pickup: { productId: string; qty
       <div class="cust-item">${icon(p)}<div><b>${pickup.qty > 1 ? `${pickup.qty} × ` : ''}${esc(p.name)}</b><small>Avtalt ${kr(pickup.price)}${pickup.deposit ? ` · forskudd ${kr(pickup.deposit)} · rest ${kr(rest)}` : ''}</small></div></div>
       <button class="haggle-gift" data-action="order-deliver" ${ok ? '' : 'disabled'}>🎁 Lever ${esc(what)}</button>
       <p class="cust-hint">${why}</p></div>`;
+}
+
+/** Stian Strev henter gaveeska. Han tar alle slags julekuler, og sier ikke hva kjæresten egentlig vil ha. */
+function giftPickupView(s: GameState, price: number): string {
+  const boxes = s.me.items
+    .filter((i) => i.typeId === GIFT_BOX.id && !isTrashed(s.me.items, i))
+    .map((b) => {
+      const inside = itemsIn(s.me.items, 'box', b.id);
+      const kuler = inside.filter((k) => GIFT_BOX_BAUBLES.has(k.typeId)).length;
+      return { kuler, other: inside.length - kuler };
+    });
+  // Bare esker med julekuler og ingenting annet kan leveres.
+  const most = Math.max(0, ...boxes.filter((x) => !x.other).map((x) => x.kuler));
+  const why = !boxes.length
+    ? 'Du har ingen gaveeske. Klipp merkelappen av en tom premieeske med saks (du får en premieeske når du vinner en premie).'
+    : !most
+      ? boxes.some((x) => x.other)
+        ? 'Det skal bare være julekuler i eska. Ta ut det andre først.'
+        : 'Gaveeska er tom. Legg julekuler i den.'
+      : most < 4
+        ? `Det ligger ${most} julekule${most === 1 ? '' : 'r'} i eska. Han ba om fire.`
+        : 'Han betaler kontant, og en fornøyd stamkunde gir omdømme.';
+  return `<div class="cust-section"><div class="cust-kicker">Henter bestillingen</div>
+      <div class="cust-item">${icon(GIFT_BOX)}<div><b>Fire julekuler i en gaveeske</b><small>Avtalt ${kr(price)}</small></div></div>
+      <button class="haggle-gift" data-action="order-deliver" ${most ? '' : 'disabled'}>🎁 Lever gaveeska</button>
+      <p class="cust-hint">${why}</p></div>`;
+}
+
+/** Stian Strev vil ha pengene tilbake. Han går ikke før han har fått dem. */
+function refundView(s: GameState, c: Character, r: { amount: number; day: number }): string {
+  const ok = s.me.cash >= r.amount;
+  return `<div class="cust-section order-ask"><div class="cust-kicker">Vil ha pengene tilbake${r.day > 1 ? ` · dag ${r.day}` : ''}</div>
+      <div class="cust-item">${icon(GIFT_BOX)}<div><b>Gaveeska</b><small>Du fikk ${kr(r.amount)}. Han leverer eska tilbake.</small></div></div>
+      <button class="haggle-gift" data-action="order-refund" ${ok ? '' : 'disabled'}>💸 Betal tilbake ${kr(r.amount)}</button>
+      <p class="cust-hint">${ok ? '' : `Du har bare ${kr(s.me.cash)} i kassa. `}${esc(c.name)} kommer igjen flere ganger hver dag til han har fått pengene, og omdømmet faller for hver dag.</p></div>`;
 }
 
 function inspectorView(): string {
@@ -6757,6 +6802,10 @@ app.addEventListener('click', (e) => {
     });
     return;
   }
+  if (action === 'prizebox-cut') {
+    void act('/api/prizebox/cut', { itemId: Number(el.dataset.box) }, '✂️ Merkelappen er klippet av. Premieeska er nå en gaveeske med fire plasser.');
+    return;
+  }
   if (action === 'box-divider') {
     void act('/api/box/divider', { itemId: Number(el.dataset.box) }, '🧱 Boksinndeleren står i kassa. Den har fått en ny fane.');
     return;
@@ -7067,6 +7116,15 @@ app.addEventListener('click', (e) => {
             if (r.accepted) toast(`📝 Bestilt${r.deposit ? ` – ${kr(r.deposit)} i forskudd` : ''}. ${r.line}`);
           });
     req.catch((err) => toast((err as Error).message, true)).finally(refresh);
+    return;
+  }
+  if (action === 'order-refund' && modal?.kind === 'regular') {
+    const { visitId } = modal;
+    modal = null;
+    api<{ amount: number; line: string }>('/api/order/refund', { visitId })
+      .then((r) => toast(`💸 Betalt tilbake ${kr(r.amount)}. ${r.line}`))
+      .catch((err) => toast((err as Error).message, true))
+      .finally(refresh);
     return;
   }
   if ((action === 'gunn-yes' || action === 'gunn-no') && modal?.kind === 'regular') {

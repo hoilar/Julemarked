@@ -319,6 +319,8 @@ export interface GameState {
       ask?: { productId: string; qty: number; price: number; deposit: number; dueDay: number };
       /** Hen er her for å hente bestillingen. */
       pickup?: { orderId: number; productId: string; qty: number; price: number; deposit: number };
+      /** Hen vil ha pengene tilbake (Stian Strev og gaveeska): beløpet, dag n etter leveringen og replikken. */
+      refund?: { orderId: number; amount: number; day: number; line: string };
       /** Bestemor Gunn (shared/gunn.ts): oppskriftslappen hun vil ha (BOOK-id). */
       gunn?: { recipe: string };
       /** Statistisk Lokal Byrå (shared/slb.ts): besøk n (1–3), hva hen spør om, og avisdagen (ÅÅÅÅMMDD). */
