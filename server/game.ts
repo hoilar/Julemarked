@@ -4639,11 +4639,17 @@ function fryOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Ite
   const have = (id: string) => food.filter((i) => i.typeId === id).length;
   const right = Object.entries(prog.inputs).every(([id, n]) => have(id) >= n) && food.every((i) => prog.inputs[i.typeId]);
   const result: Record<string, number> = right ? prog.outputs : { [FAILED_BATCH]: 1 };
-  const spots = outputSpots(items, streetOf(s.id), m, def.output, Object.entries(result));
+  // Langtidsmodulen: sjanse for én ekstra av det gryta lager (bare hvis det er plass), som i de andre maskinene.
+  const mod = moduleWith(items, m, 'langtid');
+  const extraId = right && mod && Math.random() < LANGTID.extra[mod.grade - 1] ? Object.keys(result)[0] : null;
+  const spots =
+    (extraId && outputSpots(items, streetOf(s.id), m, def.output, Object.entries({ ...result, [extraId]: result[extraId] + 1 }))) ||
+    outputSpots(items, streetOf(s.id), m, def.output, Object.entries(result));
   if (!spots) {
     if (st.progress < prog.hours - EPS) event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig, men det er fullt i ferdig-feltet.`);
     return saveState(m.id, { ...st, progress: prog.hours });
   }
+  const extra = !!extraId && spots.length > Object.values(result).reduce((a, b) => a + b, 0);
   // Olje: fyll gryta fra flaska når den er tom, og bruk én porsjon.
   let left = oil;
   if (def.oil && left <= 0 && bottle) {
@@ -4666,9 +4672,9 @@ function fryOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Ite
     return;
   }
   const made = Object.entries(prog.outputs)
-    .map(([id, n]) => `${n} ${ITEM_TYPES[id].emoji} ${ITEM_TYPES[id].name.toLowerCase()}`)
+    .map(([id, n]) => `${n + (extra && id === extraId ? 1 : 0)} ${ITEM_TYPES[id].emoji} ${ITEM_TYPES[id].name.toLowerCase()}`)
     .join(', ');
-  event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig: ${made}${outputWhere(spots)}.${oilNote}`);
+  event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig: ${made}${outputWhere(spots)}.${extra ? ' ⏳ Langtidsmodulen fikk ut én ekstra.' : ''}${oilNote}`);
 }
 
 /**
