@@ -1517,6 +1517,8 @@ export const ART_SCALE: Record<string, number> = {
   koseglogg: 1.35,
   styrkeglogg: 1.35,
   rolfs_kakao: 1.35,
+  // Syltetøyglasset fyller hele bildet og ble like stort som genseren på disken (06.12.2026).
+  syltetoy: 0.7,
 };
 export const artScale = (typeId: string) => ART_SCALE[typeId] ?? 1;
 

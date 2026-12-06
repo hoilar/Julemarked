@@ -1072,7 +1072,7 @@ export function migrate() {
     // Telefonen er spillerens og vises alltid nede i høyre hjørne: den er ikke lenger en ting i lageret.
     const phones = db.prepare('DELETE FROM items WHERE type_id = ?').run(PHONE).changes;
     if (Number(phones) > 0) console.log(`Tok ${phones} telefoner ut av lagrene (telefonen ligger nå i hjørnet).`);
-    // Pyntepakker som har fått ny størrelse (løper og flagg er 2×6): får de ikke lenger plass der de ligger
+    // Pyntepakker som har fått ny størrelse (løper og flagg var 2×6, nå 2×2): får de ikke lenger plass der de ligger
     // (under disken, på bordet eller i kartongen), settes de innpakket ved boden.
     for (const s of all<StallRow>(db.prepare('SELECT * FROM stalls'))) {
       const items = itemsOf(s.id);
