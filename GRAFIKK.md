@@ -1,5 +1,21 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Innmatingsmodul – grafikk klar og i bruk (06.12.2026)
+
+Ny maskinmodul: **innmatingsmodulen** henter råvarene til programmet fra under disken når råvarefeltet er tomt
+(bake-, strikke-, dekormaskinen og frityrgryta). Den er motstykket til utmatingsmodulen.
+
+| Fil i `client/public/art/moduler/` | Lerret | Motiv |
+|---|---|---|
+| `modul-innmating.png` | 256×256 (2×2) | Samme kretskort som de andre modulene i **Enkel**-grad (grønt kort, samme ramme og kontakt som `modul-utmating.png`). Symbolet er en **pil inn**: en liten trakt eller et inntak med en pil som peker *inn* i kortet, speilbildet av utmatingens pil ut |
+| `modul-innmating-utvidet.png` | 256×256 | Samme i **Utvidet**-grad (blått kort, som `modul-utmating-utvidet.png`) |
+| `modul-innmating-fullutstyrt.png` | 256×256 | Samme i **Fullutstyrt**-grad (lilla kort, som `modul-utmating-fullutstyrt.png`) |
+
+Samme pikselstørrelse, palett og mørke kontur som de andre modulene. Transparent bakgrunn og ingen tekst.
+
+De tre bildene er koblet til innmatingsmodulen i `shared/products.ts`, og de tre nedskalerte spillbildene er lagt inn.
+Kontrollarket i `GFX_assets/planlagte/innmatingsmodul/` viser innmating og utmating i 128 og 40 px.
+
 ## Modulutvidelse, julespilledåse og powerbanker – grafikk klar og i bruk (06.12.2026)
 
 De fem PNG-filene er levert og koblet til de eksisterende varene og modulutvidelsen.

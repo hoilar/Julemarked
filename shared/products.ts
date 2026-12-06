@@ -299,7 +299,7 @@ export interface Module {
   grade: 1 | 2 | 3;
   blurb: string;
 }
-export type ModuleEffect = 'turbo' | 'sparing' | 'langtid' | 'termostat' | 'hvile' | 'utmating' | 'autobretting' | 'gripearm';
+export type ModuleEffect = 'turbo' | 'sparing' | 'langtid' | 'termostat' | 'hvile' | 'utmating' | 'innmating' | 'autobretting' | 'gripearm';
 
 /** Kassettspilleren: står under disken, plugges i grenuttaket og har en kassettplass (inn-feltet, 1×1). */
 export interface Player {
@@ -809,6 +809,7 @@ const MODULE_BASES: { id: string; art: string; name: string; emoji: string; effe
   { id: 'modul_termostat', art: 'modul-termostat', name: 'Termostatmodul', emoji: '🌡️', effect: 'termostat', price: 199, blurb: 'Skrur ned varmen før det svir seg i kjelen. Bare kjelen.' },
   { id: 'modul_hvile', art: 'modul-tidsur', name: 'Hvilemodul', emoji: '💤', effect: 'hvile', price: 149, blurb: 'Maskinen trekker nesten ikke strøm mens den står og venter: tomt inn-felt eller fullt ferdig-felt.' },
   { id: 'modul_utmating', art: 'modul-utmating', name: 'Utmatingsmodul', emoji: '📤', effect: 'utmating', price: 249, blurb: 'Legger det ferdige rett under disken i stedet for i ferdig-feltet.' },
+  { id: 'modul_innmating', art: 'modul-innmating', name: 'Innmatingsmodul', emoji: '📥', effect: 'innmating', price: 249, blurb: 'Henter råvarene til programmet fra under disken når råvarefeltet er tomt. Bake-, strikke- og dekormaskinen og frityrgryta.' },
   { id: 'modul_autobretting', art: 'modul-autobretting', name: 'Automatisk posebretting', emoji: '🛍️', effect: 'autobretting', price: 199, blurb: 'Henter tomme poser fra under disken selv og bretter dem. Bare brettemaskinen.' },
   { id: 'modul_gripearm', art: 'modul-gripearm', name: 'Gripearm', emoji: '🦾', effect: 'gripearm', price: 249, blurb: 'Opp-kasteren henter varen også fra esker under disken, ikke bare det som ligger løst. Bare opp-kasteren.' },
 ];

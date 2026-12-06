@@ -3,6 +3,7 @@
 // turbo og strømsparing kan ikke stå sammen. Tallene er per grad (Enkel, Utvidet, Fullutstyrt) og lette å justere.
 import { EXTENSION, FOLDER_BY_ID, FOLD_OUTPUT, ITEM_TYPES, MAKER_BY_ID, MODULE_BY_ID, PRODUCT_BY_ID, capacityOf, isBattery, moduleSlotOf, type Module, type ModuleEffect, type ModuleSlot } from './products.ts';
 import { cookPlan, knownRecipes } from './recipes.ts';
+import { findFree } from './grid.ts';
 import type { Item } from './types.ts';
 
 /** Hvilke maskiner en modul passer i. 'fold' = brettemaskinen, 'shred' = makuleringsmaskinen, 'kaster' = opp-kasteren. */
@@ -14,6 +15,7 @@ export const MODULE_FITS: Record<ModuleEffect, MachineKind[]> = {
   termostat: ['kettle'],
   hvile: ['kettle', 'fold', 'shred', 'maker', 'kaster'],
   utmating: ['kettle', 'fold', 'maker'],
+  innmating: ['maker'],
   autobretting: ['fold'],
   gripearm: ['kaster'],
 };
@@ -33,6 +35,8 @@ export const HVILE = { idle: [0.3, 0.1, 0] };
  * Fullutstyrt legger salgsvarer rett på bordet (og resten under disken).
  */
 export const UTMATING_TEXT = ['under disken', 'under disken, også i esker og kasser', 'salgsvarer rett på bordet, resten under disken'];
+/** Innmating: hvor den henter råvarene fra (Enkel løst under disken, Utvidet også esker og kasser, Fullutstyrt også safen). */
+export const INNMATING_TEXT = ['løst under disken', 'under disken, også fra esker og kasser', 'under disken, fra esker og kasser og fra safen (selv låst)'];
 /** Gripearm (opp-kasteren): hvor den kan hente varen i tillegg til det som ligger løst under disken. */
 export const GRIPEARM_TEXT = ['også fra pappkartonger og handleposer under disken', 'også fra pappkartonger, handleposer og plastkasser', 'også fra pappkartonger, handleposer, plastkasser og safen (selv når den er låst)'];
 /** Autobretting: Enkel henter løse poser under disken; Utvidet også fra esker under disken; Fullutstyrt bretter i tillegg to i timen. */
@@ -198,6 +202,8 @@ export function moduleEffectText(m: Module): string {
       return HVILE.idle[g] === 0 ? 'Trekker ingen strøm mens den venter' : `Trekker ${pct(HVILE.idle[g])} av strømmen mens den venter`;
     case 'utmating':
       return `Legger det ferdige ${UTMATING_TEXT[g]}`;
+    case 'innmating':
+      return `Henter råvarene til programmet ${INNMATING_TEXT[g]} når råvarefeltet er tomt`;
     case 'autobretting':
       return AUTOBRETTING_TEXT[g][0].toUpperCase() + AUTOBRETTING_TEXT[g].slice(1);
     case 'gripearm':
@@ -261,6 +267,43 @@ export function kasterCandidates(items: Item[], m: Item): Item[] {
   const same = (i: Item) => (i.label ?? null) === (pattern.label ?? null);
   const all = [...loose, ...boxed];
   return [...all.filter(same), ...all.filter((i) => !same(i))];
+}
+
+/**
+ * Innmatingsmodulen: hva maskinen skal hente til råvarefeltet nå, med plassen i feltet. Bare når feltet er tomt
+ * (frityrgryta: ingen mat i det), og bare en hel porsjon til programmet som er valgt; mangler noe, hentes ingenting.
+ * Frityrgryta henter også en oljeflaske når oljen er tom. Batterier hentes bare fulladet. Løst under disken først.
+ */
+export function innmatingPlan(items: Item[], m: Item): { item: Item; x: number; y: number }[] | null {
+  const mod = moduleWith(items, m, 'innmating');
+  const def = MAKER_BY_ID[m.typeId];
+  if (!mod || !def || !m.maker) return null;
+  const prog = def.programs.find((p) => p.id === m.maker!.program) ?? def.programs[0];
+  const oilId = def.oil?.ingredient;
+  const inside = items.filter((i) => i.place === 'pot_in' && i.boxId === m.id);
+  if (inside.some((i) => i.typeId !== oilId)) return null;
+  const want: [string, number][] = Object.entries(prog.inputs);
+  if (def.oil && oilId && (m.maker.oil ?? 0) <= 0 && !inside.some((i) => i.typeId === oilId)) want.push([oilId, 1]);
+  const boxGrade = mod.grade === 1 ? 0 : mod.grade; // Utvidet: kartonger, poser og plastkasser; Fullutstyrt: også safen
+  const usable = (i: Item) =>
+    !i.boxName &&
+    (!isBattery(i.typeId) || (i.charge ?? 0) >= capacityOf(i.typeId) - 0.001) &&
+    (i.place === 'storage' || (boxGrade > 0 && i.place === 'box' && gripBox(items.find((b) => b.id === i.boxId), boxGrade)));
+  const taken = new Set<number>();
+  const placed: Item[] = [...inside];
+  const plan: { item: Item; x: number; y: number }[] = [];
+  for (const [id, n] of want) {
+    const pool = items.filter((i) => i.typeId === id && !taken.has(i.id) && usable(i)).sort((a, b) => Number(a.place !== 'storage') - Number(b.place !== 'storage'));
+    if (pool.length < n) return null;
+    for (const item of pool.slice(0, n)) {
+      const spot = findFree(item.w, item.h, placed, def.input);
+      if (!spot) return null;
+      taken.add(item.id);
+      placed.push({ ...item, ...spot });
+      plan.push({ item, ...spot });
+    }
+  }
+  return plan.length ? plan : null;
 }
 
 /** Den neste varen opp-kasteren tar (eller ingen). */

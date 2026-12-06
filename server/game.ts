@@ -264,7 +264,7 @@ import { GLAZE_BY_ID, GLAZE_PER_BOX, SMULTRING, isGlaze } from '../shared/fryer.
 import { LICENSE_BAN_DAYS, LICENSE_PRICE, LICENSE_REVOKE_REP_HIT, LIQUOR_FINE_FACTOR, LIQUOR_FROM_HOUR, LIQUOR_REP_HIT, isAlcohol, liquorDemand } from '../shared/liquor.ts';
 import { BURNT, cookPlan, knownRecipes } from '../shared/recipes.ts';
 import { findFree, fits, type GridSize } from '../shared/grid.ts';
-import { LANGTID, TERMOSTAT, TURBO, batteryInputsReady, drainingExtensions, kasterCandidates, kasterSource, machineRate, machineWaiting, moduleWith } from '../shared/modules.ts';
+import { LANGTID, TERMOSTAT, TURBO, batteryInputsReady, drainingExtensions, innmatingPlan, kasterCandidates, kasterSource, machineRate, machineWaiting, moduleWith } from '../shared/modules.ts';
 import type { Module } from '../shared/products.ts';
 import { CASSETTE_PLAYER, SPEAKERS, TAPE_BY_ID, TAPE_SALAD } from '../shared/products.ts';
 import { EAT_CHANCE, NEIGHBOUR_HIT, PIRATE_FINE, PIRATE_REP_HIT, musicBoost, playerReady, songOf, tapeIn } from '../shared/music.ts';
@@ -4496,9 +4496,16 @@ function machinesMinute(market: MarketRow, t: number) {
 /** Ett minutt for maskinene med programmer: et minutt nærmere ferdig hvis råvarene ligger klare. */
 function makerMinute(market: MarketRow, s: StallRow, t: number, gridDown = false) {
   for (const m of runningMakers(s, itemsOf(s.id), gridDown)) {
-    const items = itemsOf(s.id);
-    const fresh = items.find((i) => i.id === m.id);
+    let items = itemsOf(s.id);
+    let fresh = items.find((i) => i.id === m.id);
     if (!fresh) continue;
+    // Innmatingsmodulen: tomt råvarefelt → hent en hel porsjon til programmet fra under disken.
+    const feed = innmatingPlan(items, fresh);
+    if (feed) {
+      for (const f of feed) db.prepare("UPDATE items SET place = 'pot_in', box_id = ?, x = ?, y = ? WHERE id = ?").run(fresh.id, f.x, f.y, f.item.id);
+      items = itemsOf(s.id);
+      fresh = items.find((i) => i.id === m.id)!;
+    }
     if (MAKER_BY_ID[m.typeId].fast) fryOne(market, s, t, items, fresh);
     else makeOne(market, s, t, items, fresh);
   }
