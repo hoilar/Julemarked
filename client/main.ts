@@ -2226,6 +2226,7 @@ function feedProblem(i: Item, stall: StallPublic | null): string | null {
     const t = state.me.items.find((x) => x.id === via);
     return t ? `⏲️ Tidsuret gir strøm kl. ${timerClock(timerOf(t).from)}–${timerClock(timerOf(t).to)}` : '⏲️ Tidsuret gir ikke strøm nå';
   }
+  if (st === 'grid-down') return `⚡ Strømbrudd i gata til kl. ${String(stall?.power.gridDown ?? 0).padStart(2, '0')}.00`;
   if (st === 'main-off') return '⚠️ Grenuttaket er slått av';
   if (st === 'fuse-off') return '⚠️ Ingen sikring i sikringsboksen – dra en skrusikring inn';
   if (st === 'fuse-blown') return '💥 Sikringen har røket – dra den ut og sett inn en ny';
@@ -2482,8 +2483,8 @@ function gridItemView(i: Item, cols: number, rows: number): string {
     const stall = myStall(state!);
     const hub = isStripType(t.id);
     const live = hub
-      ? !!stall?.power.sockets.includes(stripEntry(i)) && stall.power.on && (t.id !== TIMER.id || timerOpen(i, gameTime()))
-      : !!stall?.power.on;
+      ? !!stall?.power.sockets.includes(stripEntry(i)) && stall.power.on && stall.power.gridDown === undefined && (t.id !== TIMER.id || timerOpen(i, gameTime()))
+      : !!stall?.power.on && stall.power.gridDown === undefined;
     // Ekstra grenuttak: viser støpslene som står i (1–4, fylt fra venstre). Tidsuret viser hvilken kontakt som er i bruk.
     const plugs = hub ? Math.min(4, (i.strip?.sockets ?? []).filter(Boolean).length) : 0;
     const used = i.strip?.sockets ?? [];
@@ -2520,7 +2521,7 @@ function gridItemView(i: Item, cols: number, rows: number): string {
   }
   const power = myStall(state!)?.power;
   const off = (ITEM_TYPES[i.typeId] as { imageOff?: string }).imageOff;
-  const dark = !!off && (!power?.on || power.blown);
+  const dark = !!off && (!power?.on || power.blown || power.gridDown !== undefined);
   return `<div class="gitem ${t.image ? 'has-img' : ''} ${i.label === 'forged' ? 'forged' : ''}" style="${style}" data-drag="${i.id}" title="${esc(title)}">${sprite(dark ? { emoji: t.emoji, image: off } : t)}${i.boxName ? `<span class="item-name">${esc(i.boxName)}</span>` : ''}</div>`;
 }
 
@@ -3238,7 +3239,9 @@ function stripPanel(s: GameState, strip: Item, n: number): string {
   const feed =
     where < 0
       ? plugImg(false)
-      : !stall.power.on
+      : stall.power.gridDown !== undefined
+        ? `⚡ Strømbrudd i gata til kl. ${String(stall.power.gridDown).padStart(2, '0')}.00.`
+        : !stall.power.on
         ? `⚠️ I kontakt ${where + 1} på stolpen, men grenuttaket der er slått av.`
         : `${plugImg(true)}<span>I kontakt ${where + 1} på stolpen.</span>`;
   const rows = stripSockets(strip)
@@ -6190,6 +6193,8 @@ function computeSpot(d: Drag, px: number, py: number): Spot | null {
     if (!inside(r, px, py)) continue;
     const cols = Number(el.style.getPropertyValue('--cols'));
     const cell = r.width / cols;
+    // Modulplassene: en modul fyller hele plassen, så den treffer plassen du peker på.
+    if (el.dataset.grid === 'module') return { place: 'module', boxId: Number(el.dataset.box), x: Number(el.dataset.xoff ?? 0), y: 0 };
     return {
       place: el.dataset.grid as Spot['place'],
       boxId: el.dataset.box ? Number(el.dataset.box) : null,
@@ -6256,12 +6261,12 @@ function showPreview(d: Drag | null) {
     // Rutenett som hører til en gjenstand (eske, maskinens inn/ut, modulplass) har data-box: ta det til riktig gjenstand,
     // ellers havner markeringen i det første av flere åpne maskinvinduer.
     const sel = spot.boxId != null ? `[data-grid="${spot.place}"][data-box="${spot.boxId}"]` : `[data-grid="${spot.place}"]`;
-    // Bakveggen har ett rutenett per hylle: ta hylla der plassen begynner.
+    // Bakveggen har ett rutenett per hylle, og maskinen ett per modulplass: ta det der plassen begynner.
     const target =
-      spot.place === 'wall'
+      spot.place === 'wall' || spot.place === 'module'
         ? ([...document.querySelectorAll<HTMLElement>(sel)].find((g) => {
             const gx = Number(g.dataset.xoff);
-            const gy = Number(g.dataset.yoff);
+            const gy = Number(g.dataset.yoff ?? 0);
             return spot.x >= gx && spot.x < gx + Number(g.style.getPropertyValue('--cols')) && spot.y >= gy && spot.y < gy + Number(g.style.getPropertyValue('--rows'));
           }) ?? null)
         : document.querySelector<HTMLElement>(sel);

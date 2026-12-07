@@ -3356,7 +3356,7 @@ export function getState(player: PlayerRow): GameState {
         counter,
         trash,
         prices,
-        power: powerOf(s),
+        power: { ...powerOf(s), ...streetOutage(market, s, t) },
         sign: s.sign,
         serving: servingOf(s),
         music: musicPublic(market, s, t),
@@ -3619,6 +3619,13 @@ function alarmOn(market: MarketRow, s: StallRow, t: number): boolean {
   return deviceOn(market, s, t, 'alarm');
 }
 
+/** Strømbrudd i gata der boden står akkurat nå? Da gridDown = timen strømmen kommer tilbake (til klienten). */
+function streetOutage(market: MarketRow, s: StallRow, t: number): { gridDown?: number } {
+  const outage = outageFor(market.id, currentEdition(t).key);
+  const hour = osloParts(t).hour;
+  return outage && LAYOUT[s.slot_index].street === outage.street && hour >= outage.from && hour < outage.to ? { gridDown: outage.to } : {};
+}
+
 /** Får et apparat som henger på boden (alarm, klokke) strøm akkurat nå, også med tanke på strømbrudd i gata? */
 function deviceOn(market: MarketRow, s: StallRow, t: number, id: string): boolean {
   if (!runningDevices(s, itemsOf(s.id)).some((d) => d.id === id)) return false;
@@ -3709,7 +3716,14 @@ export function setClock(player: PlayerRow) {
   const market = marketOf(player);
   const stall = myStall(player);
   if (!powerOf(stall).devices.includes('klokke')) throw new GameError('Du har ingen digitalklokke.');
-  if (!deviceOn(market, stall, nowFor(market), 'klokke')) throw new GameError('Klokka har ikke strøm.');
+  const t = nowFor(market);
+  if (!deviceOn(market, stall, t, 'klokke')) {
+    const outage = outageFor(market.id, currentEdition(t).key);
+    const hour = osloParts(t).hour;
+    if (outage && LAYOUT[stall.slot_index].street === outage.street && hour >= outage.from && hour < outage.to)
+      throw new GameError(`Strømbrudd i gata til kl. ${String(outage.to).padStart(2, '0')}.00. Klokka kan stilles når strømmen er tilbake.`);
+    throw new GameError('Klokka har ikke strøm. Sjekk kontakten og sikringene.');
+  }
   db.prepare('UPDATE stalls SET clock_blink = 0 WHERE id = ?').run(stall.id);
 }
 

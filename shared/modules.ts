@@ -238,12 +238,12 @@ export function machineWaiting(items: Item[], m: Item): boolean {
 }
 
 /**
- * Esker under disken som gripearmen (opp-kasteren) kan hente fra, etter grad: Enkel pappkartonger og
+ * Esker under disken eller på hyllene på bakveggen som gripearmen (opp-kasteren) og innmatingen kan hente fra, etter grad: Enkel pappkartonger og
  * handleposer, Utvidet også plastkasser, Fullutstyrt også safen (selv låst). Aldri kakeboksen, dokumentmappa,
  * ryggsekken, bilen, premieeska eller en teipet kartong (Funnet).
  */
 function gripBox(box: Item | undefined, grade: number): boolean {
-  if (!box || box.place !== 'storage' || box.taped || box.listed) return false;
+  if (!box || (box.place !== 'storage' && box.place !== 'wall') || box.taped || box.listed) return false;
   const t = ITEM_TYPES[box.typeId];
   if (t?.kind !== 'container') return false;
   if (t.shopBag || box.typeId === 'kartong' || box.typeId === 'kartong_liten') return true;

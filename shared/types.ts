@@ -117,6 +117,7 @@ export interface Power {
   blown: boolean; // hovedsikringen har gått (bare uten sikringsboks): ingen strøm før den byttes
   clockBlink: boolean; // digitalklokka har mistet strømmen og blinker «00:00» til den stilles
   time?: number; // spilltida strømmen gjelder for (tidsuret); klienten bruker sin egen klokke (setPowerClock)
+  gridDown?: number; // strømbrudd i gata nå: timen strømmen kommer tilbake (bare i det klienten får)
 }
 
 /** Det du ser når du snoker bak disken hos en annen. */

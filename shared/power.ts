@@ -68,7 +68,7 @@ export function pluggedEntries(power: Power, items: Item[]): { entry: string; vi
 }
 
 /** Hvorfor en oppføring ikke får strøm, eller 'ok'. */
-export type FeedStatus = 'ok' | 'unplugged' | 'main-off' | 'main-blown' | 'fuse-off' | 'fuse-blown' | 'strip-unplugged' | 'timer-off';
+export type FeedStatus = 'ok' | 'unplugged' | 'grid-down' | 'main-off' | 'main-blown' | 'fuse-off' | 'fuse-blown' | 'strip-unplugged' | 'timer-off';
 
 export function feedStatus(power: Power, items: Item[], entry: string): FeedStatus {
   const off = new Set<string>();
@@ -78,6 +78,7 @@ export function feedStatus(power: Power, items: Item[], entry: string): FeedStat
   if (where.via !== null) {
     if (!strip || !usable(items, strip) || !power.sockets.includes(stripEntry(strip))) return 'strip-unplugged';
   }
+  if (power.gridDown !== undefined) return 'grid-down'; // strømbrudd i gata
   if (power.blown) return 'main-blown';
   if (!power.on) return 'main-off';
   if (strip?.typeId === TIMER.id) {
