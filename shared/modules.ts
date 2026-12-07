@@ -63,7 +63,7 @@ export const moduleFits = (moduleId: string, machineTypeId: string): boolean => 
 
 /** Modulutvidelsen som står rett inntil venstre eller høyre side av maskinen (samme sted, radene overlapper). */
 export function extensionAt(items: Item[], machine: Item, side: 'left' | 'right'): Item | undefined {
-  if (machine.place !== 'storage' && machine.place !== 'counter') return undefined;
+  if (machine.place !== 'storage' && machine.place !== 'counter' && machine.place !== 'wall') return undefined; // samme hylle: onShelf holder dem på én
   return items.find(
     (e) =>
       e.typeId === EXTENSION.id &&

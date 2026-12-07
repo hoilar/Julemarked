@@ -231,7 +231,7 @@ export const HANDBOOK: HandbookPage[] = [
       '- Med innmating og utmating på samme maskin går den av seg selv så lenge det finnes råvarer.',
       '- **Posebretting** passer bare brettemaskinen, og **gripearmen** bare opp-kasteren.',
       '## Flere modulplasser',
-      '- Hver maskin har én modulplass selv. En **modulutvidelse** (Klas Olsen) rett inntil venstre eller høyre side av maskinen under disken gir én plass til på den siden, tre i alt.',
+      '- Hver maskin har én modulplass selv. En **modulutvidelse** (Klas Olsen) rett inntil venstre eller høyre side av maskinen, under disken eller på en hylle på bakveggen, gir én plass til på den siden, tre i alt.',
       `- Utvidelsen trenger et ladet batteri i sin egen batteriplass. Den bruker ${kwh(EXTENSION.kw)} kWh i timen mens maskinen jobber.`,
       '- Uten utvidelse, eller med tomt batteri, er modulen på den siden krysset over og virker ikke. Du kan ta den ut, men ikke sette den inn igjen før utvidelsen står der.',
       '- Hver effekt teller bare én gang, og turbo og strømsparing kan ikke stå sammen.',

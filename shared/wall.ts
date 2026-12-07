@@ -29,8 +29,8 @@ export const WALL_COST: Record<Street, number> = { bakgate: 3000, sidegate: 5000
 export const WALL_BASE: Record<Street, number> = { bakgate: 3000, sidegate: 6000, hovedgate: 12000 };
 export const SHELF_GROWTH = 1.5;
 
-/** Ting som kan stå på hyllene: esker, kasser, poser, safer og maskinene (ikke løse varer, bil eller apparater). */
-export const WALL_KINDS: ReadonlySet<string> = new Set(['container', 'kettle', 'maker', 'folder']);
+/** Ting som kan stå på hyllene: esker, kasser, poser, safer, maskinene og modulutvidelsene (ikke løse varer, bil eller apparater). */
+export const WALL_KINDS: ReadonlySet<string> = new Set(['container', 'kettle', 'maker', 'folder', 'extension']);
 
 const round50 = (n: number) => Math.round(n / 50) * 50;
 

@@ -465,7 +465,8 @@ body.night .power-layer.glow { filter: drop-shadow(0 0 0.6cqw rgba(255, 210, 120
 .shop-card.incart { border-color: var(--green); box-shadow: 0 0 0 2px rgba(47, 107, 79, 0.25); }
 .shop-card.soldout { opacity: 0.45; }
 .shop-art { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; background: radial-gradient(circle at 50% 40%, #fff7e6, #ead9bd); }
-.shop-art img { width: 82%; height: 82%; object-fit: contain; image-rendering: pixelated; }
+/* Bildet ligger fast i feltet (Safari regner ikke alltid ut prosenthøyden i en rute med aspect-ratio, og høye bilder som fenalåret ble store). */
+.shop-art > img { position: absolute; inset: 0; margin: auto; width: 82%; height: 82%; object-fit: contain; image-rendering: pixelated; }
 .shop-emoji { font-size: 3.6rem; }
 .shop-size { position: absolute; right: 0.3rem; bottom: 0.2rem; font-size: 0.7rem; color: #7a6a5c; }
 .shop-name { font-weight: 700; line-height: 1.2; margin-top: 0.3rem; }

@@ -169,7 +169,7 @@ export function isTrashed(items: Item[], item: Item): boolean {
 export function placementError(items: Item[], street: Street, item: { id?: number; typeId: string }, spot: Spot, wall: WallState = NO_WALL): string | null {
   const t = ITEM_TYPES[item.typeId];
   if (spot.place === 'wall') {
-    if (!WALL_KINDS.has(t.kind) || (t.kind === 'container' && t.car)) return 'På hyllene står bare esker, kasser, poser og maskiner.';
+    if (!WALL_KINDS.has(t.kind) || (t.kind === 'container' && t.car)) return 'På hyllene står bare esker, kasser, poser, maskiner og modulutvidelser.';
     if (!wall.built) return 'Boden har ingen bakvegg.';
     if (!onShelf(STALL_AREA[street].counter, wall, { x: spot.x, y: spot.y, w: t.size.w, h: t.size.h })) return 'Det må stå helt på én hylle.';
   }
@@ -268,9 +268,9 @@ export function placementError(items: Item[], street: Street, item: { id?: numbe
     return fits(r, itemsIn(items, spot.place, spot.boxId), grid, (o) => o.id === item.id) ? null : 'Det er ikke plass der.';
   }
   if (spot.place === 'pot_in' && boxKind(spot.boxId) === 'maker' && t.kind !== 'ingredient' && !batteryInMaker) return 'Maskinen tar bare råvarer.';
-  // Modulutvidelsen: står under disken (inntil en maskin), og batteriet tas ut før den pakkes i en eske eller kastes.
+  // Modulutvidelsen: står under disken eller på en hylle (inntil en maskin), og batteriet tas ut før den pakkes i en eske eller kastes.
   if (t.kind === 'extension') {
-    if (spot.place !== 'storage' && spot.place !== 'box' && spot.place !== 'trash') return 'Modulutvidelsen skal stå under disken, inntil en maskin.';
+    if (spot.place !== 'storage' && spot.place !== 'wall' && spot.place !== 'box' && spot.place !== 'trash') return 'Modulutvidelsen skal stå under disken eller på en hylle, inntil en maskin.';
     if ((spot.place === 'box' || spot.place === 'trash') && item.id && contentsOf(items, item.id).length > 0) return 'Ta batteriet ut av modulutvidelsen først.';
   }
   if (spot.place === 'pot_out' && boxKind(spot.boxId) === 'maker' && items.find((i) => i.id === item.id)?.boxId !== spot.boxId)
