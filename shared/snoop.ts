@@ -43,6 +43,15 @@ export const SNOOP_REP_HIT = 150;
 export const SNOOP_BAN_HOURS = 12; // tatt av Tyttebærpolitiet: kan ikke snoke i den boden på en stund
 
 export const TRACE_HOURS = 24; // sporet forsvinner etter et døgn
+
+// Skinnhansker fra Fyren: har du dem på når du går inn bak disken, er det bare en viss sjanse for at du
+// legger igjen spor når du tar noe: 40 % pluss 1 % per rute det du tar (og tukler med) dekker.
+export const GLOVES = 'skinnhansker';
+export const GLOVES_TRACE_BASE = 0.4;
+export const GLOVES_TRACE_PER_CELL = 0.01;
+/** Sjansen for spor med hansker på. Tyveripolisen gir alltid spor. */
+export const glovesTraceChance = (cells: number, policy = false) =>
+  policy ? 1 : Math.min(1, GLOVES_TRACE_BASE + GLOVES_TRACE_PER_CELL * cells);
 export const OWN_TRACE_COMP = 200; // finner du spor i din egen bod: kompensasjon i tillegg til dusøren
 
 export const SOAP = 'sapestykke';

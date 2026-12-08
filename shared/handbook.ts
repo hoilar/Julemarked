@@ -535,6 +535,7 @@ export const HANDBOOK: HandbookPage[] = [
       '- Dra forstørrelsesglasset over rutene under din egen disk. Der det glimter, kan det være noe. Ikke alt er spor.',
       '- Finner du et spor, får du vite hvem det var, du får tilbake det de tok, og de får bot. Du får dusør i tillegg.',
       '- Glasset avslører også falske «Hjemmelaget»-etiketter og byttede etiketter på andres bord. Det gir dusør.',
+      '- Har du tyveriforsikring og ingen finner sporet innen et døgn, betaler forsikringen det som ble tatt. Polisen kan bli stjålet den også.',
     ],
   },
   {
@@ -563,6 +564,21 @@ export const HANDBOOK: HandbookPage[] = [
       '- Det er mindre sjanse for å bli sett, både når du snoker og når du tar pynt.',
       '- Blir du tatt, står det «en person i finlandshette» i stedet for navnet ditt.',
       '- Husk å ta den av før du åpner boden. Kundene liker den ikke.',
+    ],
+  },
+  {
+    id: 'skinnhansker',
+    title: 'Skinnhansker',
+    emoji: '🧤',
+    secret: true,
+    hint: 'Ingen fingeravtrykk.',
+    unlock: [/^🧤 Du dro på deg skinnhanskene/],
+    body: [
+      'Dra dem på i bilspeilet før du sniker deg inn bak disken hos noen.',
+      '- Med hansker er det bare 40 % sjanse for at du legger igjen spor, pluss 1 % for hver rute det du tar dekker. En julekule gir 41 %, en dekormaskin 49 %.',
+      '- Tar du tyveripolisen, blir det alltid spor.',
+      '- Hanskene hjelper ikke mot Tyttebærpolitiet. Det gjør finlandshetta.',
+      '- Har eieren tyveriforsikring, betaler den likevel etter et døgn, og da skjønner eieren at noen har vært der.',
     ],
   },
   {

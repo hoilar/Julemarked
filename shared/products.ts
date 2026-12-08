@@ -368,6 +368,7 @@ const JULEHEFTE_TABS = [
 
 export const TOOLS: Tool[] = [
   { kind: 'tool', id: BALACLAVA_ID, name: 'Finlandshette', emoji: '🥷', image: BALACLAVA_ICON, price: 149, size: { w: 2, h: 2 }, blurb: 'Svart strikk med én sprekk til øynene. Tas på i speilet på bilen.', dealerOnly: true },
+  { kind: 'tool', id: 'skinnhansker', name: 'Skinnhansker', emoji: '🧤', image: '/art/verktoy/skinnhansker.png', price: 179, size: { w: 2, h: 1 }, blurb: 'Tynne, svarte skinnhansker. Tas på i speilet på bilen.', dealerOnly: true },
   { kind: 'tool', id: 'penn', name: 'Penn', emoji: '🖊️', image: '/art/verktoy/penn.png', price: 29, size: { w: 2, h: 1 }, blurb: 'En helt vanlig kulepenn. Blått blekk.' },
   { kind: 'tool', id: 'papirblokk', name: 'Papirblokk', emoji: '📒', image: '/art/verktoy/papirblokk.png', price: 49, size: { w: 2, h: 2 }, blurb: 'Ti blanke ark. Linjerte.', sheets: 10 },
   { kind: 'tool', id: 'skrutrekker', name: 'Skrutrekker', emoji: '🪛', image: '/art/elektro/skrutrekker.png', price: 89, size: { w: 2, h: 1 }, blurb: 'Stjerne og flat. Passer til det meste med skruer i.' },

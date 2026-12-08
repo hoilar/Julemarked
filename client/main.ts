@@ -91,7 +91,7 @@ import type { BillView, GameState, LottoDrawView, Item, MarketSlot, Paper, ShopV
 import { LOOK_CHOICES, type Look, type LookKey } from '../shared/look.ts';
 import { BALACLAVA_CROWD, BALACLAVA_RISK } from '../shared/balaclava.ts';
 import { DECOR_THEFT_CATCH, DECOR_THEFT_CATCH_ALARM, DECOR_THEFT_FINE } from '../shared/crime.ts';
-import { BLANK_KEY, COPY_KEY, IMPRINT, KEY_COPY_HOURS, KEY_MACHINE, POLICE, SOAP, TRACE_HOURS, disguisesFor, leaveRisk } from '../shared/snoop.ts';
+import { BLANK_KEY, COPY_KEY, GLOVES_TRACE_BASE, GLOVES_TRACE_PER_CELL, IMPRINT, KEY_COPY_HOURS, KEY_MACHINE, POLICE, SOAP, TRACE_HOURS, disguisesFor, leaveRisk } from '../shared/snoop.ts';
 import {
   avatarFor,
   customerInfo,
@@ -2753,6 +2753,17 @@ function lookView(s: GameState, draft: Look): string {
           .join('')}</div>
         <p class="muted">Ingen kjenner deg igjen: risikoen for å bli tatt når du snoker eller stjeler pynt halveres (×${BALACLAVA_RISK}), og blir du tatt, får ingen vite hvem det var. Men står du bak disken med hetta på, blir kundene skremt (×${BALACLAVA_CROWD} kunder).</p></div>`
     : '';
+  // Skinnhanskene: bare når du har dem (fra Fyren bak containeren). Synes ikke på figuren.
+  const gloves = s.me.hasGloves
+    ? `<div class="look-row"><div class="look-label">Skinnhansker</div><div class="look-opts">
+        ${[['0', 'Av'], ['1', 'På']]
+          .map(([v, name]) => {
+            const on = (v === '1') === !!draft.gloves;
+            return `<button class="look-opt ${on ? 'on' : ''}" data-action="look-pick" data-key="gloves" data-val="${v}" aria-pressed="${on}"><span class="look-emoji">${v === '1' ? '🧤' : '✋'}</span><small>${name}</small></button>`;
+          })
+          .join('')}</div>
+        <p class="muted">Har du hanskene på når du sniker deg inn bak disken hos noen, er det bare ${Math.round(GLOVES_TRACE_BASE * 100)} % sjanse for spor, pluss ${Math.round(GLOVES_TRACE_PER_CELL * 100)} % per rute det du tar dekker. Tar du tyveripolisen, blir det alltid spor.</p></div>`
+    : '';
   const changed = JSON.stringify(draft) !== JSON.stringify(s.me.look ?? {});
   return `<h2>🪞 Speilet</h2>
     <p class="muted">Slik ser kundene og de andre bodeierne deg når du står bak disken. Du kan endre det når som helst i speilet på bilen.</p>
@@ -2764,7 +2775,7 @@ function lookView(s: GameState, draft: Look): string {
           <button data-action="look-save" ${changed ? '' : 'disabled'}>Lagre</button>
         </div>
       </div>
-      <div class="look-choices">${hood}${rows}</div>
+      <div class="look-choices">${hood}${gloves}${rows}</div>
     </div>`;
 }
 
@@ -3753,6 +3764,10 @@ function snoopModal(s: GameState, view: SnoopView | null, caught?: string): stri
   if (!view) return '<p class="muted">Sniker deg inn bak disken …</p>';
   const minutes = Math.max(0, (Date.now() - view.since) / 60_000);
   const risk = view.keyed ? 0 : Math.round(leaveRisk(minutes, view.big, view.alarm) * 100);
+  const glovesNote =
+    view.gloves !== undefined
+      ? `<p class="snoop-risk">🧤 Du har skinnhanskene på. Sjanse for spor når du går: <strong>${Math.round(view.gloves * 100)} %</strong> <small>(${Math.round(GLOVES_TRACE_BASE * 100)} % + 1 % per rute du har tatt${view.gloves >= 1 ? ', eller du har tatt tyveripolisen' : ''})</small></p>`
+      : '';
   const why = view.keyed ? 'du låste deg inn med kopinøkkel, men tar du noe, blir sporet liggende' : [`inne i ${Math.floor(minutes)} min`, view.alarm ? 'alarmen er på' : '', view.big ? `${view.big} store ting` : ''].filter(Boolean).join(', ');
   const soap = hasTool(s, SOAP);
   const key = view.key
@@ -3762,6 +3777,7 @@ function snoopModal(s: GameState, view: SnoopView | null, caught?: string): stri
   const { cols, rows } = STORAGE_GRID;
   return `<h2>🕵️ Bak disken hos «${esc(view.stallName)}»</h2>
     <p class="snoop-risk ${risk >= 20 ? 'high' : ''}">Sjanse for at ${POLICE.name} ser deg når du går: <strong>${risk} %</strong> <small>(${why})</small></p>
+    ${glovesNote}
     <div class="snoop-storage"><div class="storage-label">Under disken</div>${snoopGrid(view, 'storage', null, cols, rows)}</div>
     ${snoopWall(view)}
     <div class="snoop-lower">
@@ -6747,13 +6763,15 @@ app.addEventListener('click', (e) => {
   }
   if (modal?.kind === 'look' && action?.startsWith('look-')) {
     const d = modal.draft;
-    if (action === 'look-pick' && el.dataset.key === 'balaclava') {
-      if (el.dataset.val === '1') d.balaclava = true;
-      else delete d.balaclava;
+    if (action === 'look-pick' && (el.dataset.key === 'balaclava' || el.dataset.key === 'gloves')) {
+      const k = el.dataset.key;
+      if (el.dataset.val === '1') d[k] = true;
+      else delete d[k];
     } else if (action === 'look-pick') d[el.dataset.key as LookKey] = el.dataset.val;
-    if (action === 'look-reset') modal.draft = d.balaclava ? { balaclava: true } : {};
+    const gear: Look = { ...(d.balaclava ? { balaclava: true } : {}), ...(d.gloves ? { gloves: true } : {}) };
+    if (action === 'look-reset') modal.draft = gear;
     if (action === 'look-random')
-      modal.draft = { ...(Object.fromEntries(LOOK_CHOICES.map((c) => [c.key, c.options[Math.floor(Math.random() * c.options.length)].id])) as Look), ...(d.balaclava ? { balaclava: true } : {}) };
+      modal.draft = { ...(Object.fromEntries(LOOK_CHOICES.map((c) => [c.key, c.options[Math.floor(Math.random() * c.options.length)].id])) as Look), ...gear };
     if (action === 'look-save') {
       const look = modal.draft;
       void act('/api/look', { look }, '🪞 Slik ser du ut nå.').then((ok) => {

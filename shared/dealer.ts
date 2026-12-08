@@ -60,6 +60,7 @@ export const DEALER_GOODS: DealerGood[] = [
   { typeId: 'falsk_logo', price: 45, stock: [3, 6] },
   { typeId: 'blank_nokkel', price: 30, stock: [2, 5] },
   { typeId: 'finlandshette', price: 149, stock: [1, 2] },
+  { typeId: 'skinnhansker', price: 179, stock: [1, 2] },
   { typeId: 'nokkelmaskin', price: 900, stock: [1, 1], rare: 0.4 },
   { typeId: 'sikringsboks_bypass', price: 700, stock: [1, 1], rare: 0.5 },
 ];

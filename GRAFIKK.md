@@ -1,5 +1,34 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Skinnhansker fra Fyren – grafikk klar og i bruk (09.12.2026)
+
+Nytt verktøy hos Fyren bak containeren: **skinnhansker** (179 kr, 2×1 ruter). Tas på i bilspeilet som
+finlandshetta. Har du dem på når du snoker, er det mindre sjanse for å legge igjen spor.
+Verktøyet og håndboksiden «Skinnhansker» har egne bilder.
+
+| Fil i `client/public/art/` | Lerret | Motiv |
+|---|---|---|
+| `verktoy/skinnhansker.png` | 256×128 (2×1 ruter), bunnfeste | Et par **tynne, svarte skinnhansker** som ligger flatt ved siden av hverandre, litt overlappende, med fingrene pekende samme vei. Blank skinn med et par lyse glanspunkter, synlige sømmer langs fingrene og en liten trykknapp ved håndleddet. Ser litt mistenkelige ut, som noe en innbruddstyv i en gammel film ville brukt |
+| `handbok/skinnhansker.png` | 64×64 | Håndboksikon i samme stil som de andre lappene (`handbok/finlandshette.png`, `handbok/spor.png`): én svart skinnhanske som holder et lite **forstørrelsesglass med et fingeravtrykk som er strøket over** |
+
+Samme pikselstørrelse, palett og mørke kontur som resten av verktøyene (`verktoy/lupe.png`, `verktoy/blank-nokkel.png`).
+Transparent bakgrunn, ingen skygge på bakken og ingen tekst.
+
+Verktøybildet er koblet inn i `shared/products.ts`, og spillkopien er lagt inn. Håndboka henter ikonet fra den eksisterende bildestien.
+Kontrollarket og originalene ligger i `GFX_assets/planlagte/skinnhansker/`.
+
+```text
+Make: SKINNHANSKER – a pair of thin black leather gloves lying flat side by side, slightly overlapping, fingers
+pointing the same way. Glossy leather with a couple of light highlights, visible stitching along the fingers and
+a small press stud at the wrist. A little suspicious, like something a burglar in an old film would wear.
+Grid size: 2×1 cells (2 wide, 1 tall). No text, transparent background, no ground shadow.
+```
+
+```text
+Make: HANDBOOK ICON SKINNHANSKER – 64×64 icon in the same style as the other handbook icons: a single black leather
+glove holding a small magnifying glass; inside the lens a fingerprint crossed out. No text, transparent background.
+```
+
 ## Innmatingsmodul – grafikk klar og i bruk (06.12.2026)
 
 Ny maskinmodul: **innmatingsmodulen** henter råvarene til programmet fra under disken når råvarefeltet er tomt

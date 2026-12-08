@@ -30,7 +30,7 @@ export interface InsuranceDef {
 }
 
 export const INSURANCES: InsuranceDef[] = [
-  { kind: 'tyveri', label: 'Tyveriforsikring', premium: 25, color: '#2f6fb3', covers: 'Innkjøpsverdien av varer som blir stjålet fra bordet om natta.' },
+  { kind: 'tyveri', label: 'Tyveriforsikring', premium: 25, color: '#2f6fb3', covers: 'Innkjøpsverdien av det som blir stjålet: fra bordet om natta, og fra under disken hvis tyven ikke er funnet etter et døgn.' },
   { kind: 'strombrudd', label: 'Strømbruddforsikring', premium: 20, color: '#e0a800', covers: 'Råvarene som blir ødelagt i kjelen når strømmen går.' },
   { kind: 'svidd', label: 'Svidd kjele-forsikring', premium: 15, color: '#d2691e', covers: 'Råvarene når noe brenner seg i kjelen.' },
   { kind: 'namsmann', label: 'Namsmannforsikring', premium: 30, color: '#6b3fa0', covers: `${Math.round(NAMSMANN_COVER * 100)} % tilbake av det namsmannen tar. Ja, det er lov.` },

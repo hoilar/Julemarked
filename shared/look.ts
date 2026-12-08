@@ -16,9 +16,11 @@ export interface Look {
   shirtColor?: string;
   /** Finlandshetta fra Fyren (shared/balaclava.ts). Bare når du har en; serveren sjekker. */
   balaclava?: boolean;
+  /** Skinnhanskene fra Fyren (shared/snoop.ts). Bare når du har dem; serveren sjekker. */
+  gloves?: boolean;
 }
 
-export type LookKey = Exclude<keyof Look, 'balaclava'>;
+export type LookKey = Exclude<keyof Look, 'balaclava' | 'gloves'>;
 
 interface Choice {
   key: LookKey;
@@ -179,5 +181,6 @@ export function cleanLook(raw: unknown): Look {
     if (typeof v === 'string' && c.options.some((o) => o.id === v)) out[c.key] = v;
   }
   if ((raw as Record<string, unknown>).balaclava === true) out.balaclava = true;
+  if ((raw as Record<string, unknown>).gloves === true) out.gloves = true;
   return out;
 }

@@ -240,6 +240,8 @@ import {
   leaveRisk,
   SOAP,
   TRACE_HOURS,
+  GLOVES,
+  glovesTraceChance,
 } from '../shared/snoop.ts';
 import {
   BAG_FEE,
@@ -2280,6 +2282,7 @@ interface SnoopSession {
   unlocked: Set<number>; // safer du har tastet riktig kode på i denne runden
   big: number; // store ting du har tatt (synes når du går)
   keyed: boolean; // låste deg inn i en stengt bod med kopinøkkel: ingen ser deg, men sporet blir liggende
+  gloves: boolean; // hadde skinnhansker på da du gikk inn
 }
 const snoops = new Map<number, SnoopSession>(); // spiller → pågående snoke-runde
 const snoopBans = new Map<string, number>(); // «spiller:bod» → spilltid da du kan snoke der igjen
@@ -2294,6 +2297,7 @@ interface TraceRow {
   created_at: number;
   taken: string;
   resolved: number;
+  clean: number;
 }
 type Taken = { id: number; typeId: string }[];
 
@@ -2440,7 +2444,7 @@ function snoopCaught(market: MarketRow, player: PlayerRow, mine: StallRow, other
 /** Er gjenstanden noe du kan ta med deg fra en annens bod? Null = ja, ellers hvorfor ikke. Om det får plass, avgjør det du bærer. */
 function snoopTakeError(it: Item): string | null {
   const t = ITEM_TYPES[it.typeId];
-  if (t.kind === 'policy' || t.id === LICENSE_DOC) return 'Det står på et annet navn.';
+  if ((t.kind === 'policy' && t.insurance !== 'tyveri') || t.id === LICENSE_DOC) return 'Det står på et annet navn.';
   if (t.id === PHONE) return 'Telefonen er låst med kode. Den lar du ligge.';
   if (t.kind === 'container' && t.car) return 'Bilen står der den står.';
   if (isFusebox(t.id)) return 'Sikringsboksen er skrudd fast i veggen.';
@@ -2492,7 +2496,18 @@ function snoopView(market: MarketRow, mine: StallRow, other: StallRow, sess: Sno
       ...(yours ? { yours } : {}),
     };
   });
-  return { stallId: other.id, stallName: other.name, key: other.sign !== 'closed', keyed: sess.keyed, since: sess.since, big: sess.big, alarm: alarmOn(market, other, t), items: out, wall: parseWall(other.wall) };
+  return {
+    stallId: other.id,
+    stallName: other.name,
+    key: other.sign !== 'closed',
+    keyed: sess.keyed,
+    ...(sess.gloves ? { gloves: gloveChance(other, mine, sess) } : {}),
+    since: sess.since,
+    big: sess.big,
+    alarm: alarmOn(market, other, t),
+    items: out,
+    wall: parseWall(other.wall),
+  };
 }
 
 /** Hent pågående snoke-runde hos `stallId`, eller kast. */
@@ -2545,7 +2560,7 @@ export function snoopStart(player: PlayerRow, stallId: number): SnoopResult {
       .prepare('INSERT INTO snoop_traces (market_id, stall_id, snooper_stall_id, x, y, created_at) VALUES (?, ?, ?, ?, ?, ?)')
       .run(market.id, other.id, mine.id, x, y, t);
     const now = Date.now();
-    const sess: SnoopSession = { stallId, traceId: Number(res.lastInsertRowid), since: now, lastAt: now, unlocked: new Set(), big: 0, keyed: serving === 'closed' };
+    const sess: SnoopSession = { stallId, traceId: Number(res.lastInsertRowid), since: now, lastAt: now, unlocked: new Set(), big: 0, keyed: serving === 'closed', gloves: wearsGloves(player.id) };
     snoops.set(player.id, sess);
     event(market, player.id, t, `🕵️ Du snek deg inn bak disken hos «${other.name}».`);
     return { view: snoopView(market, mine, other, sess, t) };
@@ -2565,6 +2580,7 @@ export function snoopTake(player: PlayerRow, stallId: number, itemId: number): S
     if (!spot) throw new GameError(noCarry(myItems, it.typeId));
     const tm = it.tamper ? tamperOf(it.id) : null;
     const name = ITEM_TYPES[it.typeId].name.toLowerCase();
+    if (ITEM_TYPES[it.typeId].kind === 'policy' && typeof rawState(it.id).owner !== 'number') saveState(it.id, { ...rawState(it.id), owner: other.id });
     moveToStall(items, it, mine.id, spot);
     if (tm?.by === mine.id) {
       // Det du selv har tuklet med, tar du med deg som det er: etiketten du skrev, river du av.
@@ -2720,7 +2736,13 @@ export function snoopLeave(player: PlayerRow): SnoopResult {
     const minutes = (Math.min(Date.now(), sess.lastAt + SNOOP_IDLE_MINUTES * 60_000) - sess.since) / 60_000;
     const risk = sess.keyed ? 0 : leaveRisk(minutes, sess.big, alarmOn(market, other, t)) * (wearsBalaclava(player.id) ? BALACLAVA_RISK : 1);
     if (Math.random() < risk) return snoopCaught(market, player, mine, other, sess, t);
-    const text = `🕵️ Du kom deg ut fra disken hos «${other.name}» uten at noen så deg.`;
+    let gloveNote = '';
+    if (sess.gloves) {
+      const chance = gloveChance(other, mine, sess);
+      if (chance > 0 && Math.random() >= chance) db.prepare('UPDATE snoop_traces SET clean = 1 WHERE id = ?').run(sess.traceId);
+      if (chance > 0) gloveNote = ` 🧤 Med hanskene var det ${Math.round(chance * 100)} % sjanse for at du la igjen spor.`;
+    }
+    const text = `🕵️ Du kom deg ut fra disken hos «${other.name}» uten at noen så deg.${gloveNote}`;
     event(market, player.id, t, text);
     return { left: text };
   });
@@ -2812,7 +2834,7 @@ const traceCounts = (tr: TraceRow) =>
   (JSON.parse(tr.taken) as Taken).length > 0 || itemsOf(tr.stall_id).some((i) => i.tamper && tamperOf(i.id)?.by === tr.snooper_stall_id);
 const traceAt = (stallId: number, t: number, x: number, y: number) =>
   all<TraceRow>(
-    db.prepare('SELECT * FROM snoop_traces WHERE stall_id = ? AND x = ? AND y = ? AND resolved = 0 AND created_at > ? ORDER BY id'),
+    db.prepare('SELECT * FROM snoop_traces WHERE stall_id = ? AND x = ? AND y = ? AND resolved = 0 AND clean = 0 AND created_at > ? ORDER BY id'),
     stallId,
     x,
     y,
@@ -2827,19 +2849,48 @@ function parseLook(json: string | null | undefined): Look {
   }
 }
 
-/** Har spilleren en finlandshette (i en av bodene sine, ikke i søpla)? */
-function ownsBalaclava(playerId: number): boolean {
+/** Har spilleren en slik ting (i en av bodene sine, ikke i søpla)? */
+function ownsAny(playerId: number, typeId: string): boolean {
   return all<StallRow>(q.stallsByOwner, playerId).some((st) => {
     const items = itemsOf(st.id);
-    return items.some((i) => i.typeId === BALACLAVA_ID && !isTrashed(items, i));
+    return items.some((i) => i.typeId === typeId && !isTrashed(items, i));
   });
 }
+/** Har spilleren en finlandshette? */
+const ownsBalaclava = (playerId: number) => ownsAny(playerId, BALACLAVA_ID);
+/** Har spilleren skinnhansker? */
+const ownsGloves = (playerId: number) => ownsAny(playerId, GLOVES);
 
-/** Figuren slik den vises: hetta bare så lenge spilleren fortsatt har den. */
+/** Figuren slik den vises: hetta og hanskene bare så lenge spilleren fortsatt har dem. */
 function shownLook(playerId: number, json: string | null | undefined): Look {
   const look = parseLook(json);
   if (look.balaclava && !ownsBalaclava(playerId)) delete look.balaclava;
+  if (look.gloves && !ownsGloves(playerId)) delete look.gloves;
   return look;
+}
+
+/** Har spilleren skinnhanskene på akkurat nå? */
+function wearsGloves(playerId: number): boolean {
+  const row = one<{ look: string | null }>(db.prepare('SELECT look FROM players WHERE id = ?'), playerId);
+  return !!shownLook(playerId, row?.look).gloves;
+}
+
+/**
+ * Sjansen for spor med hansker på: rutene det du har tatt (og fortsatt har) og det du har tuklet med dekker.
+ * Har du ikke tatt eller tuklet med noe, blir det ikke noe spor uansett (0). Tyveripolisen gir alltid spor.
+ */
+function gloveChance(other: StallRow, mine: StallRow, sess: SnoopSession): number {
+  const trace = one<TraceRow>(db.prepare('SELECT * FROM snoop_traces WHERE id = ?'), sess.traceId);
+  const taken = trace ? (JSON.parse(trace.taken) as Taken) : [];
+  const cells = (typeId: string) => {
+    const z = sizeOf(typeId);
+    return z.w * z.h;
+  };
+  let n = taken.reduce((sum, x) => sum + cells(x.typeId), 0);
+  for (const it of itemsOf(other.id)) if (it.tamper && tamperOf(it.id)?.by === mine.id) n += it.w * it.h;
+  if (n === 0) return 0;
+  const policy = taken.some((x) => ITEM_TYPES[x.typeId]?.kind === 'policy');
+  return glovesTraceChance(n, policy);
 }
 
 /** Har spilleren finlandshetta på akkurat nå? */
@@ -2852,9 +2903,12 @@ function wearsBalaclava(playerId: number): boolean {
 export function setLook(player: PlayerRow, raw: unknown): { look: Look } {
   const look = cleanLook(raw);
   if (look.balaclava && !ownsBalaclava(player.id)) throw new GameError('Du har ingen finlandshette. Fyren bak containeren kan skaffe en.');
+  if (look.gloves && !ownsGloves(player.id)) throw new GameError('Du har ingen skinnhansker. Fyren bak containeren kan skaffe et par.');
   const had = wearsBalaclava(player.id);
+  const hadGloves = wearsGloves(player.id);
   db.prepare('UPDATE players SET look = ? WHERE id = ?').run(JSON.stringify(look), player.id);
   if (look.balaclava && !had) event(marketOf(player), player.id, nowFor(marketOf(player)), '🥷 Du trakk finlandshetta over hodet i bilspeilet.');
+  if (look.gloves && !hadGloves) event(marketOf(player), player.id, nowFor(marketOf(player)), '🧤 Du dro på deg skinnhanskene.');
   return { look };
 }
 
@@ -3457,6 +3511,7 @@ export function getState(player: PlayerRow): GameState {
       })(),
       look: parseLook(one<{ look: string | null }>(db.prepare('SELECT look FROM players WHERE id = ?'), player.id)?.look),
       hasBalaclava: ownsBalaclava(player.id),
+      hasGloves: ownsGloves(player.id),
       bankrupt: bankruptcyOf(player, t),
       autogiro: !!mine?.autogiro,
       dealer: mine ? dealerView(market, mine, t) : { offer: [], orders: [], buys: [], sales: [] },
@@ -7348,7 +7403,10 @@ function activePolicies(stallId: number): Set<InsuranceKind> {
   const kinds = new Set<InsuranceKind>();
   for (const i of items) {
     const t = ITEM_TYPES[i.typeId];
-    if (t.kind === 'policy' && !isTrashed(items, i) && !isUndelivered(items, i)) kinds.add(t.insurance);
+    if (t.kind !== 'policy' || isTrashed(items, i) || isUndelivered(items, i)) continue;
+    const owner = rawState(i.id).owner; // en stjålet polise gjelder bare for boden den ble stjålet fra
+    if (typeof owner === 'number' && owner !== stallId) continue;
+    kinds.add(t.insurance);
   }
   return kinds;
 }
@@ -7360,6 +7418,21 @@ function insurancePayout(market: MarketRow, s: StallRow, t: number, kind: Insura
   q.addCash.run(sum, s.id);
   q.insertTx.run(market.id, t, 'forsikring_utbetaling', s.id, null, null, null, sum);
   event(market, s.owner_id, t, `🛡️ ${INSURANCE_BY_KIND[kind].label}en dekket ${what}: +${sum} kr fra ${INSURER.company}.`);
+}
+
+/**
+ * Tyveri fra under disken: når sporet blir borte etter et døgn uten at noen fant det, betaler tyveriforsikringen
+ * innkjøpsverdien av det som ble tatt (også når tyven hadde hansker og ikke la igjen spor).
+ */
+function snoopInsurance(market: MarketRow, t: number) {
+  const old = all<TraceRow>(db.prepare("SELECT * FROM snoop_traces WHERE market_id = ? AND created_at < ? AND resolved = 0 AND taken != '[]'"), market.id, t - TRACE_HOURS * HOUR);
+  for (const tr of old) {
+    const victim = one<StallRow>(q.stallById, tr.stall_id);
+    if (!victim) continue;
+    const ids = (JSON.parse(tr.taken) as Taken).map((x) => x.typeId).filter((id) => ITEM_TYPES[id]?.kind !== 'policy');
+    if (ids.length === 0) continue;
+    insurancePayout(market, victim, t, 'tyveri', insuredValue(victim.id, ids), `${ids.length} ting som forsvant fra under disken`);
+  }
 }
 
 /** Ubetalt premie til inkasso: selskapet sier opp alt og tar bevisene tilbake. */
@@ -7377,7 +7450,8 @@ function insuredValue(stallId: number, typeIds: string[]): number {
     const t = ITEM_TYPES[id];
     if (t.kind === 'product') return n + (costs.get(id) ?? t.wholesale);
     if (t.kind === 'ingredient') return n + t.price;
-    return n;
+    const price = (t as { price?: number }).price; // verktøy, maskiner og annet med en innkjøpspris
+    return typeof price === 'number' && price > 0 ? n + price : n;
   }, 0);
 }
 
@@ -8073,6 +8147,7 @@ function processHour(market: MarketRow, hour: number) {
   }
   pickupDealer(market, t);
   deliverDealer(market, t);
+  snoopInsurance(market, t);
   db.prepare('DELETE FROM snoop_traces WHERE market_id = ? AND created_at < ?').run(market.id, t - TRACE_HOURS * HOUR); // sporene blir borte etter et døgn
   if (parts.hour === TRASH_EMPTY_HOUR) {
     for (const s of stalls) {

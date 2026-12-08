@@ -143,6 +143,8 @@ export interface SnoopView {
   stallName: string;
   key: boolean; // nøkkelen henger på plassen sin (boden er ikke stengt)
   keyed: boolean; // du låste deg inn med kopinøkkel: ingen risiko når du går, bare sporet
+  /** Du hadde skinnhansker på da du gikk inn: sjansen for spor hvis du går nå (0–1). */
+  gloves?: number;
   since: number; // ekte ms da du gikk inn bak disken
   big: number; // store ting du har tatt
   alarm: boolean; // alarmsystemet er på
@@ -335,6 +337,8 @@ export interface GameState {
     look: import('./look.ts').Look;
     /** Du har en finlandshette (kan tas på i speilet). */
     hasBalaclava: boolean;
+    /** Du har skinnhansker (kan tas på i speilet). */
+    hasGloves: boolean;
     /** Konkurs: namsmannen har ingenting å ta, og gjelda står igjen. null = alt i orden. */
     bankrupt: { debt: number; revenue: number; days: number } | null;
     /** Historiene til stamkundene (shared/stories.ts): trinnet, pauser og om de er fullført. */

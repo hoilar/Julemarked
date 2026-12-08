@@ -197,6 +197,8 @@ db.exec('CREATE TABLE IF NOT EXISTS dealer_sales (id INTEGER PRIMARY KEY, stall_
 db.exec('CREATE TABLE IF NOT EXISTS dealer_orders (id INTEGER PRIMARY KEY, stall_id INTEGER NOT NULL, day INTEGER NOT NULL, lines TEXT NOT NULL, ordered TEXT NOT NULL, deliver_at INTEGER NOT NULL, delivered INTEGER NOT NULL DEFAULT 0)');
 // Spor etter snoking under disken (steg 5). taken = gjenstandene som ble tatt [{id, typeId}].
 db.exec('CREATE TABLE IF NOT EXISTS snoop_traces (id INTEGER PRIMARY KEY, market_id INTEGER NOT NULL, stall_id INTEGER NOT NULL, snooper_stall_id INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, created_at INTEGER NOT NULL, taken TEXT NOT NULL DEFAULT \'[]\', resolved INTEGER NOT NULL DEFAULT 0)');
+// clean = 1: snokeren hadde skinnhansker og slapp å legge igjen spor (forsikringen betaler likevel etter et døgn).
+if (!hasColumn('snoop_traces', 'clean')) db.exec('ALTER TABLE snoop_traces ADD COLUMN clean INTEGER NOT NULL DEFAULT 0');
 // Hvor mange av qty som ble kjøpt til tilbudspris (felles tilbudskvote).
 if (!hasColumn('shop_purchases', 'deal_qty')) db.exec('ALTER TABLE shop_purchases ADD COLUMN deal_qty INTEGER NOT NULL DEFAULT 0');
 // Den etterlyste tyven (felles for markedet): samme person fra start_day til noen tar ham (caught_day, caught_by = boden).
