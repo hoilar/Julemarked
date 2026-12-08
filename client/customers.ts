@@ -10,7 +10,7 @@ import { styleOfSeed, type FaceStyle } from '../shared/names.ts';
 import { CHARACTER_BY_ID } from '../shared/characters.ts';
 import { characterUrl } from '../shared/portrait.ts';
 import { PRODUCT_BY_ID } from '../shared/products.ts';
-import { NIGHT_CUSTOMERS_MAX, nightCurve, sellsNow } from '../shared/dealer.ts';
+import { NIGHT_CUSTOMERS_MAX, NIGHT_SELF_SHARE, nightCurve, sellsNow } from '../shared/dealer.ts';
 import { playVoice, type Voice } from './sound.ts';
 
 /** En vare på bordet slik kundene ser den. */
@@ -305,8 +305,8 @@ function tick() {
   // Kundene ser bare etter det som selges nå: om natta det luguberte (og litt drikke og mat om kvelden).
   const list = offers().filter((o) => sellsNow(o.productId, night, hour));
   const now = Date.now();
-  // Nattkunder kommer bare når du står bak disken og har noe de vil ha.
-  const nightOpen = night && attended && !shut && list.length > 0;
+  // Nattkunder kommer når boden er åpen og har noe de vil ha; selvbetjent bare en del av dem (NIGHT_SELF_SHARE).
+  const nightOpen = night && !shut && list.length > 0;
   for (const c of [...customers]) {
     // Om natta går dagkundene hjem (én og én, ikke alle på en gang); nattkundene blir til de er ferdige.
     const goHome = (shut || (night && (!c.night || !nightOpen)) || (!night && c.night)) && !c.buying && Math.random() < 0.3;
@@ -316,14 +316,14 @@ function tick() {
   }
   if (!night && !shut) placeLeads(now);
   if (!night && !shut && customers.length < 4 && Math.random() < 0.35 * crowd) arrive();
-  if (nightOpen && customers.filter((c) => c.night).length < NIGHT_CUSTOMERS_MAX && Math.random() < 0.12 * crowd * nightCurve(hour)) arrive(true);
+  if (nightOpen && customers.filter((c) => c.night).length < NIGHT_CUSTOMERS_MAX && Math.random() < 0.12 * crowd * nightCurve(hour) * (attended ? 1 : NIGHT_SELF_SHARE)) arrive(true);
 }
 
 let crowd = 1;
 let shut = false;
 let attended = false; // eieren står bak disken (Åpent)
 let hour = 12; // spilltimen (0–23)
-/** Står eieren bak disken? Nattkundene kommer bare da. */
+/** Står eieren bak disken? Ellers (selvbetjent) kommer bare en del av nattkundene. */
 export function setAttended(v: boolean) {
   attended = v;
 }

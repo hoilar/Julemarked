@@ -506,7 +506,7 @@ export const HANDBOOK: HandbookPage[] = [
       '- Med penn kan du skrive «Hjemmelaget» på butikkvarer. Alkohol kan få etiketten byttet.',
       '- Kjenner du koden, kan du åpne safen.',
       `- ${POLICE.name} kan se deg **når du går ut igjen**. Jo lenger du står der, og jo mer stort du bærer ut, jo verre. Alarm på boden gjør det mye verre.`,
-      '- Du legger alltid igjen et spor under disken.',
+      '- Tar du noe eller tukler med noe, legger du igjen et spor under disken. Ser du bare, blir det ikke noe spor.',
     ],
   },
   {
@@ -531,7 +531,7 @@ export const HANDBOOK: HandbookPage[] = [
     hint: 'Se nærmere etter.',
     unlock: [/^🔍 Du (fant|avslørte|studerte)/, /tok noen som snoket bak disken din/],
     body: [
-      'Alle som snoker, legger igjen et spor under disken. Sporet ligger der i et døgn.',
+      'Snokere som tar noe eller tukler med noe, legger igjen et spor under disken. Sporet ligger der i et døgn.',
       '- Dra forstørrelsesglasset over rutene under din egen disk. Der det glimter, kan det være noe. Ikke alt er spor.',
       '- Finner du et spor, får du vite hvem det var, du får tilbake det de tok, og de får bot. Du får dusør i tillegg.',
       '- Glasset avslører også falske «Hjemmelaget»-etiketter og byttede etiketter på andres bord. Det gir dusør.',
@@ -548,7 +548,7 @@ export const HANDBOOK: HandbookPage[] = [
       'Når boden ikke er stengt, henger nøkkelen til hengelåsen på kroken bak disken.',
       '- Trykk den ned i et såpestykke, så har du et avtrykk.',
       '- Nøkkelmaskinen (Fyren har den innimellom) lager en kopi av avtrykket og en blank nøkkel. Det tar en time.',
-      '- Med kopinøkkel kommer du inn i boden når den er stengt. Ingen ser deg da, men sporet blir liggende.',
+      '- Med kopinøkkel kommer du inn i boden når den er stengt. Ingen ser deg da, men tar du noe, blir sporet liggende.',
     ],
   },
   {

@@ -33,8 +33,10 @@ export function sellsNow(productId: string, night: boolean, hour: number): boole
   return isLuguber(productId) || !!p.allHours || eveningSale(p.category, hour);
 }
 
-/** Nattkunder ved disken (klienten): høyst så mange om gangen, og bare når du står bak disken. */
+/** Nattkunder ved disken (klienten): høyst så mange om gangen. */
 export const NIGHT_CUSTOMERS_MAX = 2;
+/** Selvbetjent om natta: så stor andel av nattkundene kommer likevel innom (når ingen står bak disken). */
+export const NIGHT_SELF_SHARE = 0.3;
 
 export const LUGUBER_FINE_FACTOR = 2; // bot = 2 × det kundene forventer å betale
 export const LUGUBER_REP_HIT = 200; // omdømme når Tilsynsmannen finner luguberte varer

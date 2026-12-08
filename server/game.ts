@@ -2807,14 +2807,17 @@ function fakeTraceAt(stallId: number, t: number, x: number, y: number): string |
   if (checkedFakes.has(key) || hash01('falskt-spor', key) >= FAKE_TRACE_CHANCE) return null;
   return FAKE_TRACES[Math.floor(hash01('falskt-spor-hva', key) * FAKE_TRACES.length)];
 }
+/** Sporet teller bare hvis snokeren tok noe eller tuklet med noe; snoket du bare, ligger det ikke noe spor. */
+const traceCounts = (tr: TraceRow) =>
+  (JSON.parse(tr.taken) as Taken).length > 0 || itemsOf(tr.stall_id).some((i) => i.tamper && tamperOf(i.id)?.by === tr.snooper_stall_id);
 const traceAt = (stallId: number, t: number, x: number, y: number) =>
-  one<TraceRow>(
-    db.prepare('SELECT * FROM snoop_traces WHERE stall_id = ? AND x = ? AND y = ? AND resolved = 0 AND created_at > ? ORDER BY id LIMIT 1'),
+  all<TraceRow>(
+    db.prepare('SELECT * FROM snoop_traces WHERE stall_id = ? AND x = ? AND y = ? AND resolved = 0 AND created_at > ? ORDER BY id'),
     stallId,
     x,
     y,
     t - TRACE_HOURS * HOUR,
-  );
+  ).find(traceCounts);
 
 function parseLook(json: string | null | undefined): Look {
   try {
