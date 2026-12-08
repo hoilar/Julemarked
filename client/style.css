@@ -1497,7 +1497,7 @@ body:has(.world) #toast.show { transform: translate(-50%, 0); opacity: 1; }
 .plug-choice { font-size: 1rem; padding: 0.5rem 0.9rem; }
 
 /* Maskiner med programmer (bake-, strikke-, dekormaskin) */
-.maker-progs { display: flex; flex-wrap: wrap; gap: 0.35cqw; max-width: 34cqw; }
+.maker-progs { display: grid; grid-auto-flow: column; gap: 0.35cqw; align-content: start; }
 .oil-row { font-size: 0.85cqw; color: #f5d9b0; margin: 0.3cqw 0; }
 .glaze-menu { margin: 8px 0; }
 .glaze-menu .glaze-btn { display: block; width: 100%; margin: 4px 0; text-align: left; }
@@ -2015,16 +2015,28 @@ body.night .table-front::after { background: rgba(20, 30, 90, 0.28); }
 .paper-praise li.bad { font-style: normal; font-weight: bold; color: #8a1c1c; }
 
 /* Batteriplassen og modulplassen side om side i maskinvinduene. */
-.slot-row { display: flex; gap: 0.5cqw; align-items: stretch; }
-.slot-row .cell-slot { flex: 1; }
-.module-slot { flex: 1; display: flex; align-items: center; gap: 0.6cqw; padding: 0.3cqw 0.4cqw; border-radius: 0.4cqw; background: rgba(0, 0, 0, 0.25); color: #f5d9b0; font-size: max(9px, 0.75cqw); }
+/* Batteriet og modulplassene på én lav rad; hva modulene gjør står i hjelpeteksten og i den korte lista. */
+.slot-row { display: flex; gap: 0.5cqw; align-items: center; padding: 0.3cqw 0.5cqw; border-radius: 0.4cqw; background: rgba(0, 0, 0, 0.25); color: #f5d9b0; font-size: max(9px, 0.75cqw); }
+.slot-row .machine-cell { flex: none; padding: 0; background: none; gap: 0.3cqw; }
+.slot-row .machine-cell small { font-size: max(9px, 0.7cqw); opacity: 0.85; }
+.slot-row .machine-cell small.draining { color: #f5d66a; opacity: 1; }
+.slot-sep { align-self: stretch; width: 1px; background: rgba(245, 217, 176, 0.2); }
+.module-slots { flex: none; display: flex; gap: 0.3cqw; }
+.module-slot { position: relative; display: flex; border-radius: 0.3cqw; }
+.module-slot.main .module-grid { box-shadow: 0 0 0 1px rgba(245, 217, 176, 0.35); }
 .module-grid.empty { background: repeating-linear-gradient(45deg, rgba(40, 90, 50, 0.35) 0 0.4cqw, rgba(28, 10, 6, 0.6) 0.4cqw 0.8cqw); border: 1px dashed rgba(245, 217, 176, 0.35); }
-.module-info { flex: 1; line-height: 1.25; }
-.module-slots { flex: 2; display: flex; gap: 0.3cqw; }
-.module-slots .module-slot { flex-direction: column; align-items: center; text-align: center; gap: 0.25cqw; }
-.module-slots .module-slot.main { background: rgba(0, 0, 0, 0.35); }
-.module-slots .module-info { font-size: max(9px, 0.65cqw); }
-.module-slot.closed { opacity: 0.55; }
+.module-slot.closed .module-grid.empty { background: rgba(0, 0, 0, 0.3); border-color: rgba(245, 217, 176, 0.18); }
+.module-slot.closed .module-grid.empty::before { content: '🔒'; position: absolute; inset: 0; display: grid; place-items: center; font-size: max(10px, 0.9cqw); opacity: 0.6; pointer-events: none; }
+.module-names { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.15cqw 0.4cqw; line-height: 1.3; }
+.module-names i { font-style: normal; opacity: 0.5; }
+.module-names .dead { text-decoration: line-through; opacity: 0.6; }
+/* Start/stopp, (kjelen: styrke) og linja på én rad. */
+.run-row { margin: 0.3cqw 0 0.1cqw; }
+.run-row .work-bar { flex: 1; flex-direction: row; align-items: center; gap: 0.5cqw; margin: 0; min-width: 0; }
+.run-row .work-bar .maker-bar { flex: 1; width: auto; }
+.run-row .work-bar small { flex: none; white-space: nowrap; }
+.pot-status i { font-style: normal; opacity: 0.5; }
+.oil-note { white-space: nowrap; }
 /* Modul som ikke virker (ingen utvidelse, tomt batteri, samme effekt eller turbo + strømsparing): krysset over. */
 .module-grid.dead { position: relative; }
 .module-grid.dead::after { content: ''; position: absolute; inset: 0; pointer-events: none; background:

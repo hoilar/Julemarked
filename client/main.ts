@@ -3003,48 +3003,62 @@ function kettlePanel(s: GameState, k: Item, n: number): string {
       <div class="pot-arrow">${hot ? '🔥' : '➜'}</div>
       ${grid('pot_out', KETTLE.output, 'Ferdig')}
     </div>
-    <div class="slot-row">${cellView(s, k)}${moduleView(s, k)}</div>
-    <div class="pot-controls">
+    ${slotRow(s, k)}
+    <div class="pot-controls run-row">
       <button class="pot-power ${st.on ? 'on' : ''}" data-action="kettle-power" data-kettle="${k.id}" aria-pressed="${st.on}" title="${st.on ? 'Slå av' : 'Slå på'}">⏻</button>
       ${[1, 2, 3, 4]
         .map((l) => `<button class="pot-level ${st.level === l ? 'on' : ''}" data-action="kettle-level" data-kettle="${k.id}" data-level="${l}" aria-pressed="${st.level === l}">${l}</button>`)
         .join('')}
+      ${nextBar(st.on && hot && !feedProblem(k, stall) && itemsIn(s.me.items, 'pot_in', k.id).length > 0 && (st.progress ?? 0) < 1, st.progress ?? 0, machineRate(s.me.items, k), 'Neste porsjon')}
     </div>
-    ${nextBar(st.on && hot && !feedProblem(k, stall) && itemsIn(s.me.items, 'pot_in', k.id).length > 0 && (st.progress ?? 0) < 1, st.progress ?? 0, machineRate(s.me.items, k), 'Neste porsjon')}
     <div class="pot-status">${plugIcon(k, stall)}<span>${status}</span></div>
   </div>`;
 }
 
+/** Kort navn på effekten til modullista i maskinvinduet. */
+const MODULE_SHORT: Record<string, string> = {
+  turbo: 'Turbo', sparing: 'Strømsparing', langtid: 'Langtid', termostat: 'Termostat', hvile: 'Hvile',
+  utmating: 'Utmating', innmating: 'Innmating', autobretting: 'Posebretting', gripearm: 'Gripearm',
+};
+/** Rutestørrelsen i modulplassene (mindre enn i eskene, så raden blir lav). */
+const MODULE_CELL = 1.45;
+
 /**
  * Modulplassene på en maskin: maskinens egen i midten, og én på hver side som virker med en modulutvidelse
- * (med strøm) rett inntil den siden. En modul som ikke virker, er krysset over. Hver plass er et eget 2×2-rutenett
- * (data-xoff gir x i hele 6×2-feltet).
+ * (med strøm) rett inntil den siden. En modul som ikke virker, er krysset over; en plass uten utvidelse har en lås.
+ * Hver plass er et eget lite 2×2-rutenett (data-xoff gir x i hele 6×2-feltet). Hva modulen gjør, står i hjelpeteksten.
  */
 function moduleView(s: GameState, m: Item): string {
   const items = s.me.items;
   const w = MODULE_SLOT_W;
+  const names: string[] = [];
   const slots = (['left', 'main', 'right'] as const).map((slot, n) => {
     const ext = slot === 'main' ? undefined : extensionAt(items, m, slot);
     const inSlot = itemsIn(items, 'module', m.id).filter((i) => moduleSlotOf(i.x) === slot);
     const it = inSlot[0];
     const problem = it ? moduleProblem(items, m, it) : null;
-    const mod = it && !problem ? MODULE_BY_ID[it.typeId] : undefined;
+    const mod = it ? MODULE_BY_ID[it.typeId] : undefined;
     const closed = slot !== 'main' && !ext;
-    const text = it ? (problem ?? (mod ? moduleEffectText(mod) : '')) : slot === 'main' ? 'Modulplass' : ext ? 'Ledig plass' : 'Trenger utvidelse';
     const side = slot === 'left' ? 'venstre' : 'høyre';
-    const tip =
-      slot === 'main'
+    if (mod) names.push(`<span class="${problem ? 'dead' : ''}" title="${esc(problem ?? moduleEffectText(mod))}">${mod.emoji} ${esc(MODULE_SHORT[mod.effect] ?? mod.name)}</span>`);
+    const tip = mod
+      ? `${mod.name}: ${problem ?? moduleEffectText(mod)}`
+      : slot === 'main'
         ? 'Maskinens egen modulplass. Dra en maskinmodul hit (Klas Olsen har dem).'
-        : `Ekstra modulplass. Virker når en modulutvidelse med ladet batteri står rett inntil ${side} side av maskinen under disken.`;
+        : ext
+          ? `Ekstra modulplass på ${side} side. Dra en maskinmodul hit.`
+          : `🔒 Trenger modulutvidelse: sett en modulutvidelse med ladet batteri rett inntil ${side} side av maskinen.`;
+    // Modulens egen hjelpetekst (navnet) byttes ut med hva den gjør.
+    const view = inSlot.map((i) => gridItemView({ ...i, x: i.x - n * w }, w, MODULE_GRID.rows).replace(/title="[^"]*"/, `title="${esc(tip)}"`)).join('');
     return `<div class="module-slot ${slot} ${closed ? 'closed' : ''}" title="${esc(tip)}">
-      <div class="grid box-grid module-grid ${it ? '' : 'empty'} ${problem ? 'dead' : ''}" data-grid="module" data-box="${m.id}" data-xoff="${n * w}" style="width:${w * BOX_CELL}cqw;height:${MODULE_GRID.rows * BOX_CELL}cqw;--cols:${w};--rows:${MODULE_GRID.rows}">
-        ${inSlot.map((i) => gridItemView({ ...i, x: i.x - n * w }, w, MODULE_GRID.rows)).join('')}
-      </div>
-      <span class="module-info">${esc(text)}</span>
+      <div class="grid box-grid module-grid ${it ? '' : 'empty'} ${problem ? 'dead' : ''}" data-grid="module" data-box="${m.id}" data-xoff="${n * w}" style="width:${w * MODULE_CELL}cqw;height:${MODULE_GRID.rows * MODULE_CELL}cqw;--cols:${w};--rows:${MODULE_GRID.rows}">${view}</div>
     </div>`;
   });
-  return `<div class="module-slots">${slots.join('')}</div>`;
+  return `<div class="module-slots">${slots.join('')}</div><div class="module-names">${names.join('<i>·</i>') || '<span class="muted">Ingen moduler</span>'}</div>`;
 }
+
+/** Raden under rutenettene: batteriplassen og modulplassene. */
+const slotRow = (s: GameState, m: Item) => `<div class="slot-row">${cellView(s, m)}<span class="slot-sep"></span>${moduleView(s, m)}</div>`;
 
 /** Modulutvidelsen: batteriplassen og hvilken maskin den står inntil. */
 function extensionPanel(s: GameState, e: Item, n: number): string {
@@ -3084,11 +3098,12 @@ function cellView(s: GameState, m: Item): string {
     : src === 'battery'
       ? `Går på batteri · ${pct} % · ca. ${Math.max(0, Math.floor((b.charge ?? 0) / Math.max(0.1, machineKw(m, s.me.items))))} t igjen`
       : `Reserve · ${pct} %`;
-  return `<div class="cell-slot" title="Dra et batteri hit. Maskinen bruker det når den ikke får strøm fra grenuttaket.">
+  const tip = b ? `Batteri: ${text}. Maskinen bruker det når den ikke får strøm fra grenuttaket.` : 'Batteriplass: dra et batteri hit. Maskinen bruker det når den ikke får strøm fra grenuttaket.';
+  return `<div class="cell-slot machine-cell" title="${esc(tip)}">
     <div class="grid box-grid cell-grid ${b ? '' : 'empty'}" data-grid="cell" data-box="${m.id}" style="width:${BOX_CELL}cqw;height:${BOX_CELL}cqw;--cols:1;--rows:1">
       ${itemsIn(s.me.items, 'cell', m.id).map((i) => gridItemView(i, CELL_GRID.cols, CELL_GRID.rows)).join('')}
     </div>
-    ${b ? `<div class="cell-info"><div class="cell-bar ${src === 'battery' ? 'draining' : ''}"><span style="width:${pct}%"></span></div><span>🔋 ${text}</span></div>` : ''}
+    ${b ? `<small class="${src === 'battery' ? 'draining' : ''}">${src === 'battery' ? '⚡' : ''}${pct} %</small>` : ''}
   </div>`;
 }
 
@@ -3420,10 +3435,13 @@ function makerPanel(s: GameState, m: Item, n: number): string {
   const bar = working
     ? workBar({ from, to }, 0, `Ferdig ca. kl. ${hhmm(to)}`)
     : workBar(null, (done / prog.hours) * 100, done > 0 && done < prog.hours ? `${doneText(done)} · står stille` : '');
-  const oilRow = def.oil
-    ? `<div class="oil-row" title="Én flaske olje holder til ${def.oil.portions} porsjoner. Legg en flaske i råvarefeltet; den fylles på når gryta er tom.">
-        🫗 Olje: ${oilLeft > 0 ? `${oilLeft} av ${def.oil.portions} porsjoner` : inside.some((i) => i.typeId === oilId) ? 'tom – fylles fra flaska' : 'tom – legg en flaske olje i råvarefeltet'}</div>`
+  const oilNote = def.oil
+    ? `<span class="oil-note" title="Én flaske olje holder til ${def.oil.portions} porsjoner. Legg en flaske i råvarefeltet; den fylles på når gryta er tom.">🫗 ${
+        oilLeft > 0 ? `olje ${oilLeft}/${def.oil.portions}` : inside.some((i) => i.typeId === oilId) ? 'olje tom – fylles fra flaska' : 'olje tom – legg en flaske i råvarefeltet'
+      }</span>`
     : '';
+  // Programknappene står i en kolonne til venstre for råvarene, like høy som råvarefeltet.
+  const progRows = Math.max(1, Math.floor((def.input.rows * BOX_CELL) / 3.9));
   if (!panelPos.has(m.id)) {
     const w = (def.input.cols + def.output.cols) * BOX_CELL + 6;
     const h = (def.input.rows * BOX_CELL + 21) * 1.5;
@@ -3435,17 +3453,18 @@ function makerPanel(s: GameState, m: Item, n: number): string {
   <div class="box-panel kettle-panel maker-panel ${hot ? 'hot' : ''}" data-panel="${m.id}" style="left:${pos.x}%;top:${pos.y}%;z-index:${20 + n}">
     <div class="box-head" data-panel-head title="Dra for å flytte"><span>${icon(ITEM_TYPES[m.typeId])} ${esc(entryName(itemSocket(m.typeId, m.id), s.me.items).name)}</span><button class="small ghost" data-action="close-box" data-panel-key="${m.id}" aria-label="Lukk">✕</button></div>
     <div class="pot-grids">
+      ${known.length ? `<div class="pot-col"><div class="pot-label">Lager</div><div class="maker-progs" style="grid-template-rows:repeat(${progRows}, auto)">${programs}</div></div>` : ''}
       ${grid('pot_in', def.input, 'Råvarer')}
       <div class="pot-arrow">${hot && ready ? def.emoji : '➜'}</div>
       ${grid('pot_out', def.output, 'Ferdig')}
     </div>
-    <div class="maker-progs">${programs}</div>${oilRow}
-    <div class="slot-row">${cellView(s, m)}${moduleView(s, m)}</div>
-    <div class="pot-controls">
+    ${known.length ? '' : programs}
+    ${slotRow(s, m)}
+    <div class="pot-controls run-row">
       <button class="pot-power ${st.on ? 'on' : ''}" data-action="maker-power" data-maker="${m.id}" aria-pressed="${st.on}" title="${st.on ? 'Slå av' : 'Slå på'}">⏻</button>
+      ${bar}
     </div>
-    ${bar}
-    <div class="pot-status">${plugIcon(m, stall)}<span>${status}</span></div>
+    <div class="pot-status">${plugIcon(m, stall)}<span>${status}</span>${oilNote ? `<i>·</i>${oilNote}` : ''}</div>
   </div>`;
 }
 
@@ -3486,11 +3505,11 @@ function folderPanel(s: GameState, m: Item, n: number): string {
       <div class="pot-arrow">➜</div>
       ${grid('pot_out', def.output, shred ? 'Mikroplast' : 'Ferdig')}
     </div>
-    <div class="slot-row">${cellView(s, m)}${moduleView(s, m)}</div>
-    <div class="pot-controls">
+    ${slotRow(s, m)}
+    <div class="pot-controls run-row">
       <button class="fold-run ${on ? 'on' : ''}" data-action="folder-power" data-folder="${m.id}" aria-pressed="${on}">${on ? 'Stopp' : shred ? 'Makuler' : 'Brett sammen'}</button>
+      ${nextBar(on && hot && !feedProblem(m, stall) && !inputEmpty && (m.folder?.progress ?? 0) < 1, m.folder?.progress ?? 0, machineRate(s.me.items, m), shred ? 'Makulerer neste' : 'Neste pose ferdig')}
     </div>
-    ${nextBar(on && hot && !feedProblem(m, stall) && !inputEmpty && (m.folder?.progress ?? 0) < 1, m.folder?.progress ?? 0, machineRate(s.me.items, m), shred ? 'Makulerer neste' : 'Neste pose ferdig')}
     <div class="pot-status">${plugIcon(m, stall)}<span>${status}</span></div>
   </div>`;
 }
@@ -3542,11 +3561,11 @@ function kasterPanel(s: GameState, m: Item, n: number): string {
       <div class="pot-arrow">⬆️</div>
       <div class="pot-col kaster-info">${info}</div>
     </div>
-    <div class="slot-row">${cellView(s, m)}${moduleView(s, m)}</div>
-    <div class="pot-controls">
+    ${slotRow(s, m)}
+    <div class="pot-controls run-row">
       <button class="fold-run ${on ? 'on' : ''}" data-action="folder-power" data-folder="${m.id}" aria-pressed="${on}">${on ? 'Stopp' : 'Start'}</button>
+      ${nextBar(on && hot && !feedProblem(m, stall) && !!source && !stuck, m.folder?.progress ?? 0, machineRate(items, m), 'Neste vare opp')}
     </div>
-    ${nextBar(on && hot && !feedProblem(m, stall) && !!source && !stuck, m.folder?.progress ?? 0, machineRate(items, m), 'Neste vare opp')}
     <div class="pot-status">${plugIcon(m, stall)}<span>${status}</span></div>
   </div>`;
 }
@@ -5468,12 +5487,12 @@ function salesBookView(s: GameState, it: Item, t: { name: string; emoji: string;
     <small class="book-note">Erfaringen teller bare når boka ligger i boden.</small></div>`;
 }
 
-/** Varene på bordet ditt slik stamkundene ser dem: pris og om det finnes en hjemmelaget. */
-function counterOffers(s: GameState): CounterOffer[] {
+/** Varene på bordet ditt slik stamkundene ser dem: pris og om det finnes en hjemmelaget. `who`: stamkunden (eget hus). */
+function counterOffers(s: GameState, who?: Character): CounterOffer[] {
   const out = new Map<string, CounterOffer>();
   for (const i of s.me.items) {
     if (i.place !== 'counter' || !PRODUCT_BY_ID[i.typeId]) continue;
-    if (i.typeId === GINGER_HOUSE && i.boxName) continue; // navn på taket: bestilt av noen andre
+    if (i.typeId === GINGER_HOUSE && i.boxName && !(who && orderNameOk(who, i.boxName))) continue; // navn på taket: bestilt av noen andre
     const o = out.get(i.typeId) ?? { productId: i.typeId, price: myPrice(s, i.typeId), homemade: false };
     if (i.label === 'home' || i.label === 'forged') o.homemade = true;
     out.set(i.typeId, o);
@@ -5487,7 +5506,7 @@ function counterOffers(s: GameState): CounterOffer[] {
 function regularView(s: GameState, visitId: string, charId: string): string {
   const c = CHARACTER_BY_ID[charId];
   if (!c) return '';
-  const want = regularWants(c, counterOffers(s));
+  const want = regularWants(c, counterOffers(s, c));
   const max = c.budget?.[1];
   const tags =
     (c.likes ?? []).map((k) => `<span class="cust-tag like">${categoryLabel(k)}</span>`).join('') +

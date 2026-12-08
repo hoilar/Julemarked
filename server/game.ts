@@ -974,6 +974,9 @@ function priceOf(prices: Record<string, number>, productId: string, homemade = f
   return priceIn(prices, productId, homemade);
 }
 
+/** Et pepperkakehus med navn på taket er bestilt av noen: det selges ikke til vanlige kunder. */
+const reservedHouse = (i: Item) => i.typeId === GINGER_HOUSE && !!i.boxName;
+
 /** Står det en hjemmelaget (eller en med «Hjemmelaget» skrevet på) av varen på bordet? */
 function homemadeOnCounter(stallId: number, productId: string): boolean {
   return !!one(
@@ -1343,7 +1346,7 @@ function leadsFor(market: MarketRow, s: StallRow, t: number): Lead[] {
   const used = new Set(
     all<{ lead: string }>(db.prepare('SELECT lead FROM leads_used WHERE stall_id = ? AND lead LIKE ?'), s.id, `${start}:%`).map((r) => r.lead),
   );
-  const onTable = [...new Set(itemsOf(s.id).filter((i) => i.place === 'counter' && PRODUCT_BY_ID[i.typeId] && !isLuguber(i.typeId)).map((i) => i.typeId))];
+  const onTable = [...new Set(itemsOf(s.id).filter((i) => i.place === 'counter' && PRODUCT_BY_ID[i.typeId] && !isLuguber(i.typeId) && !reservedHouse(i)).map((i) => i.typeId))];
   const base = LAYOUT[s.slot_index].traffic * (HOUR_CURVE[parts.hour] ?? 1) * seasonFactor(seasonDay(parts)) * reputationCrowd(s.reputation);
   const out: Lead[] = [];
   for (const pid of onTable) {
@@ -1404,7 +1407,7 @@ export function helpBrowser(player: PlayerRow, leadId: string, productId: string
     const wait = Math.max(5 * 60_000, 5 * 60_000 * market.speed);
     if (!lead || t < lead.from - 60_000 || t > lead.until + wait) throw new GameError('Kunden har gått videre.');
     const items = itemsOf(stall.id);
-    const onTable = [...new Set(items.filter((i) => i.place === 'counter' && PRODUCT_BY_ID[i.typeId] && !isLuguber(i.typeId)).map((i) => i.typeId))];
+    const onTable = [...new Set(items.filter((i) => i.place === 'counter' && PRODUCT_BY_ID[i.typeId] && !isLuguber(i.typeId) && !reservedHouse(i)).map((i) => i.typeId))];
     if (!onTable.includes(productId)) throw new GameError('Den varen står ikke på bordet.');
     db.prepare('INSERT INTO leads_used (stall_id, lead) VALUES (?, ?)').run(stall.id, lead.id);
     const want = browseWant(lead.id, onTable)!;
@@ -5901,9 +5904,11 @@ export function sellToRegular(player: PlayerRow, visitId: string, productId: str
     const c = CHARACTER_BY_ID[here.id];
     const p = PRODUCT_BY_ID[productId];
     if (!c || !p) throw new GameError('Ukjent vare.');
-    const homemade = homemadeOnCounter(stall.id, p.id);
+    // Et pepperkakehus med stamkundens eget navn på er til hen (de andre husene med navn er ikke til salgs).
+    const ownHouse = p.id === GINGER_HOUSE ? itemsOf(stall.id).find((i) => i.place === 'counter' && reservedHouse(i) && orderNameOk(c, i.boxName)) : undefined;
+    const homemade = ownHouse ? ownHouse.label === 'home' || ownHouse.label === 'forged' : homemadeOnCounter(stall.id, p.id);
     const price = priceOf(pricesOf(stall.id), p.id, homemade); // hen tar en hjemmelaget når det finnes
-    const onCounter = all(q.counterUnits, stall.id, p.id, 1).length > 0; // et hus med navn på er ikke til salgs
+    const onCounter = !!ownHouse || all(q.counterUnits, stall.id, p.id, 1).length > 0;
     if (!onCounter) throw new GameError(`Det er ingen ${p.name.toLowerCase()} på bordet.`);
     if (!regularLikes(c, { productId: p.id, price, homemade })) throw new GameError(`Det vil ikke ${c.name} ha.`);
     const max = c.budget?.[1] ?? Infinity;
@@ -5926,8 +5931,9 @@ export function sellToRegular(player: PlayerRow, visitId: string, productId: str
       event(market, player.id, t, `🙅 ${c.name}: ${c.lines?.no ?? '«Nei takk.»'}`);
       return { sold: false, amount: 0, txId: 0, line: c.lines?.no ?? '' };
     }
-    // «Bare hjemmelaget»: ta en hjemmelaget. Ellers den første som ligger der.
-    const took = takeFromCounter(stall.id, p.id, 1, homemade);
+    // «Bare hjemmelaget»: ta en hjemmelaget. Ellers den første som ligger der. Huset med navnet hennes først.
+    if (ownHouse) q.deleteItem.run(ownHouse.id);
+    const took = ownHouse ? 1 : takeFromCounter(stall.id, p.id, 1, homemade);
     if (!took) throw new GameError(`Det er ingen ${p.name.toLowerCase()} igjen på bordet.`);
     const cash = Math.random() < CASH_SHARE;
     const fee = cash ? 0 : Math.round(amount * PAYMENT_FEE);
