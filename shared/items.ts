@@ -3,7 +3,7 @@
 import { findFree, fits, type GridSize, type Rect } from './grid.ts';
 import { MAKER_BY_ID, MODULE_GRID, MODULE_SLOT_W, PRIZE_GRID, isPrizeItem, PRIZE_BOX, PRODUCT_BY_ID, moduleSlotOf } from './products.ts';
 import { extensionAt, moduleFits, moduleFitsText } from './modules.ts';
-import { COOKIE_BOX, COOKIE_SORTS, PLASTIC_BOX, CELL_GRID, FOLDER_BY_ID, FOLD_OUTPUT, PHONE, FUSE, fuseboxKind, isFusebox, FUSE_GRID, MAIL_GRID, NEWSPAPER, COUNTER_GRID, ITEM_TYPES, NAIL_GRID, STORAGE_GRID, TRASH_GRID, WANTED } from './products.ts';
+import { COOKIE_BOX, COOKIE_SORTS, PLASTIC_BOX, CELL_GRID, DEVCELL_GRID, FOLDER_BY_ID, FOLD_OUTPUT, PHONE, FUSE, fuseboxKind, isFusebox, FUSE_GRID, MAIL_GRID, NEWSPAPER, COUNTER_GRID, ITEM_TYPES, NAIL_GRID, STORAGE_GRID, TRASH_GRID, WANTED } from './products.ts';
 import type { Item, MarketSlot, Place } from './types.ts';
 import { BACKPACK, CAR_BY_ID } from './car.ts';
 import { NO_WALL, onShelf, WALL_GRID, WALL_KINDS, type WallState } from './wall.ts';
@@ -54,6 +54,7 @@ export function gridOf(items: Item[], street: Street, place: Place, boxId: numbe
   if (place === 'prize') return PRIZE_GRID;
   if (place === 'trash') return TRASH_GRID;
   if (place === 'nail') return NAIL_GRID;
+  if (place === 'devcell') return DEVCELL_GRID; // batteriplassene til klokka og høyttalerne
   if (place === 'mail') return MAIL_GRID;
   if (place === 'carry') return CARRY_GRID;
   const box = items.find((i) => i.id === boxId);
@@ -66,7 +67,7 @@ export function gridOf(items: Item[], street: Street, place: Place, boxId: numbe
   }
   if (place === 'fuse') return t && fuseboxKind(t.id) === 'screw' ? FUSE_GRID : null; // bare boksen med skrusikringer
   // Batteriplass: maskinene, og elbilen (ID Fuzz).
-  if (place === 'cell') return t?.kind === 'kettle' || t?.kind === 'folder' || t?.kind === 'maker' || t?.kind === 'extension' || CAR_BY_ID[t?.id ?? '']?.fuel === 'batteri' ? CELL_GRID : null;
+  if (place === 'cell') return t?.kind === 'kettle' || t?.kind === 'folder' || t?.kind === 'maker' || t?.kind === 'extension' || t?.kind === 'player' || CAR_BY_ID[t?.id ?? '']?.fuel === 'batteri' ? CELL_GRID : null;
   // Modulplass: kjele, brette- og makuleringsmaskin og program-maskinene.
   if (place === 'module') return t?.kind === 'kettle' || t?.kind === 'folder' || t?.kind === 'maker' ? MODULE_GRID : null;
   if (t?.kind === 'charger' || t?.kind === 'player') return place === 'pot_in' ? t.input : null;
@@ -286,7 +287,7 @@ export function placementError(items: Item[], street: Street, item: { id?: numbe
   if (cur && cur.place === 'box' && lockedSafe(cur.boxId) && !(spot.place === 'box' && spot.boxId === cur.boxId)) return 'Safen er låst.';
   if (t.kind === 'container' && t.safe && spot.place === 'box') return 'Safen får ikke plass i en eske.';
   if (t.id === PHONE && (spot.place === 'pot_in' || spot.place === 'pot_out')) return 'Telefonen hører ikke hjemme i en maskin.';
-  if (spot.place === 'cell' && t.kind !== 'battery') return 'Her passer bare et batteri.';
+  if ((spot.place === 'cell' || spot.place === 'devcell') && t.kind !== 'battery') return 'Her passer bare et batteri.';
   if (spot.place === 'module') {
     if (t.kind !== 'module') return 'Her passer bare en maskinmodul.';
     const machine = items.find((i) => i.id === spot.boxId);

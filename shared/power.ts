@@ -6,7 +6,7 @@
 //   «kjele:12»            apparat som er en gjenstand (kjele, posebretter …)
 //   «grenuttak:7»         et ekstra grenuttak – bare i grenuttaket på stolpen, ikke i hverandre
 //   «tidsur:9»            et tidsur – som et grenuttak, men kontaktene gir bare strøm mellom to klokkeslett
-import { BLOWN_FUSE, FOLDER_BY_ID, capacityOf, isBattery, CHARGER, CHARGE_KW, DEVICES, FOLDER_KW, fuseboxKind, isFusebox, MAKER_BY_ID, ITEM_TYPES, KETTLE_KW_PER_LEVEL, STRIP, STRIP_SOCKETS, TIMER, TIMER_DEFAULT, TIMER_SOCKETS, isStripType, socketEntry } from './products.ts';
+import { BATTERY_DEVICES, BLOWN_FUSE, FOLDER_BY_ID, capacityOf, isBattery, CHARGER, CHARGE_KW, DEVICES, FOLDER_KW, fuseboxKind, isFusebox, MAKER_BY_ID, ITEM_TYPES, KETTLE_KW_PER_LEVEL, STRIP, STRIP_SOCKETS, TIMER, TIMER_DEFAULT, TIMER_SOCKETS, isStripType, socketEntry } from './products.ts';
 import { osloParts } from './clock.ts';
 import { isTrashed, isUndelivered } from './items.ts';
 import type { Item, Power } from './types.ts';
@@ -179,6 +179,15 @@ export function cleanEntry(entry: string | null, items: Item[]): string | null {
 export function batteryIn(items: Item[], machineId: number): Item | undefined {
   return items.find((i) => i.place === 'cell' && i.boxId === machineId && isBattery(i.typeId));
 }
+
+/** Batteriet i batteriplassen til et apparat som henger på boden (klokka, høyttalerne). */
+export function deviceBattery(items: Item[], deviceId: string): Item | undefined {
+  const x = (BATTERY_DEVICES as readonly string[]).indexOf(deviceId);
+  if (x < 0) return undefined;
+  return items.find((i) => i.place === 'devcell' && i.x === x && isBattery(i.typeId));
+}
+/** Har apparatet et batteri med strøm igjen? */
+export const deviceBatteryCharged = (items: Item[], deviceId: string) => (deviceBattery(items, deviceId)?.charge ?? 0) > 0.001;
 
 /** Batteriene i en ladestasjon som ikke er fulle. */
 export function chargingIn(items: Item[], chargerId: number): Item[] {

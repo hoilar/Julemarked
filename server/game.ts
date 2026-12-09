@@ -199,6 +199,9 @@ import {
   poweredEntries,
   stripSockets,
   totalKw,
+  batteryIn,
+  deviceBattery,
+  deviceBatteryCharged,
 } from '../shared/power.ts';
 import type { BillView, GameState, Item, LeaderRow, MarketSlot, Paper, Place, Power, ShopView } from '../shared/types.ts';
 import type { SnoopResult, SnoopView, StallPublic } from '../shared/types.ts';
@@ -268,7 +271,7 @@ import { BURNT, cookPlan, knownRecipes } from '../shared/recipes.ts';
 import { findFree, fits, type GridSize } from '../shared/grid.ts';
 import { LANGTID, TERMOSTAT, TURBO, batteryInputsReady, drainingExtensions, innmatingPlan, kasterCandidates, kasterSource, machineRate, machineWaiting, moduleWith } from '../shared/modules.ts';
 import type { Module } from '../shared/products.ts';
-import { CASSETTE_PLAYER, SPEAKERS, TAPE_BY_ID, TAPE_SALAD } from '../shared/products.ts';
+import { BATTERY_DEVICES, CASSETTE_PLAYER, SPEAKERS, TAPE_BY_ID, TAPE_SALAD } from '../shared/products.ts';
 import { EAT_CHANCE, NEIGHBOUR_HIT, PIRATE_FINE, PIRATE_REP_HIT, musicBoost, playerReady, songOf, tapeIn } from '../shared/music.ts';
 import { hash01 } from '../shared/hash.ts';
 import { ACCOUNTS, ACCOUNT_BY_KIND, CREDIT_RATE, SAVINGS_RATE, XMAS_PAYOUT_DAY, XMAS_RATE, creditLimit, pctText, xmasOpen, type StoredAccount } from '../shared/bank.ts';
@@ -2967,7 +2970,7 @@ export function loupeCell(player: PlayerRow, x: number, y: number): { found: boo
 
 /** Flytter én gjenstand til et nytt sted (lager, bord eller eske). En eske tar med seg innholdet. */
 export function moveItem(player: PlayerRow, itemId: number, place: Place, boxId: number | null, x: number, y: number) {
-  if (!['storage', 'counter', 'box', 'trash', 'pot_in', 'pot_out', 'nail', 'cell', 'module', 'fuse', 'mail', 'carry', 'wall', 'prize'].includes(place)) throw new GameError('Ugyldig sted.');
+  if (!['storage', 'counter', 'box', 'trash', 'pot_in', 'pot_out', 'nail', 'cell', 'module', 'fuse', 'mail', 'carry', 'wall', 'prize', 'devcell'].includes(place)) throw new GameError('Ugyldig sted.');
   const stall = myStall(player);
   const items = itemsOf(stall.id);
   const item = items.find((i) => i.id === itemId);
@@ -2980,6 +2983,8 @@ export function moveItem(player: PlayerRow, itemId: number, place: Place, boxId:
   if (spot.place === 'carry' && spot.x < 2 && isTwoHanded(item.typeId)) spot.x = 0; // begge hendene
   const err = placementError(items, streetOf(stall.id), item, spot, parseWall(stall.wall));
   if (err) throw new GameError(err);
+  if (spot.place === 'devcell' && !powerOf(stall).devices.includes(BATTERY_DEVICES[spot.x]))
+    throw new GameError(`Du har ikke ${DEVICE_BY_ID[BATTERY_DEVICES[spot.x]]?.name.toLowerCase() ?? 'det apparatet'} på boden.`);
   const installing = isFusebox(item.typeId) && isTrashed(items, item) && spot.place !== 'trash';
   q.moveItem.run(spot.place, spot.boxId, spot.x, spot.y, item.id);
   if (installing) {
@@ -3652,6 +3657,23 @@ function batteryHour(market: MarketRow, s: StallRow, t: number, gridDown: boolea
     saveState(b.id, { charge: left });
     if (left <= 0.001) event(market, s.owner_id, t, `🪫 Batteriet i ${entryName(itemSocket(m.typeId, m.id), items).name.toLowerCase()} er tomt.`);
   }
+  // Kassettspilleren: tapper batteriet mens den spiller uten strøm fra nettet.
+  for (const p of items.filter((i) => i.typeId === CASSETTE_PLAYER.id && i.player?.on && !isTrashed(items, i) && !isUndelivered(items, i) && playerReady(items, i))) {
+    if (machineSource(power, items, p, gridDown) !== 'battery') continue;
+    const b = batteryIn(items, p.id)!;
+    const left = Math.max(0, Math.round(((b.charge ?? 0) - CASSETTE_PLAYER.kw) * 1000) / 1000);
+    saveState(b.id, { charge: left });
+    if (left <= 0.001) event(market, s.owner_id, t, '🪫 Batteriet i kassettspilleren er tomt.');
+  }
+  // Klokka og høyttalerne: batteriet tappes når de ikke får strøm fra nettet (høyttalerne bare mens det spilles).
+  for (const id of BATTERY_DEVICES) {
+    const b = deviceBattery(items, id);
+    if (!b || (b.charge ?? 0) <= 0.001 || deviceSource(market, s, t - HOUR / 2, id) !== 'battery') continue;
+    if (id === SPEAKERS && !musicAt(market, s, t - HOUR / 2)?.speakers) continue;
+    const left = Math.max(0, Math.round(((b.charge ?? 0) - DEVICE_BY_ID[id].kw) * 1000) / 1000);
+    saveState(b.id, { charge: left });
+    if (left <= 0.001) event(market, s.owner_id, t, `🪫 Batteriet i ${DEVICE_BY_ID[id].name.toLowerCase()} er tomt.`);
+  }
   // Modulutvidelsene: hver utvidelse med en modul som virker, tapper sitt eget batteri mens maskinen jobber.
   for (const m of machines) {
     if (machineWaiting(items, m)) continue;
@@ -3689,10 +3711,21 @@ function streetOutage(market: MarketRow, s: StallRow, t: number): { gridDown?: n
 
 /** Får et apparat som henger på boden (alarm, klokke) strøm akkurat nå, også med tanke på strømbrudd i gata? */
 function deviceOn(market: MarketRow, s: StallRow, t: number, id: string): boolean {
-  if (!runningDevices(s, itemsOf(s.id)).some((d) => d.id === id)) return false;
+  return deviceSource(market, s, t, id) !== null;
+}
+
+/** Strømbrudd i gata til boden akkurat nå? */
+function gridDownAt(market: MarketRow, s: StallRow, t: number): boolean {
   const outage = outageFor(market.id, currentEdition(t).key);
   const hour = osloParts(t).hour;
-  return !(outage && LAYOUT[s.slot_index].street === outage.street && hour >= outage.from && hour < outage.to);
+  return !!outage && LAYOUT[s.slot_index].street === outage.street && hour >= outage.from && hour < outage.to;
+}
+
+/** Hvor et apparat på boden får strøm fra: nettet, batteriet i batteriplassen (klokka, høyttalerne) eller ingenting. */
+function deviceSource(market: MarketRow, s: StallRow, t: number, id: string): 'grid' | 'battery' | null {
+  const items = itemsOf(s.id);
+  if (!gridDownAt(market, s, t) && runningDevices(s, items).some((d) => d.id === id)) return 'grid';
+  return powerOf(s).devices.includes(id) && deviceBatteryCharged(items, id) ? 'battery' : null;
 }
 
 /** Hvor mange kW boden trekker nå. */
@@ -4806,7 +4839,7 @@ function musicAt(market: MarketRow, s: StallRow, t: number) {
   );
   if (!p) return null;
   const tape = tapeIn(items, p.id)!;
-  const speakers = !gridDown && power.devices.includes(SPEAKERS) && poweredEntries(power, items).has(SPEAKERS);
+  const speakers = power.devices.includes(SPEAKERS) && ((!gridDown && poweredEntries(power, items).has(SPEAKERS)) || deviceBatteryCharged(items, SPEAKERS));
   return { player: p, tape: tape.tape, tapeItem: tape.item, speakers, song: songOf(tape.tape, s.id, Math.floor(t / HOUR)) };
 }
 

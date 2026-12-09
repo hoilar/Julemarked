@@ -727,6 +727,12 @@ export const CHARGE_KW = 0.5;
 export const CHARGE_EFFICIENCY = 0.8;
 /** Batteriplassen i en maskin. */
 export const CELL_GRID: GridSize = { cols: 1, rows: 1 };
+/**
+ * Apparater som henger på boden og kan gå på batteri når de ikke får strøm (strømbrudd, sikring, ikke i kontakten).
+ * Batteriet ligger på plassen «devcell», x = indeksen her.
+ */
+export const BATTERY_DEVICES = ['klokke', 'hoyttaleranlegg'] as const;
+export const DEVCELL_GRID: GridSize = { cols: BATTERY_DEVICES.length, rows: 1 };
 export const CASSETTE_PLAYER: Player = {
   kind: 'player',
   id: 'kassettspiller',
@@ -1361,7 +1367,7 @@ export const DEVICES: Device[] = [
     emoji: '📻',
     price: 199,
     kw: 0.05,
-    effect: 'Spiller én kassett. Litt flere kunder, mest nær jul. Samme sang hele dagen blir slitsomt. Kan spise båndet',
+    effect: 'Spiller én kassett. Litt flere kunder, mest nær jul. Samme sang hele dagen blir slitsomt. Kan spise båndet. Har batteriplass',
     item: 'kassettspiller',
   },
   {
@@ -1389,7 +1395,7 @@ export const DEVICES: Device[] = [
     emoji: '🔊',
     price: 899,
     kw: 0.3,
-    effect: 'Kobles til kassettspilleren: høy lyd og flere kunder. Naboene hører det også – og liker det ikke',
+    effect: 'Kobles til kassettspilleren: høy lyd og flere kunder. Naboene hører det også – og liker det ikke. Har batteriplass',
     image: '/art/maskiner/hoyttaleranlegg-av.png',
     speakers: true,
   },
@@ -1399,7 +1405,7 @@ export const DEVICES: Device[] = [
     emoji: '🕰️',
     price: 149,
     kw: 0.01,
-    effect: 'Viser spilltida på boden. Mister den strømmen, blinker den «00:00» til du stiller den',
+    effect: 'Viser spilltida på boden. Mister den strømmen, blinker den «00:00» til du stiller den. Har batteriplass',
     layers: { off: '/art/devices/klokke-av.png', on: '/art/devices/klokke-pa.png' }, // til venstre for alarmen
     image: '/art/devices/ikon-klokke.png',
   },

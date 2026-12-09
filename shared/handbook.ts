@@ -318,6 +318,7 @@ export const HANDBOOK: HandbookPage[] = [
       `- Ladestasjonen trekker ${kwh(CHARGE_KW)} kW per batteri som ikke er fullt, og fyller ${kwh(CHARGE_KW * CHARGE_EFFICIENCY)} kWh i timen. Litt går tapt som varme.`,
       '- I batteriplassen på en maskin går maskinen på batteri når den ikke får strøm fra grenuttaket, for eksempel i et strømbrudd.',
       '- Modulutvidelsene har også en batteriplass (se «Produksjon og oppskrifter»).',
+      '- Kassettspilleren har batteriplass, og det har digitalklokka og høyttaleranlegget også: trykk på klokka eller høyttalerne. Med batteri blinker ikke klokka etter et strømbrudd. Alarmen går bare på strøm.',
       '## Powerbank',
       '- Skriv «Powerbank» på et **fulladet** batteri med penn (trykk på batteriet), så blir det en powerbank du kan selge på bordet.',
       `- Den selges både på dagmarkedet og nattmarkedet, og den er helt lovlig. Kundene betaler rundt ${powerbankPrices[0]} for en Powerbank, ${powerbankPrices[1]} for en Powerbank+ og ${powerbankPrices[2]} for en Powerbank++.`,

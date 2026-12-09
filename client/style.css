@@ -2602,3 +2602,11 @@ body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 
 /* Opp-kasteren: mønsterplass og tekst om hva den legger på bordet */
 .kaster-panel .kaster-info { max-width: 16cqw; font-size: max(10px, 0.85cqw); color: #f5d9b0; justify-content: center; }
 .kaster-panel .kaster-info p { margin: 0 0 0.4cqw; }
+
+/* Batteriplassene til klokka og høyttalerne */
+.speaker.own { pointer-events: auto; cursor: pointer; }
+.devcell-list { list-style: none; margin: 0.3rem 0; padding: 0; display: grid; gap: 0.4rem; }
+.devcell-row { display: flex; align-items: center; gap: 0.5rem; }
+.devcell-row > span { display: flex; flex-direction: column; font-size: 0.8rem; }
+.devcell-row small { opacity: 0.8; }
+.player-panel .slot-row { margin-top: 0.3rem; }

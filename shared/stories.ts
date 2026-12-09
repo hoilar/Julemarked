@@ -65,7 +65,7 @@ export const STORIES: Story[] = [
         line: '«Hm. Den var nesten god. Jeg kommer tilbake, skal du se.»',
       },
       {
-        hint: 'Si ja når hun vil bestille en kakeboks med syv slag, og ha den klar (hjemmelaget, med navnet hennes) når hun henter.',
+        hint: 'Si ja når hun vil bestille en kakeboks med syv slag, og ha den klar (hjemmelaget) når hun henter. Du trenger ikke skrive navn på den.',
         on: { kind: 'levert' },
         line: '«Barnebarna kommer til å tro at jeg har bakt selv.»',
       },

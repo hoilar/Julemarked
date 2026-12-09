@@ -71,6 +71,7 @@ import {
   CHARGE_KW,
   CHARGE_EFFICIENCY,
   CELL_GRID,
+  BATTERY_DEVICES,
   MODULE_GRID,
   MODULE_SLOT_W,
   MODULE_BY_ID,
@@ -153,6 +154,8 @@ import spillbilder from './spillbilder.json';
 import { hideLoader, imagesIn, preloadInBackground, preloadWithBar, setLoader } from './loader.ts';
 import {
   batteryIn,
+  deviceBattery,
+  deviceBatteryCharged,
   chargingIn,
   machineKw,
   machineSource,
@@ -276,8 +279,8 @@ function markPhoneSeen(s: GameState) {
 let paperPos: { x: number; y: number } | null = null; // px fra øvre venstre hjørne, huskes
 let paperDrag: { dx: number; dy: number; el: HTMLElement } | null = null;
 // Åpne eske-/pose-vinduer (og søppelkassa). Rekkefølgen er stablingen: sist = øverst.
-type PanelKey = number | 'trash' | 'mail' | 'sort' | 'wall';
-const panelKeyOf = (v: string | undefined): PanelKey => (v === 'trash' || v === 'mail' || v === 'sort' || v === 'wall' ? v : Number(v));
+type PanelKey = number | 'trash' | 'mail' | 'sort' | 'wall' | 'devcells';
+const panelKeyOf = (v: string | undefined): PanelKey => (v === 'trash' || v === 'mail' || v === 'sort' || v === 'wall' || v === 'devcells' ? v : Number(v));
 let openPanels: PanelKey[] = [];
 const panelPos = new Map<PanelKey, { x: number; y: number }>(); // venstre/topp i % av scenen, huskes
 const isOpen = (k: PanelKey) => openPanels.includes(k);
@@ -435,7 +438,7 @@ async function refresh() {
     }
     if (state.me.stallId === null && screen.kind === 'stall') screen = { kind: 'map' };
     const items = state.me.items;
-    openPanels = openPanels.filter((k) => k === 'trash' || k === 'mail' || k === 'sort' || k === 'wall' || items.some((i) => i.id === k));
+    openPanels = openPanels.filter((k) => k === 'trash' || k === 'mail' || k === 'sort' || k === 'wall' || k === 'devcells' || items.some((i) => i.id === k));
   } catch (err) {
     if ((err as Error).message === 'Ikke innlogget.') {
       token = null;
@@ -1965,13 +1968,15 @@ function powerView(stall: StallPublic, own: boolean): string {
   // Apparater man eier, henger på boden; de lyser bare når de får strøm (kontakt, bryter, sikring).
   const items = own && state ? state.me.items : stall.counter;
   const powered = poweredEntries(power, items);
+  // Klokka og høyttalerne går på batteriet sitt når de ikke får strøm fra nettet.
+  const devOn = (id: string) => (power.gridDown === undefined && powered.has(id)) || (own && deviceBatteryCharged(items, id));
   const devices = power.devices
     .map((id) => DEVICE_BY_ID[id])
     .filter((d) => d?.layers) // kjelen er en gjenstand, ikke et lag
     .filter((d) => own || (d.id !== 'klokke' && d.id !== 'alarm')) // klokka og alarmen henger bak disken: synes ikke forfra
     .map((d) => {
       const running = powered.has(d.id);
-      if (d.id === 'klokke') return clockView(running, power.clockBlink, own);
+      if (d.id === 'klokke') return clockView(devOn('klokke'), power.clockBlink, own);
       const img = layer(running ? d.layers!.on : d.layers!.off, running);
       const shift = d.light ? SHIFT.lights : d.id === 'alarm' ? SHIFT.alarm : null;
       return shift ? `<div class="frame" style="${frameStyle(shift)}">${img}</div>` : img;
@@ -1989,7 +1994,7 @@ function powerView(stall: StallPublic, own: boolean): string {
     })
     .join('');
   const kwText = (n: number) => n.toString().replace('.', ',');
-  const speakers = power.devices.includes(SPEAKERS) ? speakersView(powered.has(SPEAKERS), stall.music) : '';
+  const speakers = power.devices.includes(SPEAKERS) ? speakersView(own ? devOn(SPEAKERS) : powered.has(SPEAKERS), stall.music, own) : '';
   const socketLabel = (i: number) => {
     const e = power.sockets[i];
     if (!e) return `Kontakt ${i + 1}: ledig – trykk for å plugge inn`;
@@ -2015,11 +2020,12 @@ function powerView(stall: StallPublic, own: boolean): string {
  * Høyttalerparet (ett bilde med begge) deles i to og henges på hver side av bodnavnskiltet under takbjelken.
  * Mens det spilles, vibrerer membranene (fem bilder fram og tilbake).
  */
-function speakersView(powered: boolean, music: StallPublic['music']): string {
+function speakersView(powered: boolean, music: StallPublic['music'], own = false): string {
   const playing = powered && !!music?.speakers;
   const cls = playing ? 'playing' : powered ? 'on' : '';
   const title = playing ? `🔊 Høyttaleranlegget spiller «${music!.title}»` : powered ? '🔊 Høyttaleranlegget venter på kassettspilleren' : '🔇 Høyttaleranlegget har ikke strøm';
-  return ['left', 'right'].map((side) => `<div class="speaker ${side} ${cls}" title="${esc(title)}"></div>`).join('');
+  const act = own ? ' data-action="devcells-open" role="button"' : '';
+  return ['left', 'right'].map((side) => `<div class="speaker ${side} ${cls} ${own ? 'own' : ''}" title="${esc(title)}${own ? ' – trykk for batteriplassen' : ''}"${act}></div>`).join('');
 }
 
 const MUSIC_MUTED = 'jm_music_muted';
@@ -2154,10 +2160,11 @@ function clockView(running: boolean, blink: boolean, own: boolean): string {
     : blink
       ? 'Klokka blinker 00:00 etter at strømmen gikk – trykk for å stille den'
       : 'Digitalklokke';
-  const hot =
-    own && running && blink
+  const hot = !own
+    ? ''
+    : running && blink
       ? `<button class="power-hot clock-hot" data-action="clock-set" aria-label="${label}" title="${label}" style="${box}"></button>`
-      : '';
+      : `<button class="power-hot clock-hot" data-action="devcells-open" aria-label="${label} – batteriplassen" title="${label} – trykk for batteriplassen" style="${box}"></button>`;
   return `<div class="frame" style="${frameStyle(SHIFT.alarm)}">
     <img class="power-layer" src="${running ? d.layers!.on : d.layers!.off}" alt="" draggable="false">${digits}${hot}
   </div>`;
@@ -2813,6 +2820,7 @@ function boxPanel(s: GameState, key: PanelKey, n: number): string {
   if (key === 'mail') return mailPanel(s, n);
   if (key === 'sort') return sortPanel(s, n);
   if (key === 'wall') return wallPanel(s, n);
+  if (key === 'devcells') return devCellsPanel(s, n);
   let title: string, grid: string, extra = '', cls = '', headBtn = '', tabBar = '', dividerBtn = '';
   let yoff = 0; // plastkasse med faner: første rad i fanen som vises
   let cols: number, rows: number;
@@ -3095,6 +3103,37 @@ function extensionPanel(s: GameState, e: Item, n: number): string {
     <div class="pot-status"><span>${esc(status)}</span></div>`, 14, 26);
 }
 
+/** Batteriplassene til klokka og høyttalerne (apparatene som henger på boden). */
+function devCellsPanel(s: GameState, n: number): string {
+  const stall = myStall(s);
+  if (!stall) return '';
+  const items = s.me.items;
+  const powered = poweredEntries(stall.power, items);
+  const rows = BATTERY_DEVICES.map((id, x) => {
+    if (!stall.power.devices.includes(id)) return '';
+    const d = DEVICE_BY_ID[id];
+    const b = deviceBattery(items, id);
+    const grid = stall.power.gridDown === undefined && powered.has(id);
+    const pct = b ? batteryPct(b) : 0;
+    const hours = b ? Math.floor((b.charge ?? 0) / Math.max(0.01, d.kw)) : 0;
+    const text = !b
+      ? 'Ingen batteri. Dra et ladet batteri hit.'
+      : (b.charge ?? 0) <= 0.001
+        ? '🪫 Batteriet er tomt. Lad det i ladestasjonen.'
+        : grid
+          ? `Reserve · ${pct} %`
+          : `⚡ Går på batteri · ${pct} % · ca. ${hours} t igjen${id === SPEAKERS ? ' (bare mens det spilles)' : ''}`;
+    return `<li class="devcell-row">
+      <div class="grid box-grid cell-grid ${b ? '' : 'empty'}" data-grid="devcell" data-xoff="${x}" style="width:${BOX_CELL}cqw;height:${BOX_CELL}cqw;--cols:1;--rows:1">
+        ${items.filter((i) => i.place === 'devcell' && i.x === x).map((i) => gridItemView({ ...i, x: 0 }, 1, 1)).join('')}
+      </div>
+      <span><b>${icon(d)} ${esc(d.name)}</b><small>${esc(text)}</small></span></li>`;
+  }).join('');
+  return smallPanel('devcells', n, 'devcells-panel', '🔋 Batterier på boden', `
+    <ul class="devcell-list">${rows || '<li class="muted">Du har verken digitalklokke eller høyttaleranlegg.</li>'}</ul>
+    <p class="muted">Batteriet brukes når apparatet ikke får strøm fra grenuttaket, for eksempel ved strømbrudd i gata.</p>`, 24, 30);
+}
+
 /** Prosent igjen på et batteri. */
 const batteryPct = (b: Item) => Math.round(((b.charge ?? 0) / Math.max(0.1, capacityOf(b.typeId))) * 100);
 
@@ -3235,11 +3274,12 @@ function playerPanel(s: GameState, p: Item, n: number): string {
       </div>
       <button class="pot-power ${on ? 'on' : ''}" data-action="player-power" data-player="${p.id}" aria-pressed="${on}" title="${on ? 'Stopp' : 'Spill'}">${on ? '⏹' : '▶'}</button>
     </div>
-    <div class="pot-status">${plugIcon(p, stall)}<span>${status}</span></div>`, 20, 22);
+    <div class="slot-row">${cellView(s, p)}</div>
+    <div class="pot-status">${plugIcon(p, stall)}<span>${status}</span></div>`, 20, 26);
 }
 
 /** Felles ramme for små vinduer (grenuttak, sikringsboks): standardplass, tittel og lukkeknapp. */
-function smallPanel(key: number, n: number, cls: string, title: string, body: string, w = 22, h = 34): string {
+function smallPanel(key: PanelKey, n: number, cls: string, title: string, body: string, w = 22, h = 34): string {
   if (!panelPos.has(key)) {
     const idx = openPanels.indexOf(key);
     panelPos.set(key, { x: Math.max(1, 98.5 - w - idx * 2.5), y: Math.max(1, Math.min(14 + idx * 6, 98 - h)) });
@@ -6298,7 +6338,7 @@ function showPreview(d: Drag | null) {
     const sel = spot.boxId != null ? `[data-grid="${spot.place}"][data-box="${spot.boxId}"]` : `[data-grid="${spot.place}"]`;
     // Bakveggen har ett rutenett per hylle, og maskinen ett per modulplass: ta det der plassen begynner.
     const target =
-      spot.place === 'wall' || spot.place === 'module'
+      spot.place === 'wall' || spot.place === 'module' || spot.place === 'devcell'
         ? ([...document.querySelectorAll<HTMLElement>(sel)].find((g) => {
             const gx = Number(g.dataset.xoff);
             const gy = Number(g.dataset.yoff ?? 0);
@@ -7144,6 +7184,10 @@ app.addEventListener('click', (e) => {
     }
   }
   if (action === 'mail') togglePanel('mail');
+  if (action === 'devcells-open') {
+    openPanel('devcells');
+    return render();
+  }
   if (action === 'toggle-wall') {
     togglePanel('wall');
     return render();

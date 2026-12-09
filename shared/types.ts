@@ -25,7 +25,7 @@ export interface BillView {
 // nail = hengt opp på spikeren under grenuttaket (bare etterlysninger).
 // carry = det du bærer (x 0/1 = hendene, 2 = ryggen); car = bilen som står parkert (bagasjerommet er place 'box' i den).
 // wall = på en hylle på bakveggen (shared/wall.ts); prize = på premiehylla øverst på bakveggen.
-export type Place = 'storage' | 'counter' | 'box' | 'trash' | 'pot_in' | 'pot_out' | 'transit' | 'ground' | 'nail' | 'cell' | 'module' | 'fuse' | 'mail' | 'carry' | 'car' | 'funnet' | 'wall' | 'prize';
+export type Place = 'storage' | 'counter' | 'box' | 'trash' | 'pot_in' | 'pot_out' | 'transit' | 'ground' | 'nail' | 'cell' | 'module' | 'fuse' | 'mail' | 'carry' | 'car' | 'funnet' | 'wall' | 'prize' | 'devcell';
 
 /** Dagens tilbud i en nettbutikk, med hvor mange du kan kjøpe til (lageret er per spiller). */
 export interface ShopView {
