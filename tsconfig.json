@@ -12,5 +12,5 @@
     "erasableSyntaxOnly": true,
     "skipLibCheck": true
   },
-  "include": ["server", "client", "shared"]
+  "include": ["server", "client", "shared", "lab"]
 }

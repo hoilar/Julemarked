@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Ansatte-labben · Admin</title>
+<link rel="stylesheet" href="/lab.css">
+<style>
+  main.admin { grid-template-columns: 1fr 1.4fr; }
+  .params { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 10px; align-items: center; }
+  .params h3 { grid-column: 1 / -1; margin: 12px 0 4px; }
+  .params label { font-size: 13px; }
+  .params input.changed { border-color: var(--gold); background: #fff6d8; }
+  .params .def { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  td.pos { color: var(--green); }
+  td.neg { color: var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <b>Admin</b>
+  <span id="clock"></span>
+  <span class="spacer"></span>
+  <a href="/" target="_blank">Spillersiden ↗</a>
+</header>
+<main class="admin">
+  <section class="card">
+    <div class="row" style="justify-content: space-between">
+      <h2>Parametere</h2>
+      <span class="row"><button id="save" class="on">Lagre</button><button id="defaults">Standardverdier</button></span>
+    </div>
+    <p class="muted small">Gule felt er endret fra standard. Lagres i lab/ansatte/params.json og gjelder med en gang (også i en pågående lab). Når tallene sitter, flyttes de til DEFAULT_STAFF_PARAMS i shared/staff.ts.</p>
+    <form id="params" class="params"></form>
+  </section>
+
+  <div class="stack">
+    <section class="card stack">
+      <h2>Labben</h2>
+      <div class="row">Frø <input type="number" id="seed" value="1"> <button id="reset">Start labben på nytt</button></div>
+      <p class="muted small">Samme frø gir samme forløp (så lenge du gjør de samme tingene). Spillersiden oppdaterer seg av seg selv.</p>
+      <table id="players"></table>
+    </section>
+
+    <section class="card stack">
+      <h2>Scenarioer: hva er hvert trekk verdt?</h2>
+      <p class="muted small">Én bod (Glitter &amp; Glass, uten varmeovn, med Bipps-terminal, bordet fylt ved start), én ansatt med bare det trekket, samme skift hver dag, «Selvbetjent» etterpå.
+        Resultat = endring i bank + innkjøpskonto + lagerverdi, snitt over flere kjøringer. Sammenlign med to rader: selvbetjent hele døgnet, og du selv bak disken i samme tid
+        (du rekker «ownerLeadShare» av kundene dine, se Labben-parameterne).</p>
+      <div class="row">
+        <input type="number" id="sDays" value="7" min="1" max="30"> dager ×
+        <input type="number" id="sRuns" value="5" min="1" max="20"> kjøringer ·
+        skift <input id="sFrom" value="08:00" size="5"> – <input id="sTo" value="16:00" size="5">
+        <select id="sMode"><option value="sell">Bare selge</option><option value="both">Selge og produsere</option><option value="make">Bare produsere</option></select>
+      </div>
+      <div class="row">
+        Omdømme <input type="number" id="sRep" value="500" min="0" max="1000"> · plass <input type="number" id="sRank" value="5" min="1" style="width:56px"> på topplisten ·
+        <label><input type="checkbox" id="sKnows" checked> kan dekormaskinen</label>
+        <button id="run" class="on">Kjør</button>
+      </div>
+      <div id="scenario"></div>
+    </section>
+
+    <section class="card">
+      <h2>Alle personene (med skjulte trekk)</h2>
+      <div id="people"></div>
+    </section>
+
+    <section class="card">
+      <h2>Relasjonskart (alle)</h2>
+      <div id="graph"></div>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { createGraph } from '/graph.js';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const kr = (n) => `${Math.round(n).toLocaleString('nb-NO')}`;
+const graph = createGraph($('#graph'), { storageKey: 'ansatte-graf-admin' });
+
+// Navn og grupper på parameterne. Nøkler som mangler her, vises likevel (under «Annet»).
+const GROUPS = [
+  ['Arbeidstid og lønn', 'staff', {
+    maxShiftHours: 'Lengste skift (timer)', maxDayHours: 'Lengste arbeidsdag (timer)',
+    baseWage: 'Grunnlønn (kr/t)', repDivisor: 'Omdømme-delefaktor', rankDivisor: 'Plassering deles på (1 + plass / x)',
+    wagePerGood: 'Lønnstillegg per positivt trekk (andel)', wagePerBad: 'Lønnsfradrag per negativt trekk (andel)',
+    wageDrift: 'Forventningen flytter seg mot markedslønna (andel per dag)',
+    absentRepHit: 'Omdømme − per time når skiftet står ubemannet (sein, gått hjem)',
+  }],
+  ['Maskiner', 'staff', {
+    wagePerMachine: 'Lønnstillegg per maskin (andel)', machineChance: 'Sjanse for at en jobbsøker kan en maskin (og en til)',
+    learnHours: 'Timer for å lære en ny maskin', learnRate: 'Fart mens maskinen læres (andel)',
+  }],
+  ['Funnet.no', 'staff', {
+    applicantsPerDay: 'Nye jobbsøkere per dag', applicantsMax: 'Høyst så mange jobbsøkere samtidig', applicantDays: 'Dager en annonse står',
+    wageNoise: 'Lønnsønsket varierer ± (andel)', hireTolerance: 'Takker nei når budet er så mye under (andel)',
+  }],
+  ['Innkjøp', 'staff', {
+    pruterDiscount: 'Pruter godt: billigere (andel)', glemsomOrderChance: 'Glemsom: glemmer bestillingen (sjanse)',
+    tvilsomReceiptChance: 'Tvilsom: kvittering stemmer ikke (sjanse per bestilling)', tvilsomReceiptShare: 'Tvilsom: så mye ekstra (andel av varene)',
+  }],
+  ['Salg og produksjon', 'staff', {
+    serviceFactor: 'Ansatt: kundestrømmen mot din (1 = like stor)',
+    leadShare: 'Ansatt tar så stor andel av «dine» kunder (ivrige og interesserte)', selgerLeadShare: 'Selger: så mye større andel',
+    staffCuriousYes: 'Interessert kunde sier ja til den ansatte (til deg: 0,65)', bothSell: '«Selge og produsere»: andel salg', bothMake: '«Selge og produsere»: andel produksjon',
+    revealAfter: 'Ganger et trekk slår ut før det oppdages',
+  }],
+  ['Negative trekk', 'staff', {
+    seinChance: 'Sein: sjanse per skift', seinMinMinutes: 'Sein: minst minutter', seinMaxMinutes: 'Sein: mest minutter',
+    glemsomChance: 'Glemsom: sjanse per skiftslutt', frossenBelow: 'Frossen: kaldere enn (grader)', frossenAfterHours: 'Frossen: går etter (timer)',
+    stromslukChance: 'Strømsluk: sjanse per time', tvilsomChance: 'Tvilsom: sjanse per time', tvilsomShare: 'Tvilsom: andel av timens omsetning',
+    uforsiktigChance: 'Uforsiktig: sjanse per solgt skjør vare',
+  }],
+  ['Positive trekk', 'staff', { selgerBoost: 'Selger: ekstra salg (andel)', hendigFactor: 'Hendig: produksjon ganges med', nattugleBoost: 'Nattugle: ekstra salg 21–08', morgenfuglBoost: 'Morgenfugl: ekstra salg før 12' }],
+  ['Humør', 'staff', {
+    moodStart: 'Humør ved start', moodPaidShift: '+ etter betalt skift', moodUnpaid: '− når lønna ikke kan betales', moodCold: '− per time i kulde',
+    moodWarning: '− ved advarsel', lowMood: 'Dårlig humør under', lowMoodFactor: 'Negative trekk ganges med (dårlig humør)', quitMood: 'Slutter på eller under',
+    warningEffect: 'Advarsel ganger Tvilsom-sjansen med', grumbleMood: 'Varsel «misfornøyd» under', quitWarnMood: 'Varsel «vurderer å slutte» under',
+    underpaidMood: 'For lav lønn: − per skift ved 100 % for lav', overpaidMood: 'Lønn 10 % over ønsket: + per skift',
+  }],
+  ['Relasjoner', 'staff', {
+    friendAt: 'Venner fra (poeng)', rivalAt: 'Rivaler fra (minuspoeng)', meetChance: 'Sjanse per time for å prate (per par)',
+    colleagueDelta: 'Samme arbeidsgiver: + per prat', neighbourDelta: 'Ulike arbeidsgivere: + per prat', jealousGap: 'Misunnelse ved så mye lavere salg (andel)',
+    jealousDelta: 'Misunnelse: − poeng', handoverDelta: 'Overlevering i tide: +', lateHandoverDelta: 'Forsinket overlevering: −',
+    chemistry: 'Personkjemi: ± per prat', friendMood: 'Humør + per time med en venn', rivalMood: 'Humør − per time med en rival',
+  }],
+  ['Labben (ikke de ansatte)', 'lab', {
+    demandScale: 'All etterspørsel ganges med', nightDemand: 'Etterspørsel om natta (andel)', startBank: 'Brukskonto ved start', startPurchase: 'Innkjøpskonto ved start',
+    counterCells: 'Ruter på bordet (spillet: 31 × 6)', ownerLeadShare: 'Du bak disken: så stor andel av kundene dine rekker du',
+    ownerBrowse: 'Du bak disken: kikkerne med (1) eller ikke (0)', ownerAutoBuy: 'Du bak disken: labben bestiller for deg etter handlelista (1/0)', tempMin: 'Laveste temperatur', tempMax: 'Høyeste temperatur', fuseDarkFactor: 'Salg i mørket uten lys (sikring)',
+    rawCostFactor: 'Råvarer til produksjon: ganger butikkprisen', bagTheftChance: 'Pose utenfor tom bod forsvinner (sjanse per time per pose)',
+    awayRepHit: 'Omdømme − per time med «Straks tilbake» på dagtid', trackReputation: 'Omdømmet endrer seg (1) eller står fast (0)',
+  }],
+];
+
+let admin = null;
+
+function renderParams() {
+  const used = { staff: new Set(), lab: new Set() };
+  let html = '';
+  const field = (group, k, label) => {
+    used[group].add(k);
+    const v = admin[group][k];
+    const def = admin[group === 'staff' ? 'staffDefaults' : 'labDefaults'][k];
+    return `<label for="p-${group}-${k}" title="${k}">${esc(label)}</label>
+      <input id="p-${group}-${k}" type="number" step="any" data-group="${group}" data-key="${k}" value="${v}" class="${v !== def ? 'changed' : ''}">
+      <span class="def">std ${def}</span>`;
+  };
+  for (const [title, group, keys] of GROUPS) {
+    html += `<h3>${esc(title)}</h3>`;
+    for (const [k, label] of Object.entries(keys)) if (k in admin[group]) html += field(group, k, label);
+  }
+  const rest = ['staff', 'lab'].flatMap((g) => Object.keys(admin[g]).filter((k) => !used[g].has(k)).map((k) => [g, k]));
+  if (rest.length) html += '<h3>Annet</h3>' + rest.map(([g, k]) => field(g, k, k)).join('');
+  $('#params').innerHTML = html;
+}
+
+function render() {
+  $('#clock').textContent = `Labben: ${admin.clock} · frø ${admin.seed}`;
+  $('#players').innerHTML = `<tr><th>Spiller</th><th class="num">Bank</th><th class="num">Innkjøp</th><th class="num">Salg</th><th class="num">Lønn</th><th class="num">Kassadiff.</th><th class="num">Knust</th></tr>` +
+    admin.players.map((p) => `<tr><td>${esc(p.name)}</td><td class="num">${kr(p.bank)}</td><td class="num">${kr(p.purchase)}</td><td class="num">${kr(p.money.sales)}</td>
+      <td class="num">${kr(p.money.wages)}</td><td class="num">${kr(p.money.missing)}</td><td class="num">${kr(p.money.broken)}</td></tr>`).join('');
+  $('#people').innerHTML = admin.people.length ? `<table><tr><th></th><th>Navn</th><th>Arbeidsgiver</th><th class="num">Lønn</th><th class="num">Humør</th><th>Trekk (grå = ikke oppdaget)</th></tr>${admin.people.map((p) => `
+    <tr><td><img src="/portrait/${p.id}.svg?face=${p.face}" width="32" height="32" alt=""></td><td>${esc(p.name)}</td><td>${esc(p.ownerName ?? 'Ledig')}</td>
+    <td class="num">${p.wage}</td><td class="num">${p.mood}</td>
+    <td><div class="chips">${p.allTraits.map((t) => `<span class="chip ${t.good ? 'good' : 'bad'} ${t.known ? '' : 'unknown'}" title="${esc(t.text)}">${esc(t.name)}</span>`).join('')}${p.machines.map((m) => `<span class="chip machine">${m.emoji} ${esc(m.name)}</span>`).join('')}</div></td></tr>`).join('')}</table>` : '<p class="muted">Ingen.</p>';
+  graph.update(admin.graph);
+}
+
+async function load(first) {
+  admin = await (await fetch('/api/admin')).json();
+  if (first) renderParams();
+  render();
+}
+
+async function post(path, body) {
+  const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  return res.json();
+}
+
+$('#params').addEventListener('input', (ev) => {
+  const i = ev.target;
+  const def = admin[i.dataset.group === 'staff' ? 'staffDefaults' : 'labDefaults'][i.dataset.key];
+  i.classList.toggle('changed', Number(i.value) !== def);
+});
+$('#save').addEventListener('click', async () => {
+  const body = { staff: {}, lab: {} };
+  for (const i of document.querySelectorAll('#params input')) if (i.value !== '') body[i.dataset.group][i.dataset.key] = Number(i.value);
+  admin = await post('/api/params', body);
+  renderParams();
+  render();
+});
+$('#defaults').addEventListener('click', async () => {
+  if (!confirm('Sette alle parameterne tilbake til standard?')) return;
+  admin = await post('/api/params', { defaults: true });
+  renderParams();
+  render();
+});
+$('#reset').addEventListener('click', async () => {
+  await post('/api/reset', { seed: Number($('#seed').value) });
+  graph.reset();
+  load();
+});
+$('#run').addEventListener('click', async () => {
+  $('#scenario').innerHTML = '<p class="muted">Regner …</p>';
+  const r = await post('/api/scenario', {
+    days: Number($('#sDays').value), runs: Number($('#sRuns').value), from: $('#sFrom').value, to: $('#sTo').value, mode: $('#sMode').value,
+    reputation: Number($('#sRep').value), rank: Number($('#sRank').value), knowsMachine: $('#sKnows').checked,
+  });
+  // Sammenlign med «du innom hver morgen»: det er det spilleren ellers gjør (kort økt, boden selvbetjent resten av dagen).
+  const base = (r.rows.find((x) => x.kind === 'visit') ?? r.rows[0]).profit;
+  const cls = (n) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
+  $('#scenario').innerHTML = `<p class="small">Omdømme ${r.standing.reputation}, plass ${r.standing.rank}: markedslønn uten trekk <b>${r.marketWage} kr/t</b>.</p><table>
+    <tr><th>Ansatt</th><th class="num">Lønn/t</th><th class="num">Resultat</th><th class="num">mot morgentur</th><th class="num">Omdømme etter</th><th class="num">Salg</th><th class="num">Lønn</th>
+      <th class="num">Dine kunder</th><th class="num">Gebyr + Bipps</th><th class="num">Innkjøp</th><th class="num">Frakt</th><th class="num">Kvitt.</th><th class="num">Kassadiff.</th><th class="num">Knust</th><th class="num">Svinn</th><th class="num">Stjålet</th>
+      <th class="num">Laget</th><th class="num">Min sein</th><th class="num">Glemt skilt</th><th class="num">Sikring</th><th class="num">Gikk tidlig</th></tr>
+    ${r.rows.map((x) => `<tr style="${x.kind === 'owner' ? 'background:#e8f1ec' : x.kind === 'self' || x.kind === 'visit' ? 'background:#f1ece2' : ''}"><td>${esc(x.label)}</td><td class="num">${x.wage || ''}</td><td class="num"><b>${kr(x.profit)}</b></td><td class="num ${cls(x.profit - base)}">${x.kind === 'visit' ? '' : (x.profit - base > 0 ? '+' : '') + kr(x.profit - base)}</td>
+      <td class="num">${x.rep}</td><td class="num">${kr(x.sales)}</td><td class="num">${kr(x.wages)}</td><td class="num">${kr(x.leads)}</td><td class="num">${kr(x.fees)}</td><td class="num">${kr(x.purchases)}</td><td class="num">${kr(x.shipping)}</td><td class="num">${kr(x.receipt)}</td>
+      <td class="num">${kr(x.missing)}</td><td class="num">${kr(x.broken)}</td><td class="num">${kr(x.shrink)}</td><td class="num">${kr(x.stolen)}</td>
+      <td class="num">${x.made}</td><td class="num">${x.lateMin}</td><td class="num">${x.forgot}</td><td class="num">${x.fuses}</td><td class="num">${x.leftEarly}</td></tr>`).join('')}
+  </table><p class="muted small">${r.days} dager, snitt av ${r.runs} kjøringer. Resultat = endring i bank + innkjøpskonto + lagerverdi (også varer på vei).</p>`;
+});
+
+load(true);
+setInterval(() => load(false), 3000);
+</script>
+</body>
+</html>

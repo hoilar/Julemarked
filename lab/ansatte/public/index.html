@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Ansatte-labben</title>
+<link rel="stylesheet" href="/lab.css">
+</head>
+<body>
+<header>
+  <span class="clock" id="clock">–</span>
+  <span id="weather"></span>
+  <span class="row">
+    <button data-adv="15">+15 min</button>
+    <button data-adv="60">+1 t</button>
+    <button data-adv="480">+8 t</button>
+    <button data-adv="1440">+1 døgn</button>
+  </span>
+  <span class="row" id="auto">
+    Kjør selv:
+    <button data-auto="0">Pause</button>
+    <button data-auto="5">5 min/s</button>
+    <button data-auto="30">30 min/s</button>
+    <button data-auto="120">2 t/s</button>
+  </span>
+  <span class="spacer"></span>
+  <span class="row" id="players"></span>
+  <a href="/admin" target="_blank">Admin ↗</a>
+</header>
+
+<main>
+  <!-- Bodene -->
+  <section class="card">
+    <h2>Bodene</h2>
+    <div id="stalls" class="stack"></div>
+  </section>
+
+  <!-- BodApp -->
+  <section class="card">
+    <h2>📱 BodApp</h2>
+    <div class="tabs" id="tabs">
+      <button data-tab="report">Siden sist <span class="badge" id="newCount" hidden></span></button>
+      <button data-tab="staff">Ansatte</button>
+      <button data-tab="plan">Enkeltskift</button>
+      <button data-tab="buy">Innkjøp</button>
+      <button data-tab="log">Logg</button>
+    </div>
+
+    <div data-pane="report" class="stack">
+      <div id="report"></div>
+      <button id="seen">Merk som lest</button>
+    </div>
+
+    <div data-pane="staff" class="stack" id="staff"></div>
+
+    <div data-pane="plan" class="stack">
+      <p class="muted small">Faste skift legger du i timeplanen under. Her legger du inn enkeltskift (ekstravakter).</p>
+      <form id="shiftForm" class="card stack">
+        <div class="row">
+          <select name="employeeId" required></select>
+          <select name="stallId" required></select>
+        </div>
+        <div class="row">
+          <input name="day" type="date">
+          <select name="from"></select> – <select name="to"></select>
+        </div>
+        <div class="row">
+          <select name="mode"></select>
+          Etter skiftet: <select name="after"></select>
+        </div>
+        <div class="row">
+          Gjenta <input name="days" type="number" min="1" max="14" value="1"> dager
+          <button type="submit">Legg til</button>
+        </div>
+        <p class="muted small" id="limits"></p>
+      </form>
+      <div id="shifts"></div>
+    </div>
+
+    <div data-pane="buy" class="stack" id="buy"></div>
+
+    <div data-pane="log" class="log" id="log"></div>
+  </section>
+
+  <!-- Funnet.no -->
+  <section class="card">
+    <h2>🔵 Funnet.no · Jobbsøkere</h2>
+    <p class="muted small">Felles for alle spillerne: den som ansetter først, får personen. Du ser ett trekk og lønna personen ønsker. By gjerne lavere, men for lavt bud takkes det nei til, og litt for lavt gjør personen sur over tid.</p>
+    <div id="applicants" class="stack"></div>
+  </section>
+
+  <section class="card" style="grid-column: 1 / -1">
+    <div class="row" style="justify-content: space-between">
+      <h2>📅 Timeplan</h2>
+      <span class="muted small">Velg pensel og mal med musa. Lagres når du slipper. Gjentas de valgte ukedagene. Rød kant = to ansatte i samme bod samtidig.</span>
+    </div>
+    <div class="brushes" id="brushes"></div>
+    <div class="sched" id="sched"></div>
+  </section>
+
+  <section class="card" style="grid-column: 1 / -1">
+    <div class="row" style="justify-content: space-between">
+      <h2>Relasjonskart</h2>
+      <span class="row small muted">Klikk et kort for detaljer. Hold over en linje for historikken. <button id="graphReset">Legg ut på nytt</button></span>
+    </div>
+    <div id="graph"></div>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+
+<script type="module">
+import { createGraph } from '/graph.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const kr = (n) => `${Math.round(n).toLocaleString('nb-NO')} kr`;
+
+let as = Number(localStorage.getItem('ansatte-as') || 1);
+let tab = localStorage.getItem('ansatte-tab') || 'report';
+let state = null;
+let popup = null; // id på personen som vises i kortet
+let brush = 0; // bod-ID, 0 = fri
+const drafts = new Map(); // ansatt → timeplan under redigering
+let painting = null;
+const graph = createGraph($('#graph'));
+
+async function api(path, body) {
+  const res = await fetch(`${path}?as=${as}`, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const data = await res.json();
+  if (!res.ok) {
+    toast(data.error || 'Noe gikk galt');
+    return null;
+  }
+  return data;
+}
+const act = async (body) => {
+  const s = await api('/api/act', body);
+  if (s) render(s);
+  return s;
+};
+function toast(text) {
+  const d = document.createElement('div');
+  d.className = 'toast';
+  d.textContent = text;
+  document.body.append(d);
+  setTimeout(() => d.remove(), 5000);
+}
+
+// ---------- Hjelpere ----------
+
+const QUARTERS = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
+const WD = ['', 'Ma', 'Ti', 'On', 'To', 'Fr', 'Lø', 'Sø'];
+const STALL_COLORS = ['#2f6b4f', '#5b2a6e', '#b3262d', '#1f6f8b', '#b8862b'];
+const STATUS = { working: 'Står i boden', late: 'Er forsinket', pause: 'Har pause' };
+const SIGNS = [['open', 'Åpent'], ['self', 'Selvbetjent'], ['closed', 'Stengt']];
+const ALERT = ['', '😒 Misfornøyd', '⚠️ Vurderer å slutte'];
+
+function fillSelect(sel, options) {
+  const before = sel.value;
+  sel.innerHTML = options.map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join('');
+  if (options.some(([v]) => String(v) === before)) sel.value = before;
+}
+const myStalls = () => state.stalls.filter((x) => x.mine);
+const stallColor = (id) => STALL_COLORS[myStalls().findIndex((x) => x.id === id) % STALL_COLORS.length] ?? '#888';
+
+function traitChips(p) {
+  const chips = p.known.map((t) => `<span class="chip ${t.good ? 'good' : 'bad'}" title="${esc(t.text)}">${esc(t.name)}</span>`);
+  if (p.hidden) chips.push(`<span class="chip hidden" title="Trekk du ikke har oppdaget ennå">${p.hidden} skjult${p.hidden > 1 ? 'e' : ''}</span>`);
+  if (p.hidden === null) chips.push('<span class="chip hidden">+ ukjente</span>');
+  return `<div class="chips">${chips.join('')}</div>`;
+}
+function machineChips(p) {
+  const chips = p.machines.map((m) => `<span class="chip machine" title="Kan bruke ${esc(m.name.toLowerCase())}">${m.emoji} ${esc(m.name)}</span>`);
+  for (const l of p.learning ?? []) chips.push(`<span class="chip machine learning" title="Lærer ${esc(l.name.toLowerCase())}: halv fart til den er lært">📖 ${esc(l.name)} ${l.learned}/${l.of} t</span>`);
+  return chips.length ? `<div class="chips">${chips.join('')}</div>` : '<div class="small muted">Kan ingen maskiner ennå.</div>';
+}
+function moodBar(m) {
+  if (m === null || m === undefined) return '';
+  const color = m >= 65 ? 'var(--green)' : m < 35 ? 'var(--red)' : 'var(--gold)';
+  return `<span class="mood" title="Humør ${m}"><i style="width:${m}%;background:${color}"></i></span> <span class="small muted">${m}</span>`;
+}
+const alertText = (e) => (e.alert ? `<span class="alert${e.alert}">${ALERT[e.alert]}</span>` : '');
+const editing = (sel) => document.activeElement && document.activeElement.closest(sel);
+
+// ---------- Tegning ----------
+
+function render(s) {
+  state = s;
+  $('#clock').textContent = `${s.dayNo}. des ${s.clock}`;
+  $('#weather').textContent = `${s.temp} °C · omdømme ${Math.round(s.me.standing.reputation)} · plass ${s.me.standing.rank}`;
+  for (const b of document.querySelectorAll('[data-auto]')) b.classList.toggle('on', Number(b.dataset.auto) === s.running);
+  $('#players').innerHTML = 'Spill som: ' + s.players.map((p) => `<button data-as="${p.id}" class="${p.id === as ? 'on' : ''}">${esc(p.name)}</button>`).join('');
+  renderStalls();
+  renderReport();
+  if (!editing('#staff')) renderStaff();
+  renderShifts();
+  if (!editing('#buy')) renderBuy();
+  $('#log').innerHTML = s.log.map((l) => `<div class="${l.since ? 'new' : ''}"><span class="when">${esc(l.when)}</span>${esc(l.text)}</div>`).join('') || '<p class="muted">Tom.</p>';
+  if (!editing('#applicants')) renderApplicants();
+  if (!painting) renderSchedule();
+  graph.update(s.graph);
+  if (popup !== null && !editing('#sheet')) renderPopup();
+  showTab();
+}
+
+function renderStalls() {
+  $('#stalls').innerHTML = state.stalls.map((st) => {
+    const shows = st.serving === 'away' ? 'away' : st.sign;
+    const who = st.staff ? (st.staff.employeeId ? `<span data-person="${st.staff.employeeId}"><b>${esc(st.staff.name)}</b></span>` : esc(st.staff.name)) : '';
+    const staff = st.staff ? `<div class="small">👤 ${who}${st.staff.status ? ` · ${STATUS[st.staff.status]}${st.staff.until ? ` til ${st.staff.until}` : ''}` : ''}</div>` : '';
+    if (!st.mine) return `<div class="card"><div class="stall-head"><b>${esc(st.name)}</b><span class="sign ${shows}">${esc(st.shows)}</span></div><div class="small muted">${esc(st.ownerName)}</div>${staff}</div>`;
+    const goods = st.goods.map((g) => `<tr><td>${g.emoji} ${esc(g.name)}</td><td class="num">${g.counter}</td><td class="num">${g.under}</td></tr>`).join('');
+    return `<div class="card stack" style="border-left: 5px solid ${stallColor(st.id)}">
+      <div class="stall-head"><b>${esc(st.name)}</b><span class="sign ${shows}">${esc(st.shows)}</span></div>
+      ${staff}
+      ${st.deliveries.length ? `<div class="small">${st.deliveries.map((d) => d.outside ? `<b style="color:var(--red)">📦 ${d.bags} ${esc(d.store)}-pose${d.bags > 1 ? 'r' : ''} står utenfor</b>` : `🚚 ${esc(d.store)} kommer ${d.arrives}`).join(' · ')}</div>` : ''}
+      <div class="row">${SIGNS.map(([v, l]) => `<button data-sign="${v}" data-stall="${st.id}" class="${st.sign === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="row">
+        ${st.ownerBehind ? `<button data-behind="0" data-stall="${st.id}" class="on">Du står bak disken · Gå ut</button>`
+          : `<button data-behind="1" data-stall="${st.id}" ${st.canGoBehind ? '' : 'disabled title="Det står en ansatt der. Send den ansatte på pause først."'}>Gå bak disken</button>`}
+        <button data-heater="${st.heater ? 0 : 1}" data-stall="${st.id}" class="${st.heater ? 'on' : ''}">🔥 Varmeovn</button>
+        ${st.fuseBlown ? `<button data-fuse="${st.id}" class="danger">⚡ Sikringen har gått · Slå på</button>` : ''}
+      </div>
+      <table><tr><th>Vare</th><th class="num">Bordet</th><th class="num">Under disken</th></tr>${goods}</table>
+      <div class="small muted">Bordet: ${st.counterUsed}/${st.counterCells} ruter${st.terminal ? ' · 💳 Bipps-terminal' : ' · ingen terminal (kan ikke stå selvbetjent)'} · Pynt selges bare når noen står bak disken.</div>
+      ${st.machine ? `<div class="small"><b>${st.machine.emoji} ${esc(st.machine.name)}</b> · ${esc(st.machine.program)}<br>
+        ${st.machine.who.length ? st.machine.who.map((w) => `<span data-person="${w.id}">${esc(w.name)}</span> ${w.knows ? '✅' : w.learned ? `📖 ${w.learned}/${w.of} t` : '❌'}`).join(' · ') : '<span class="muted">Ingen ansatte.</span>'}
+        <span class="muted">(✅ kan, 📖 lærer i halv fart, ❌ har ikke prøvd)</span></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderReport() {
+  const s = state;
+  const fresh = s.log.filter((l) => l.since);
+  $('#newCount').hidden = !fresh.length;
+  $('#newCount').textContent = fresh.length;
+  const alerts = s.employees.filter((e) => e.alert);
+  $('#report').innerHTML = `<p class="muted small">Siden ${esc(s.me.seenDay.slice(8))}. des ${esc(s.me.seen)}</p>` +
+    (alerts.length ? `<div class="card">${alerts.map((e) => `<div><span data-person="${e.id}"><b>${esc(e.name)}</b></span> ${alertText(e)}: ${esc(e.complaints.map((c) => c.why).join(', ') || 'ingen bestemt grunn')}</div>`).join('')}</div>` : '') +
+    (s.report.length ? `<h3>Skiftene</h3>${s.report.map((r) => `<div>• ${esc(r)}</div>`).join('')}` : '<p class="muted">Ingen skift siden sist.</p>') +
+    (fresh.length ? `<h3 style="margin-top:10px">Hendelser</h3><div class="log">${fresh.map((l) => `<div><span class="when">${esc(l.when)}</span>${esc(l.text)}</div>`).join('')}</div>` : '');
+}
+
+function renderStaff() {
+  $('#staff').innerHTML = state.employees.length ? state.employees.map((e) => `
+    <div class="person">
+      <img src="/portrait/${e.id}.svg?face=${e.face}" alt="" data-person="${e.id}">
+      <div class="stack">
+        <div class="row" style="justify-content:space-between"><span data-person="${e.id}"><b>${esc(e.name)}</b></span>${moodBar(e.mood)}</div>
+        ${alertText(e) ? `<div class="small">${alertText(e)}: ${esc(e.complaints.slice(0, 2).map((c) => c.why).join(', '))}</div>` : ''}
+        ${traitChips(e)}
+        ${machineChips(e)}
+        <div class="small">${e.now ? `${STATUS[e.now.status]} i ${esc(e.now.stall)} til ${e.now.until}` : 'Ikke på jobb nå'} · ${e.hoursToday} t i dag · ${kr(e.wage)}/t${e.owed ? ` · <b style="color:var(--red)">til gode ${kr(e.owed)}</b>` : ''}</div>
+        <div class="row">
+          ${e.now?.status === 'working' ? `<button data-break="${e.id}">☕ Send på pause</button>` : ''}
+          ${e.now?.status === 'pause' ? `<button data-callback="${e.id}">📞 Ring tilbake</button>` : ''}
+          <button data-person="${e.id}">Kort og innstillinger</button>
+        </div>
+      </div>
+    </div>`).join('') : '<p class="muted">Du har ingen ansatte. Se jobbsøkerne på Funnet.no.</p>';
+}
+
+function renderShifts() {
+  const s = state;
+  const f = $('#shiftForm');
+  if (!editing('#shiftForm')) {
+    fillSelect(f.employeeId, s.employees.map((e) => [e.id, e.name]));
+    fillSelect(f.stallId, myStalls().map((x) => [x.id, x.name]));
+    fillSelect(f.mode, Object.entries(s.modes));
+    fillSelect(f.after, Object.entries(s.afters));
+    if (!f.from.options.length) {
+      fillSelect(f.from, QUARTERS.map((q) => [q, q]));
+      fillSelect(f.to, QUARTERS.map((q) => [q, q]));
+      f.from.value = '08:00';
+      f.to.value = '16:00';
+    }
+    if (!f.day.value) f.day.value = s.day;
+  }
+  $('#limits').textContent = `Høyst ${s.limits.maxShiftHours} timer per skift og ${s.limits.maxDayHours} timer per dag. Skift på hele kvarter. Én ansatt per bod av gangen.`;
+  const shifts = s.shifts.slice().sort((a, b) => (a.day + a.from).localeCompare(b.day + b.from));
+  $('#shifts').innerHTML = shifts.length ? `<table><tr><th>Dag</th><th>Tid</th><th>Ansatt</th><th>Bod</th><th>Gjør</th><th>Status</th><th></th></tr>${shifts.map((sh) => `
+    <tr><td>${sh.day.slice(8)}.</td><td>${sh.from}–${sh.to}</td><td>${sh.fixed ? '🗓️ ' : ''}<span data-person="${sh.employeeId}">${esc(sh.name)}</span></td><td>${esc(sh.stall)}</td><td class="small">${esc(sh.mode)}</td>
+    <td class="small">${esc(STATUS[sh.status] ?? sh.status)}</td><td>${sh.status === 'planlagt' ? `<button data-unshift="${sh.id}" title="${sh.fixed ? 'Fjern bare denne dagen' : 'Fjern'}">✕</button>` : ''}</td></tr>`).join('')}</table>
+    <p class="muted small">🗓️ = fra timeplanen. ✕ på et slikt skift fjerner bare den dagen.</p>` : '<p class="muted">Ingen skift.</p>';
+}
+
+const STORE_LABEL = { billigst: 'Billigst i dag', kiwi: 'KIWI', rema: 'REMA 1000', extra: 'Extra' };
+
+function renderBuy() {
+  const s = state;
+  const priceCell = (prices, storeId, rule) => {
+    const o = prices?.[storeId];
+    if (!o) return '<td class="num muted small">–</td>';
+    const over = rule.maxPrice && o.price > rule.maxPrice;
+    return `<td class="num small" style="${over ? 'color:var(--muted);text-decoration:line-through' : ''}" title="${o.left} igjen til deg i dag">${o.price} kr<br><span class="muted">${o.left} igj.</span></td>`;
+  };
+  $('#buy').innerHTML = `
+    <table>
+      <tr><td>Brukskonto</td><td class="num"><b>${kr(s.me.bank)}</b></td></tr>
+      <tr><td>Innkjøpskonto (de ansatte handler herfra, også frakt)</td><td class="num"><b>${kr(s.me.purchase)}</b></td></tr>
+    </table>
+    <div class="row">Overfør <input type="number" id="transferAmount" value="500"> kr
+      <button data-transfer="1">Til innkjøp</button><button data-transfer="-1">Tilbake</button></div>
+
+    <h3>Handlelister</h3>
+    <p class="muted small">Ved skiftstart bestiller den ansatte varer som er under «Min» (bordet + under disken + på vei), der det er billigst og
+      ikke over makspris. Én bestilling per butikk, ${kr(s.shipping.standard)} i frakt hver (kommer neste hele time). Er en vare helt tom midt i skiftet, bestilles den med en gang.
+      Ansatte handler bare i matbutikkene og bruker aldri bilen. Prisene byttes kl. 07.</p>
+    ${myStalls().map((st) => `<div class="card stack" style="border-left: 5px solid ${stallColor(st.id)}"><b>${esc(st.name)}</b>
+      <table><tr><th>Vare</th>${s.stores.map((x) => `<th class="num">${esc(x.name)}</th>`).join('')}<th>Min</th><th>Antall</th><th>Maks kr</th><th>Butikk</th><th></th></tr>
+      ${st.goods.map((g) => {
+        const r = st.buy.rules.find((x) => x.pid === g.pid) ?? { min: 0, batch: 0, maxPrice: 0, store: 'billigst' };
+        const k = `${st.id}:${g.pid}`;
+        return `<tr><td>${g.emoji} ${esc(g.name)}</td>${s.stores.map((x) => priceCell(st.prices[g.pid], x.id, r)).join('')}
+          <td><input type="number" min="0" value="${r.min}" data-rmin="${k}" style="width:52px"></td>
+          <td><input type="number" min="0" value="${r.batch}" data-rbatch="${k}" style="width:52px"></td>
+          <td><input type="number" min="0" value="${r.maxPrice}" data-rmax="${k}" style="width:56px" title="0 = ingen grense"></td>
+          <td><select data-rstore="${k}">${s.storeChoices.map((c) => `<option value="${c}" ${r.store === c ? 'selected' : ''}>${STORE_LABEL[c]}</option>`).join('')}</select></td>
+          <td><button data-buyrule="${k}">Lagre</button></td></tr>`;
+      }).join('')}</table>
+      <label class="small"><input type="checkbox" data-express="${st.id}" ${st.buy.expressWhenEmpty ? 'checked' : ''}> Ekspress (${kr(s.shipping.express)}) når en vare er helt tom</label>
+      ${st.deliveries.length ? `<div class="small">${st.deliveries.map((d) => `📦 ${esc(d.store)}: ${esc(d.what)} · ${d.bags} pose${d.bags > 1 ? 'r' : ''} · ${d.outside ? '<b style="color:var(--red)">står utenfor boden</b>' : `kommer ${d.arrives}`}`).join('<br>')}</div>` : ''}
+    </div>`).join('')}
+
+    <h3>Markedet (testverdier i labben)</h3>
+    <p class="muted small">Lønna de ansatte ønsker hos deg = grunnlønn + omdømme / (delefaktor × (1 + plassering / 10)), ganger trekkene og maskinene. Omdømmet endrer seg av seg selv (salg, tomt bord, ubemannede skift, «Straks tilbake» på dagtid, og det siger mot 500 om natta). Her kan du sette det for hånd for å teste. Omdømmet gir også flere kunder.</p>
+    <div class="row">Omdømme <input type="number" min="0" max="1000" id="stRep" value="${Math.round(s.me.standing.reputation)}">
+      Plass på topplisten <input type="number" min="1" id="stRank" value="${s.me.standing.rank}">
+      <button data-standing>Bruk</button> <span class="small">Markedslønn uten trekk: <b>${kr(s.me.marketWage)}/t</b></span></div>
+
+    <h3>Regnskap</h3>
+    <table>${Object.entries({ sales: 'Salg', leads: '… av det: til «dine» kunder (ivrige, interesserte, kikkere)', fees: 'Bipps-gebyr på kort', bipps: 'Bipps-terminal (per dag)', wages: 'Lønn', purchases: 'Innkjøp (varer og råvarer)', shipping: 'Frakt', receipt: 'Kvitteringer som ikke stemmer', missing: 'Kassadifferanser', broken: 'Knuste varer (innkjøpsverdi)', shrink: 'Svinn ved selvbetjening', stolen: 'Poser stjålet utenfor boden' })
+      .map(([k, l]) => `<tr><td>${l}</td><td class="num">${kr(s.me.money[k])}</td></tr>`).join('')}</table>`;
+}
+
+function renderApplicants() {
+  $('#applicants').innerHTML = state.applicants.length ? state.applicants.map((a) => `
+    <div class="person">
+      <img src="/portrait/${a.id}.svg?face=${a.face}" alt="">
+      <div>
+        <b>${esc(a.name)}</b> <span class="muted small">· til ${esc(a.until)}</span>
+        <div>Ønsker <b>${kr(a.expectedWage)}/t</b></div>
+        ${traitChips(a)}
+        ${machineChips(a)}
+        ${a.pastOwners.length ? `<div class="small muted">Har jobbet for: ${a.pastOwners.map(esc).join(', ')}</div>` : ''}
+        <div class="row">By <input type="number" min="0" value="${a.expectedWage}" data-offer="${a.id}" style="width:64px"> kr/t <button data-hire="${a.id}">Ansett</button></div>
+      </div>
+    </div>`).join('') : '<p class="muted">Ingen jobbsøkere akkurat nå. Nye kommer kl. 08.</p>';
+}
+
+// ---------- Timeplanen ----------
+
+const planOf = (e) => drafts.get(e.id) ?? e.plan;
+let schedSig = '';
+
+function renderSchedule() {
+  const s = state;
+  const nowQ = Number(s.clock.slice(0, 2)) * 4 + Math.floor(Number(s.clock.slice(3)) / 15);
+  const sig = JSON.stringify([s.employees.map((e) => [e.id, planOf(e), e.face]), myStalls().map((x) => x.id), brush, nowQ, s.day]);
+  if (sig === schedSig) return;
+  schedSig = sig;
+  $('#brushes').innerHTML = 'Pensel: ' + myStalls().map((st) => `<button data-brush="${st.id}" class="${brush === st.id ? 'sel' : ''}"><i style="background:${stallColor(st.id)}"></i>${esc(st.name)}</button>`).join('') +
+    `<button data-brush="0" class="${brush === 0 ? 'sel' : ''}"><i style="background:#dcd5ca"></i>Fri (visk ut)</button>`;
+  if (!s.employees.length) {
+    $('#sched').innerHTML = '<p class="muted">Ingen ansatte ennå.</p>';
+    return;
+  }
+  // Krasj: to av dine ansatte i samme bod samme kvarter, på minst én felles ukedag.
+  const clash = new Set();
+  for (const a of s.employees)
+    for (const b of s.employees) {
+      if (a.id >= b.id) continue;
+      const pa = planOf(a);
+      const pb = planOf(b);
+      if (!pa.weekdays.some((d) => pb.weekdays.includes(d))) continue;
+      pa.cells.forEach((c, i) => {
+        if (c && pb.cells[i] === c) {
+          clash.add(`${a.id}:${i}`);
+          clash.add(`${b.id}:${i}`);
+        }
+      });
+    }
+  const head = `<div class="srow head"><span style="grid-column: span 1; border: 0"></span><span style="grid-column: span 1; border: 0">Ukedager</span>${Array.from({ length: 24 }, (_, h) => `<span>${h}</span>`).join('')}<span style="grid-column: span 1; border:0">Timer</span></div>`;
+  const rows = s.employees.map((e) => {
+    const p = planOf(e);
+    const hours = p.cells.filter(Boolean).length / 4;
+    const cells = p.cells.map((c, i) => {
+      const h = Math.floor(i / 4);
+      const cls = ['cell', !c && (h >= 21 || h < 8) ? 'night' : '', i % 4 === 0 ? 'hour' : '', i === nowQ ? 'now' : '', clash.has(`${e.id}:${i}`) ? 'clash' : ''].join(' ');
+      return `<div class="${cls}" data-emp="${e.id}" data-i="${i}" style="${c ? `background:${stallColor(c)}` : ''}" title="${QUARTERS[i]}${c ? ` · ${esc(state.stalls.find((x) => x.id === c)?.name)}` : ''}"></div>`;
+    }).join('');
+    const wd = WD.slice(1).map((l, k) => `<button data-wd="${k + 1}" data-emp="${e.id}" class="${p.weekdays.includes(k + 1) ? 'on' : ''}">${l}</button>`).join('');
+    return `<div class="srow"><div class="who" data-person="${e.id}"><img src="/portrait/${e.id}.svg?face=${e.face}" alt=""><b>${esc(e.name)}</b></div><div class="wd">${wd}</div>${cells}<div class="total ${hours > s.limits.maxDayHours ? 'over' : ''}">${hours} t</div></div>`;
+  }).join('');
+  $('#sched').innerHTML = head + rows;
+}
+
+function paintCell(cell) {
+  const id = Number(cell.dataset.emp);
+  if (!painting || painting.emp !== id) return;
+  const e = state.employees.find((x) => x.id === id);
+  const p = drafts.get(id) ?? structuredClone(e.plan);
+  const i = Number(cell.dataset.i);
+  if (p.cells[i] === painting.value) return;
+  p.cells[i] = painting.value;
+  drafts.set(id, p);
+  cell.style.background = painting.value ? stallColor(painting.value) : '';
+  cell.classList.toggle('night', !painting.value && (Math.floor(i / 4) >= 21 || Math.floor(i / 4) < 8));
+}
+
+async function savePlan(id) {
+  const plan = drafts.get(id);
+  if (!plan) return;
+  const s = await api('/api/act', { type: 'plan', employeeId: id, plan });
+  drafts.delete(id); // lagret, eller avvist: da vises planen slik den var
+  schedSig = '';
+  if (s) render(s);
+  else render(state);
+}
+
+$('#sched').addEventListener('pointerdown', (ev) => {
+  const cell = ev.target.closest('.cell');
+  if (!cell) return;
+  ev.preventDefault();
+  painting = { emp: Number(cell.dataset.emp), value: brush };
+  paintCell(cell);
+});
+$('#sched').addEventListener('pointerover', (ev) => {
+  const cell = ev.target.closest('.cell');
+  if (cell && painting) paintCell(cell);
+});
+window.addEventListener('pointerup', () => {
+  if (!painting) return;
+  const id = painting.emp;
+  painting = null;
+  savePlan(id);
+});
+
+// ---------- Karakterkortet ----------
+
+function openPopup(id) {
+  popup = id;
+  $('#modal').hidden = false;
+  renderPopup();
+}
+function closePopup() {
+  popup = null;
+  $('#modal').hidden = true;
+}
+
+function planSummary(p) {
+  const blocks = [];
+  p.cells.forEach((c, i) => {
+    const last = blocks[blocks.length - 1];
+    if (!c) return;
+    if (last && last.c === c && last.to === i) last.to = i + 1;
+    else blocks.push({ c, from: i, to: i + 1 });
+  });
+  if (!blocks.length) return 'Ingen fast timeplan.';
+  const days = p.weekdays.length === 7 ? 'hver dag' : p.weekdays.map((d) => WD[d]).join(' ');
+  return blocks.map((b) => `${QUARTERS[b.from]}–${QUARTERS[b.to % 96]} i ${esc(state.stalls.find((x) => x.id === b.c)?.name)}`).join(', ') + ` (${days})`;
+}
+
+function renderPopup() {
+  const e = state.employees.find((x) => x.id === popup);
+  if (!e) {
+    // Ikke din ansatt: bare det du kan se fra utsiden.
+    const n = state.graph.nodes.find((x) => x.id === popup);
+    if (!n) return closePopup();
+    $('#sheet').innerHTML = `<button class="close" data-close>✕</button>
+      <div class="top"><img src="/portrait/${n.id}.svg?face=${n.face}" alt=""><div><h2>${esc(n.name)}</h2><div class="muted">${esc(n.ownerName)}${n.at ? ` · ${esc(n.at)}` : ''}</div></div></div>
+      <p class="muted">Ikke din ansatt. Du ser bare det som synes utenfra.</p>`;
+    return;
+  }
+  const gap = e.wage - e.expectedWage;
+  const gapText = gap < 0 ? `<span style="color:var(--red)">${kr(-gap)} under det ${esc(e.name)} ønsker</span>` : gap > 0 ? `<span style="color:var(--green)">${kr(gap)} over ønsket</span>` : 'akkurat det som ble ønsket';
+  const p = e.plan;
+  $('#sheet').innerHTML = `<button class="close" data-close>✕</button>
+    <div class="top">
+      <img src="/portrait/${e.id}.svg?face=${e.face}" alt="">
+      <div class="stack">
+        <h2>${esc(e.name)}</h2>
+        <div>${moodBar(e.mood)} ${alertText(e)}</div>
+        <div class="small">${e.now ? `${STATUS[e.now.status]} i ${esc(e.now.stall)} til ${e.now.until}` : 'Ikke på jobb nå'} · ${e.hoursToday} t i dag${e.warnings ? ` · ${e.warnings} advarsel${e.warnings > 1 ? 'er' : ''}` : ''}</div>
+        ${traitChips(e)}
+      </div>
+    </div>
+
+    <div class="two">
+      <div><h3>Misfornøyd med</h3>${e.complaints.length ? `<ul>${e.complaints.map((c) => `<li>${esc(c.why)} <span class="muted small">(${c.delta})</span></li>`).join('')}</ul>` : '<p class="muted">Ingenting.</p>'}</div>
+      <div><h3>Fornøyd med</h3>${e.praise.length ? `<ul>${e.praise.map((c) => `<li>${esc(c.why)} <span class="muted small">(+${c.delta})</span></li>`).join('')}</ul>` : '<p class="muted">Ingenting spesielt.</p>'}</div>
+    </div>
+    <p class="muted small">De siste tre dagene.</p>
+
+    <h3>Lønn</h3>
+    <div class="row">Timelønn <input type="number" min="0" id="pWage" value="${e.wage}"> kr/t <button data-setwage="${e.id}">Lagre</button></div>
+    <div class="small">Ønsker ${kr(e.expectedWage)}/t · ${gapText}${e.owed ? ` · <b style="color:var(--red)">til gode ${kr(e.owed)}</b>` : ''}</div>
+
+    <h3>Maskiner</h3>
+    ${machineChips(e)}
+    <p class="muted small">En maskin den ansatte ikke kan, går i halv fart til den er lært. Hver maskin gir litt høyere lønnsønske.</p>
+
+    <h3>Arbeid</h3>
+    <div class="row">
+      Gjør: <select id="pMode">${Object.entries(state.modes).map(([v, l]) => `<option value="${v}" ${p.mode === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+      Skiltet etter skiftet: <select id="pAfter">${Object.entries(state.afters).map(([v, l]) => `<option value="${v}" ${p.after === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+      <button data-setwork="${e.id}">Lagre</button>
+    </div>
+    <div class="small">Timeplan: ${planSummary(p)}</div>
+
+    <h3>Relasjoner</h3>
+    ${e.relations.length ? `<ul>${e.relations.map((r) => `<li><span data-person="${r.id}">${esc(r.name)}</span> <span class="muted small">(${esc(r.owner)})</span>: ${esc(r.kind)} ${r.score > 0 ? '+' : ''}${r.score}</li>`).join('')}</ul>` : '<p class="muted">Kjenner ingen ennå.</p>'}
+
+    <h3>Siste skift</h3>
+    ${e.lastShifts.length ? `<ul class="small">${e.lastShifts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="muted">Ingen ennå.</p>'}
+
+    <div class="row" style="margin-top:14px">
+      ${e.now?.status === 'working' ? `<button data-break="${e.id}">☕ Send på pause</button>` : ''}
+      ${e.now?.status === 'pause' ? `<button data-callback="${e.id}">📞 Ring tilbake</button>` : ''}
+      <button data-warn="${e.id}">📝 Gi advarsel</button>
+      <button data-fire="${e.id}" class="danger">Si opp</button>
+    </div>`;
+}
+
+$('#modal').addEventListener('click', (ev) => {
+  if (ev.target === $('#modal')) closePopup();
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') closePopup();
+});
+$('#graph').addEventListener('person', (ev) => openPopup(ev.detail));
+
+function showTab() {
+  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+  for (const p of document.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== tab;
+}
+
+// ---------- Hendelser ----------
+
+document.addEventListener('click', async (ev) => {
+  const personEl = ev.target.closest('[data-person]');
+  const b = ev.target.closest('button');
+  if (personEl && (!b || b === personEl)) return openPopup(Number(personEl.dataset.person));
+  if (!b) return;
+  const d = b.dataset;
+  if (d.close !== undefined) return closePopup();
+  if (d.tab) { tab = d.tab; localStorage.setItem('ansatte-tab', tab); showTab(); return; }
+  if (d.as) { as = Number(d.as); localStorage.setItem('ansatte-as', as); drafts.clear(); schedSig = ''; closePopup(); refresh(); return; }
+  if (d.adv) { const s = await api('/api/advance', { minutes: Number(d.adv) }); if (s) render(s); return; }
+  if (d.auto !== undefined) { const s = await api('/api/auto', { minutesPerSecond: Number(d.auto) }); if (s) render(s); return; }
+  if (d.brush !== undefined) { brush = Number(d.brush); schedSig = ''; renderSchedule(); return; }
+  if (d.wd) {
+    const id = Number(d.emp);
+    const e = state.employees.find((x) => x.id === id);
+    const p = structuredClone(planOf(e));
+    const k = Number(d.wd);
+    p.weekdays = p.weekdays.includes(k) ? p.weekdays.filter((x) => x !== k) : [...p.weekdays, k];
+    drafts.set(id, p);
+    return savePlan(id);
+  }
+  if (d.sign) return act({ type: 'sign', stallId: Number(d.stall), sign: d.sign });
+  if (d.behind) return act({ type: 'behind', stallId: Number(d.stall), on: d.behind === '1' });
+  if (d.heater) return act({ type: 'heater', stallId: Number(d.stall), on: d.heater === '1' });
+  if (d.fuse) return act({ type: 'fuse', stallId: Number(d.fuse) });
+  if (d.hire) return act({ type: 'hire', personId: Number(d.hire), offer: Number($(`[data-offer="${d.hire}"]`).value) });
+  if (d.break) return act({ type: 'break', employeeId: Number(d.break) });
+  if (d.callback) return act({ type: 'callback', employeeId: Number(d.callback) });
+  if (d.warn) return act({ type: 'warn', employeeId: Number(d.warn) });
+  if (d.setwage) { await act({ type: 'wage', employeeId: Number(d.setwage), wage: Number($('#pWage').value) }); document.activeElement?.blur(); renderPopup(); return; }
+  if (d.setwork) {
+    const e = state.employees.find((x) => x.id === Number(d.setwork));
+    await act({ type: 'plan', employeeId: e.id, plan: { ...e.plan, mode: $('#pMode').value, after: $('#pAfter').value } });
+    document.activeElement?.blur();
+    renderPopup();
+    return;
+  }
+  if (d.fire) { if (confirm('Si opp den ansatte?')) { await act({ type: 'fire', employeeId: Number(d.fire) }); closePopup(); } return; }
+  if (d.unshift) return act({ type: 'removeShift', shiftId: Number(d.unshift) });
+  if (d.transfer) return act({ type: 'transfer', amount: Number($('#transferAmount').value) * Number(d.transfer) });
+  if (d.buyrule) {
+    const k = d.buyrule;
+    const [stallId, pid] = k.split(':');
+    await act({ type: 'buyRule', stallId: Number(stallId), pid, min: Number($(`[data-rmin="${k}"]`).value), batch: Number($(`[data-rbatch="${k}"]`).value),
+      maxPrice: Number($(`[data-rmax="${k}"]`).value), store: $(`[data-rstore="${k}"]`).value });
+    document.activeElement?.blur();
+    renderBuy();
+    return;
+  }
+  if (d.standing !== undefined) {
+    await act({ type: 'standing', reputation: Number($('#stRep').value), rank: Number($('#stRank').value) });
+    document.activeElement?.blur();
+    renderBuy();
+    return;
+  }
+  if (b.id === 'seen') return act({ type: 'seen' });
+  if (b.id === 'graphReset') return graph.reset();
+});
+
+document.addEventListener('change', (ev) => {
+  const i = ev.target;
+  if (i.dataset.express) act({ type: 'express', stallId: Number(i.dataset.express), on: i.checked });
+});
+
+$('#shiftForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = ev.target;
+  const s = await act({ type: 'addShift', employeeId: Number(f.employeeId.value), stallId: Number(f.stallId.value), from: f.from.value, to: f.to.value, mode: f.mode.value, after: f.after.value, day: f.day.value, days: Number(f.days.value) });
+  if (s) document.activeElement?.blur();
+});
+
+async function refresh() {
+  const s = await api('/api/state');
+  if (s) render(s);
+}
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>

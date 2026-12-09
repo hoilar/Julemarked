@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "admin": "node --disable-warning=ExperimentalWarning tools/admin.ts",
     "vareliste": "node --disable-warning=ExperimentalWarning tools/vareliste.ts",
+    "lab:ansatte": "node --watch --disable-warning=ExperimentalWarning lab/ansatte/server.ts",
     "backup:prod": "node --disable-warning=ExperimentalWarning --env-file=prod.env tools/backup.ts"
   },
   "dependencies": {
