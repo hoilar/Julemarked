@@ -2438,6 +2438,7 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 /* ---------- Funnet.no (shared/funnet.ts): egen fullside ---------- */
 .funnet-page { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; background: linear-gradient(180deg, #e8f1fb 0%, #d4e4f5 100%); color: #1d2a3a; overflow: hidden; }
 .funnet-head { display: flex; align-items: center; gap: 14px; }
+.funnet-black-icon { width: 24px; height: 24px; margin: -4px 4px -4px 0; vertical-align: middle; image-rendering: pixelated; }
 .funnet-logo { height: 52px; width: auto; image-rendering: pixelated; }
 .funnet-cash { margin-left: auto; font-weight: 700; }
 .funnet-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(220px, 1fr) minmax(360px, 2fr) minmax(260px, 1.2fr); gap: 12px; }
@@ -2610,3 +2611,52 @@ body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 
 .devcell-row > span { display: flex; flex-direction: column; font-size: 0.8rem; }
 .devcell-row small { opacity: 0.8; }
 .player-panel .slot-row { margin-top: 0.3rem; }
+
+/* ---------- Glansboka (shared/glansbok.ts) ---------- */
+/* Grafikken: client/public/art/glansbok/. Boka er 880×480; sidene ligger oppå bildet. */
+.modal.glansbok-modal { width: min(920px, 96vw); max-height: 96dvh; padding: 0.8rem 1rem 1rem; background: #2a1d16; border: 3px solid #1c0f08; color: #3b2a1a; }
+.modal.glansbok-modal > .close { top: 4.6rem; right: 1.1rem; z-index: 2; width: 40px; height: 40px; padding: 0; border: 0; background: url('/art/glansbok/lukk.png') center / 100% no-repeat; color: transparent; font-size: 0; image-rendering: pixelated; }
+.modal.glansbok-modal > .close:hover { filter: brightness(1.08); }
+.modal.glansbok-modal > .close:active { background-image: url('/art/glansbok/lukk-trykket.png'); }
+.glans { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.glans-banner { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 400px; height: 64px; background: url('/art/glansbok/banner.png') center / 100% no-repeat; image-rendering: pixelated; color: #f6e3b4; font-family: Georgia, 'Times New Roman', serif; font-size: 1.35rem; font-weight: 700; line-height: 1.05; text-shadow: 0 1px 0 #3a0c0d; }
+.glans-banner small { font-size: 0.72rem; font-weight: 400; opacity: 0.9; }
+.glans-book { position: relative; flex: none; width: 880px; height: 480px; background: url('/art/glansbok/bok.png') center / 100% no-repeat; image-rendering: pixelated; }
+.glans-page { position: absolute; top: 34px; width: 384px; height: 362px; padding: 0.3rem 0.5rem 0; }
+.glans-page.left { left: 46px; }
+.glans-page.right { left: 450px; }
+.glans-page h3 { margin: 0; text-align: center; font-family: Georgia, serif; font-size: 1.05rem; color: #6a1417; }
+.glans-page h3::after { content: ''; display: block; width: 240px; height: 12px; margin: 0.2rem auto 0.7rem; background: url('/art/glansbok/skillelinje.png') center / 100% no-repeat; image-rendering: pixelated; }
+.glans-page h3 small { font-weight: 400; color: #8a6a4a; font-size: 0.75rem; }
+.glans-grid { display: grid; grid-template-columns: repeat(3, 96px); justify-content: space-evenly; gap: 1.1rem 0; }
+.glans-folio { position: absolute; bottom: 0.3rem; left: 0; right: 0; text-align: center; font-family: Georgia, serif; font-size: 0.8rem; color: #8a6a4a; }
+.glans-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; width: 96px; height: 112px; padding-bottom: 4px; text-align: center; background: url('/art/glansbok/plass.png') center / 100% no-repeat; image-rendering: pixelated; cursor: help; }
+.glans-pic { position: relative; width: 64px; height: 64px; display: grid; place-items: center; }
+.glans-pic > img:first-child, .glans-emoji { width: 52px; height: 52px; object-fit: contain; image-rendering: pixelated; }
+.glans-emoji { font-size: 40px; line-height: 52px; text-align: center; }
+.glans-mark { position: absolute; right: -6px; bottom: -2px; width: 24px; height: 24px; image-rendering: pixelated; }
+.glans-slot.empty .glans-mark { opacity: 0.55; }
+/* Utklippet: hvit kant rundt motivet, litt skygge og en skrå glans. */
+.glans-slot.got .glans-pic > img:first-child,
+.glans-slot.got .glans-emoji {
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(1px 3px 2px rgba(60, 30, 10, 0.45));
+  transform: rotate(-3deg);
+}
+.glans-slot.got:nth-child(2n) .glans-pic > img:first-child,
+.glans-slot.got:nth-child(2n) .glans-emoji { transform: rotate(2.5deg); }
+.glans-slot.got .glans-pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%) no-repeat; background-size: 300% 100%; animation: glans-shine 4.5s ease-in-out infinite; pointer-events: none; -webkit-mask: radial-gradient(circle, #000 55%, transparent 72%); mask: radial-gradient(circle, #000 55%, transparent 72%); }
+@keyframes glans-shine { 0%, 70% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+/* Tom plass: beige silhuett av motivet. */
+.glans-slot.empty .glans-pic > img:first-child,
+.glans-slot.empty .glans-emoji { filter: brightness(0) invert(0.72) sepia(0.6) opacity(0.7); }
+.glans-name { max-width: 90px; font-family: Georgia, serif; font-size: 0.74rem; font-weight: 700; line-height: 1.1; color: #3b2a1a; }
+.glans-slot.empty .glans-name { color: #9a7a55; font-weight: 400; }
+.glans-slot small { font-size: 0.66rem; color: #8a6a4a; }
+.glans-new { position: absolute; top: 2px; right: -8px; z-index: 1; width: 44px; height: 22px; padding-left: 9px; background: url('/art/glansbok/ny.png') center / 100% no-repeat; image-rendering: pixelated; color: #3a0c0d; font-size: 0.68rem; line-height: 22px; text-align: center; transform: rotate(6deg); }
+.glans-nav { display: flex; align-items: center; gap: 1.2rem; color: #f3e4c4; font-family: Georgia, serif; font-size: 0.95rem; }
+.glans-arrow { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 0; background: url('/art/glansbok/pil.png') center / 100% no-repeat; box-shadow: none; image-rendering: pixelated; }
+.glans-arrow[data-dir="-1"] { transform: scaleX(-1); }
+.glans-arrow:hover:not(:disabled) { filter: brightness(1.08); }
+.glans-arrow:active:not(:disabled) { background-image: url('/art/glansbok/pil-trykket.png'); }
+.glans-arrow:disabled { background-image: url('/art/glansbok/pil-av.png'); opacity: 1; cursor: default; }
+.glans-help { margin: 0; max-width: 46rem; color: #d8c4a0; font-size: 0.78rem; text-align: center; }

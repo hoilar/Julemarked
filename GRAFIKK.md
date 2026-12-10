@@ -1,5 +1,59 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Glansboka – bestilling (10.12.2026)
+
+Ny app på telefonen: **Glansboka** (`shared/glansbok.ts`, `glansbokView` i `client/main.ts`). Boka har ett
+glansbilde for hver vare, 85 i alt. Den åpnes som en oppslått bok midt på skjermen, med seks bilder per side,
+kategorinavn øverst på hver side og bla-piler under. Lars sin skisse er forbildet: grønt bind, kremhvite sider,
+rødt bokmerke og banner i rødt og gull. Alt er tegnet i CSS nå, og bildene under skal erstatte det.
+
+**Glansbildene trenger ingen egne tegninger.** Motivet er vareikonet fra `goods/`. Spillet legger hvit kant,
+skygge og glans rundt det, og tegner en beige silhuett av samme ikon for bildene du mangler. Hvordan du fikk
+bildet, vises med et lite **merke** i hjørnet av glansbildet: lage eller salg (M1–M2). Det er to merker
+i stedet for to tegninger per vare.
+
+Spillet skriver all tekst selv: tittelen «Glansboka», kategorinavnene, varenavnene, «6 / 10», «Ny!» og
+sidetallene. **Ingen lesbar tekst i bildene.**
+
+| # | Fil i `client/public/art/` | Lerret | Motiv | Brukes |
+|---|---|---|---|---|
+| B1 | `glansbok/bok.png` | 880×480 | **Oppslått album sett rett forfra**: grønt stoffbind (samme grønn som julegrønt i paletten) med smal gullkant, to kremhvite sider med svak papirstruktur og litt mørkere skygge inn mot ryggen i midten, gullbeslag i de fire ytre hjørnene og et **rødt bokmerkebånd** som henger ut nederst fra ryggen. Sidene skal være **tomme** (ingen ruter, ingen tekst). Innerste del av hver side (ca. 380×400) må være jevn nok til at tekst og bilder kan ligge oppå | Bakgrunnen bak de to sidene |
+| B2 | `glansbok/banner.png` | 400×64 | Avlangt **banner** i dyp julerød med gullkant og mørk kontur, små gullornamenter (en stjerne eller et snøkrystall) helt ytterst på hver side. Midtfeltet tomt, **ingen tekst** (spillet skriver «Glansboka» og «6 av 85 bilder» oppå i kremhvitt) | Tittelen over boka |
+| B3 | `glansbok/skillelinje.png` | 240×12 | Tynn **gullstrek** med en liten stjerne eller et lite snøkrystall i midten, som en trykt pyntelinje i et gammelt album | Under kategorinavnet øverst på hver side |
+| B4 | `glansbok/plass.png` | 96×112 | **Trykt ramme** på papiret der et glansbilde skal limes inn: avrundet rektangel med tynn, stiplet linje i blek brun og små hjørnebuer, nesten ikke synlig. Ellers gjennomsiktig | Under hvert glansbilde og hver silhuett |
+| K1 | `glansbok/pil.png` | 48×48 | **Bla-knapp** som en liten kremhvit papplapp med gullkant og mørk kontur, med en tykk, mørk **pil som peker mot høyre**. Spillet speilvender den for «forrige» | Neste/forrige oppslag |
+| K2 | `glansbok/pil-trykket.png` | 48×48 | Samme knapp trykket ned: 2 px lavere, litt mørkere, uten glans | Mens knappen holdes nede |
+| K3 | `glansbok/pil-av.png` | 48×48 | Samme knapp grå og falmet (første og siste oppslag) | Når du ikke kan bla lenger |
+| K4 | `glansbok/lukk.png` | 40×40 | **Lukk-knapp**: samme kremhvite papplapp med gullkant som K1, med en tykk, mørkerød **X** | Lukk boka |
+| K5 | `glansbok/lukk-trykket.png` | 40×40 | Samme trykket ned, som K2 | Mens knappen holdes nede |
+| M1 | `glansbok/merke-lage.png` | 32×32 | Lite **rundt merke** som et klistremerke-segl med mørk kontur: **kobberkjele med en visp** (eller en tresleiv) på grønn bunn | Hjørnet av bilder du fikk ved å lage varen |
+| M2 | `glansbok/merke-salg.png` | 32×32 | Samme form: **gullmynt med en liten stjerne** på rød bunn | Hjørnet av bilder du fikk ved å selge varen |
+| N1 | `glansbok/ny.png` | 44×22 | Liten **gullfarget merkelapp**, litt skjev, med et lite hull og en snor til venstre. Tom, **ingen tekst** (spillet skriver «Ny!») | Nye bilder siden sist boka var åpen |
+| A1 | `telefon/app-glansbok.png` | 128×128 | **App-ikon** i samme sett som de andre (`app-bank.png`, `app-toppliste.png`): samme kremfargede, avrundede firkant og hjørneform. Symbol: et **lukket grønt album** med gullhjørner, et gullsnøkrystall på forsiden og et rødt bokmerkebånd. Et lite glansbilde (en rød julekule med hvit kant) stikker ut mellom sidene | Appen på telefonen |
+| H1 | `handbok/glansboka.png` | 64×64 | **Håndboksikon** i samme stil som de andre lappene (`handbok/samlere.png`): et lite oppslått album med én rød julekule-glansbilde med hvit kant og en liten glimtstjerne | Den hemmelige siden «Glansboka» i Håndboka |
+
+M1 og M2 må ha **nøyaktig samme ytre form og størrelse**, så bare bunnfargen og symbolet skiller dem. De skal være
+lesbare i 24 px. K1–K3 og K4–K5 må også ha nøyaktig samme ytre form innenfor hvert par.
+
+Samme pikselstørrelse, palett og mørke kontur som resten av grensesnittet (`lotteri/knapp-trekk.png`,
+`toppliste/banner.png`, app-ikonene). Lys fra øvre venstre. Transparent bakgrunn utenfor motivet.
+
+```text
+Pixel art for "Julemarked Simulator", a cozy Norwegian Christmas market game. Match the attached references
+(Lars's Glansboka sketch, lotteri/knapp-trekk.png, toppliste/banner.png, telefon/app-bank.png, handbok/samlere.png):
+same pixel size, dark outline, warm Christmas palette (deep red, gold, pine green, cream paper, snow white),
+light from the upper left. Transparent background outside the motif. No readable text.
+Canvas: [W]×[H]. Make: [motiv].
+```
+
+**Kontroll:** boka i 880×480 med seks vareikoner per side oppå (glansbilder og silhuetter), banneret med tekst
+oppå, merkene i 24 og 32 px på hjørnet av et glansbilde, pilene og krysset i alle tilstander på den mørkebrune
+bakgrunnen i vinduet, og app-ikonet i 128, 64 og 32 px ved siden av de andre app-ikonene. Originaler,
+beskrivelser og kontrollark legges i `GFX_assets/planlagte/glansboka/`.
+
+**Kobles inn etterpå (Claude):** bildene erstatter CSS-en i `client/style.css` (`.glans-*`) og `glansIcon()` i
+`client/main.ts`. Lage-merket står på bilder for varer fra kjelen eller en maskin, salgsmerket på resten. Det blir ingen innkjøpsbilder (avgjort 10.12.2026).
+
 ## Skinnhansker fra Fyren – grafikk klar og i bruk (09.12.2026)
 
 Nytt verktøy hos Fyren bak containeren: **skinnhansker** (179 kr, 2×1 ruter). Tas på i bilspeilet som
