@@ -131,6 +131,7 @@ import { expectedPrice, moodFor, reputationCrowd, reputationPrice, type Mood } f
 import { DUMP_FINE, INSPECTOR, THIEF_REWARD, WRONG_TIP_FACTOR } from '../shared/crime.ts';
 import { RECIPES } from '../shared/recipes.ts';
 import { CATEGORIES, categoryLabel } from '../shared/categories.ts';
+import { STICKERS, STICKER_BY_ID, stickerBonus, stickerGoal } from '../shared/glansbok.ts';
 import { LICENSE_BAN_DAYS, LICENSE_PRICE, LIQUOR_FROM_HOUR, isAlcohol } from '../shared/liquor.ts';
 import { COUNTER_SORTS } from '../shared/countersort.ts';
 import { GLAZES, GLAZE_PER_BOX, SMULTRING } from '../shared/fryer.ts';
@@ -189,6 +190,7 @@ type Screen =
 type Modal =
   | null
   | { kind: 'wholesale' }
+  | { kind: 'glansbok' } // glansbildene (shared/glansbok.ts)
   | { kind: 'taped'; itemId: number } // teipet kartong (Funnet.no)
   | { kind: 'tapet'; itemId: number } // tapetrull (shared/wallpaper.ts)
   | { kind: 'coming' } // pakkene som er på vei til boden
@@ -1516,6 +1518,86 @@ const pageIcon = (p: HandbookPage) =>
     : `<span class="hb-emoji">${p.emoji}</span>`;
 const handbookUnlocked = (s: GameState) => new Set(s.handbook ?? []);
 /** Hemmelige sider du har låst opp, men ikke lest ennå (merket på appen). */
+// ---------- Glansboka (shared/glansbok.ts) ----------
+
+/** Glansbilder per side; en kategori kan gå over flere sider. To sider er ett oppslag. */
+const GLANS_PER_PAGE = 6;
+const GLANS_PAGES: { category: Category; ids: string[] }[] = CATEGORIES.flatMap((c) => {
+  const ids = STICKERS.filter((x) => x.category === c.id).map((x) => x.id);
+  const pages: { category: Category; ids: string[] }[] = [];
+  for (let i = 0; i < ids.length; i += GLANS_PER_PAGE) pages.push({ category: c.id, ids: ids.slice(i, i + GLANS_PER_PAGE) });
+  return pages;
+});
+const GLANS_SPREADS = Math.ceil(GLANS_PAGES.length / 2);
+let glansSpread = 0;
+let glansFresh = new Set<string>(); // nye bilder siden sist boka var åpen (får «Ny!» mens den er åpen)
+let glansSeen: string[] = (() => {
+  try {
+    return JSON.parse(localStorage.getItem('jm_glans_seen') ?? '[]');
+  } catch {
+    return [];
+  }
+})();
+/** App-ikonet: et grønt bokbind med et glansbilde på (til det kommer ekte grafikk). */
+const glansIcon = () => `<span class="glans-appicon"><img src="${spill(ITEM_TYPES.julekule.image ?? '')}" alt="" draggable="false"></span>`;
+const glansNew = (s: GameState) => Object.keys(s.glansbok?.got ?? {}).filter((id) => !glansSeen.includes(id)).length;
+
+/** Åpner boka: husk hva som er nytt, og bla til det første nye bildet. */
+function openGlansbok(s: GameState) {
+  const got = Object.keys(s.glansbok?.got ?? {});
+  glansFresh = new Set(got.filter((id) => !glansSeen.includes(id)));
+  glansSeen = got;
+  localStorage.setItem('jm_glans_seen', JSON.stringify(glansSeen));
+  const first = GLANS_PAGES.findIndex((p) => p.ids.some((id) => glansFresh.has(id)));
+  if (first >= 0) glansSpread = Math.floor(first / 2);
+  modal = { kind: 'glansbok' };
+}
+
+function glansSticker(s: GameState, id: string): string {
+  const def = STICKER_BY_ID[id];
+  const t = ITEM_TYPES[id];
+  const book = s.glansbok ?? { got: {}, progress: {} };
+  const got = id in book.got;
+  const n = book.progress[id] ?? 0;
+  const known = got || n > 0 || !def.secret;
+  const name = known ? t.name : '???';
+  const pic = t.image ? `<img src="${spill(t.image)}" alt="">` : `<span class="glans-emoji">${t.emoji}</span>`;
+  const bonus = stickerBonus(def, t.name);
+  const tip = got ? `${t.name}: ${bonus}.` : known ? `${stickerGoal(def)} for å få bildet. Bonus: ${bonus}.` : 'En hemmelig oppskrift.';
+  return `<div class="glans-slot ${got ? 'got' : 'empty'}" title="${esc(tip)}">
+    ${glansFresh.has(id) ? '<b class="glans-new">Ny!</b>' : ''}
+    <div class="glans-pic">${pic}</div>
+    <div class="glans-name">${esc(name)}</div>
+    ${got ? '' : `<div class="glans-bar"><i style="width:${Math.round((n / def.goal) * 100)}%"></i></div><small>${n} / ${def.goal}</small>`}
+  </div>`;
+}
+
+function glansPage(s: GameState, i: number, side: 'left' | 'right'): string {
+  const p = GLANS_PAGES[i];
+  if (!p) return `<div class="glans-page ${side}"></div>`;
+  const cont = i > 0 && GLANS_PAGES[i - 1].category === p.category;
+  return `<div class="glans-page ${side}">
+    <h3>${esc(categoryLabel(p.category))}${cont ? ' <small>(forts.)</small>' : ''}</h3>
+    <div class="glans-grid">${p.ids.map((id) => glansSticker(s, id)).join('')}</div>
+    <div class="glans-folio">${i + 1}</div>
+  </div>`;
+}
+
+function glansbokView(s: GameState): string {
+  const got = Object.keys(s.glansbok?.got ?? {}).length;
+  const i = Math.min(glansSpread, GLANS_SPREADS - 1) * 2;
+  return `<div class="glans">
+    <div class="glans-banner"><span>✦</span> Glansboka <span>✦</span><small>${got} av ${STICKERS.length} bilder</small></div>
+    <div class="glans-book">${glansPage(s, i, 'left')}${glansPage(s, i + 1, 'right')}<span class="glans-ribbon"></span></div>
+    <div class="glans-nav">
+      <button class="glans-arrow" data-action="glans-page" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Forrige oppslag">‹</button>
+      <span>Oppslag ${i / 2 + 1} av ${GLANS_SPREADS}</span>
+      <button class="glans-arrow" data-action="glans-page" data-dir="1" ${i / 2 + 1 >= GLANS_SPREADS ? 'disabled' : ''} aria-label="Neste oppslag">›</button>
+    </div>
+    <p class="glans-help">Lag varen i kjelen eller en maskin, eller selg den til kunder, så får du glansbildet. Målet står under hvert bilde. Hvert bilde gir en liten bonus på akkurat den varen. Hold musa over et bilde for å se hva det gir.</p>
+  </div>`;
+}
+
 const handbookNew = (s: GameState) => (s.handbook ?? []).filter((id) => !handbookSeen.includes(id)).length;
 
 /** Tekstlinjene på en side: «## » er mellomtittel, «- » er et punkt, resten er avsnitt. */
@@ -1726,6 +1808,7 @@ function phoneWindow(s: GameState): string {
            ${mine && s.me.funnet.black ? app('funnet-open', appIcon('svartebors'), 'Svartebørs', 'data-black="1"') : ''}
            ${s.lotto ? app('phone-page', lottoIcon(), 'Lotteri', 'data-page="lotteri"', s.lotto.draws.filter((d) => d.hidden).length || s.lotto.mine.length) : ''}
            ${app('phone-page', handbookIcon(), 'Håndboka', 'data-page="handbok"', handbookNew(s))}
+           ${app('glansbok-open', glansIcon(), 'Glansboka', '', glansNew(s))}
          </div>
          <div class="phone-kicker">Siste varsler</div>
          <ul class="phone-notes">${list(4) || '<li class="muted">Ingen varsler ennå.</li>'}</ul>`;
@@ -6000,6 +6083,7 @@ function modalView(s: GameState): string {
   }
 
   if (modal.kind === 'wholesale') inner = shopView(s);
+  if (modal.kind === 'glansbok') inner = glansbokView(s);
   if (modal.kind === 'safe') {
     inner = `<h2>🔐 Safen er låst</h2><p class="muted">Tast den firesifrede koden. Står den på en kodelapp et sted?</p>
       <form data-form="safe" class="stack-form safe-form">
@@ -6208,7 +6292,7 @@ function modalView(s: GameState): string {
     );
   }
 
-  return `<div class="modal-backdrop" data-action="close"><div class="modal card ${modal.kind === 'customer' || modal.kind === 'regular' ? 'customer-modal' : ''} ${modal.kind === 'snoop' && modal.view ? 'snoop-modal' : ''} ${modal.kind === 'look' ? 'look-modal' : ''}" role="dialog">
+  return `<div class="modal-backdrop" data-action="close"><div class="modal card ${modal.kind === 'customer' || modal.kind === 'regular' ? 'customer-modal' : ''} ${modal.kind === 'snoop' && modal.view ? 'snoop-modal' : ''} ${modal.kind === 'look' ? 'look-modal' : ''} ${modal.kind === 'glansbok' ? 'glansbok-modal' : ''}" role="dialog">
     <button class="close ghost small" data-action="close" aria-label="Lukk">✕</button>${inner}</div></div>`;
 }
 
@@ -7687,6 +7771,8 @@ app.addEventListener('click', (e) => {
     });
     return;
   }
+  if (action === 'glansbok-open' && state) openGlansbok(state);
+  if (action === 'glans-page') glansSpread = Math.max(0, Math.min(GLANS_SPREADS - 1, glansSpread + Number(el.dataset.dir)));
   if (action === 'modal') modal = { kind: el.dataset.modal as 'wholesale' | 'events' };
   if (action === 'buy') modal = { kind: 'buy', stallId: Number(el.dataset.stall), productId: el.dataset.product!, homemade: el.dataset.home === '1' };
   if (action === 'stash' && state) {

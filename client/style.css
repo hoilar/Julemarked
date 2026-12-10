@@ -2610,3 +2610,54 @@ body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 
 .devcell-row > span { display: flex; flex-direction: column; font-size: 0.8rem; }
 .devcell-row small { opacity: 0.8; }
 .player-panel .slot-row { margin-top: 0.3rem; }
+
+/* ---------- Glansboka (shared/glansbok.ts) ---------- */
+.modal.glansbok-modal { width: min(880px, 96vw); max-height: 92dvh; background: linear-gradient(180deg, #4a2c1a, #2e1b10); border: 3px solid #1c0f08; color: #3b2a1a; }
+.modal.glansbok-modal > .close { color: #f3e4c4; }
+.glans { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.glans-banner { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 1.4rem; background: linear-gradient(180deg, #8c1f22, #6a1417); border: 3px solid #d9a441; border-radius: 6px; color: #f6e3b4; font-family: Georgia, 'Times New Roman', serif; font-size: 1.5rem; font-weight: 700; box-shadow: 0 3px 0 #3a0c0d; }
+.glans-banner > span { color: #e7b84f; font-size: 1rem; }
+.glans-banner small { font-size: 0.8rem; font-weight: 400; opacity: 0.85; margin-left: 0.4rem; }
+.glans-book { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 100%; padding: 12px; background: #2f5a32; border: 3px solid #1d3a20; border-radius: 10px; box-shadow: inset 0 0 0 2px #d9a441, 0 6px 14px rgba(0, 0, 0, 0.45); }
+.glans-page { position: relative; min-height: 360px; padding: 0.8rem 0.9rem 1.6rem; background: radial-gradient(ellipse at 50% 40%, #fbf1d8, #efdcb2); }
+.glans-page.left { border-radius: 6px 0 0 6px; box-shadow: inset -14px 0 18px -12px rgba(80, 50, 20, 0.55); }
+.glans-page.right { border-radius: 0 6px 6px 0; box-shadow: inset 14px 0 18px -12px rgba(80, 50, 20, 0.55); }
+.glans-page h3 { margin: 0 0 0.6rem; text-align: center; font-family: Georgia, serif; font-size: 1.05rem; color: #6a1417; border-bottom: 2px solid #d9a441; padding-bottom: 0.25rem; }
+.glans-page h3 small { font-weight: 400; color: #8a6a4a; font-size: 0.75rem; }
+.glans-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem 0.5rem; }
+.glans-folio { position: absolute; bottom: 0.4rem; left: 0; right: 0; text-align: center; font-family: Georgia, serif; font-size: 0.75rem; color: #9a7a55; }
+.glans-ribbon { position: absolute; left: 50%; bottom: -14px; width: 14px; height: 40px; margin-left: -7px; background: #b3262b; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+.glans-slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; text-align: center; cursor: help; }
+.glans-pic { width: 64px; height: 64px; display: grid; place-items: center; }
+.glans-pic img { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
+.glans-emoji { font-size: 40px; line-height: 1; }
+/* Utklippet: hvit kant rundt motivet, litt skygge og en skrå glans. */
+.glans-slot.got .glans-pic img,
+.glans-slot.got .glans-emoji {
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(1px 3px 2px rgba(60, 30, 10, 0.45));
+  transform: rotate(-3deg);
+}
+.glans-slot.got:nth-child(2n) .glans-pic img,
+.glans-slot.got:nth-child(2n) .glans-emoji { transform: rotate(2.5deg); }
+.glans-slot.got .glans-pic { position: relative; overflow: hidden; }
+.glans-slot.got .glans-pic::after { content: ''; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.55) 50%, transparent 58%); animation: glans-shine 4.5s ease-in-out infinite; pointer-events: none; }
+@keyframes glans-shine { 0%, 70% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+/* Tom plass: beige silhuett av motivet. */
+.glans-slot.empty .glans-pic img,
+.glans-slot.empty .glans-emoji { filter: brightness(0) invert(0.72) sepia(0.6) opacity(0.7); }
+.glans-name { font-family: Georgia, serif; font-size: 0.78rem; font-weight: 700; line-height: 1.15; color: #3b2a1a; }
+.glans-slot.empty .glans-name { color: #9a7a55; font-weight: 400; }
+.glans-bar { width: 70%; height: 5px; background: #dcc69a; border-radius: 3px; overflow: hidden; }
+.glans-bar i { display: block; height: 100%; background: #b3262b; }
+.glans-slot small { font-size: 0.68rem; color: #8a6a4a; }
+.glans-new { position: absolute; top: -4px; right: 2px; z-index: 1; padding: 0 0.3rem; background: #d9a441; color: #3a0c0d; border-radius: 4px; font-size: 0.65rem; transform: rotate(8deg); }
+.glans-nav { display: flex; align-items: center; gap: 1rem; color: #f3e4c4; font-family: Georgia, serif; font-size: 0.85rem; margin-top: 0.6rem; }
+.glans-arrow { width: 2.2rem; height: 2.2rem; padding: 0; border-radius: 6px; background: #efdcb2; color: #3b2a1a; border: 2px solid #d9a441; font-size: 1.3rem; font-weight: 700; box-shadow: 0 2px 0 #1c0f08; }
+.glans-arrow:disabled { opacity: 0.35; }
+.glans-help { margin: 0; max-width: 46rem; color: #d8c4a0; font-size: 0.78rem; text-align: center; }
+.glans-appicon { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 10px; background: linear-gradient(135deg, #3d7040, #24492a); box-shadow: inset 0 0 0 2px #d9a441, 0 2px 4px rgba(0, 0, 0, 0.35); }
+.phone-app-icon .glans-appicon img { width: 70%; height: 70%; filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff); transform: rotate(-6deg); }
+@media (max-width: 640px) {
+  .glans-book { grid-template-columns: 1fr; }
+  .glans-page.left, .glans-page.right { border-radius: 6px; }
+}

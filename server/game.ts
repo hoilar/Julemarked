@@ -277,6 +277,7 @@ import { hash01 } from '../shared/hash.ts';
 import { ACCOUNTS, ACCOUNT_BY_KIND, CREDIT_RATE, SAVINGS_RATE, XMAS_PAYOUT_DAY, XMAS_RATE, creditLimit, pctText, xmasOpen, type StoredAccount } from '../shared/bank.ts';
 import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neighbourSlots, npcCounter, slotCode } from '../shared/marketmap.ts';
 import { PRIZES, type PrizeId } from '../shared/prizes.ts';
+import { GLANSBOK, STICKERS, STICKER_BY_ID, stickerBonus, type GlansbokView } from '../shared/glansbok.ts';
 import { rollOf, TAPET_REMOVE, WALLPAPER_BY_ID, wallpaperOfRoll } from '../shared/wallpaper.ts';
 import { ANTIQUE_BAUBLE, GIFT_BOX, GIFT_BOX_BAUBLES, PRIZE_BOX, isPrizeItem } from '../shared/products.ts';
 import { TIMER, TIMER_DEFAULT, isStripType } from '../shared/products.ts';
@@ -3158,6 +3159,80 @@ export function awardPrize(market: MarketRow, playerId: number, id: PrizeId, t: 
   return true;
 }
 
+// ---------- Glansboka (shared/glansbok.ts) ----------
+
+const stickerQ = {
+  has: db.prepare('SELECT 1 AS x FROM stickers WHERE player_id = ? AND sticker_id = ?'),
+  of: db.prepare('SELECT sticker_id, got_at FROM stickers WHERE player_id = ?'),
+  give: db.prepare('INSERT OR IGNORE INTO stickers (market_id, player_id, sticker_id, got_at) VALUES (?, ?, ?, ?)'),
+  made: db.prepare('INSERT INTO sticker_made (player_id, product_id, n) VALUES (?, ?, 1) ON CONFLICT (player_id, product_id) DO UPDATE SET n = n + 1 RETURNING n'),
+  madeOf: db.prepare('SELECT product_id, n FROM sticker_made WHERE player_id = ?'),
+  soldOf: db.prepare(
+    "SELECT tx.product_id, SUM(tx.qty) AS n FROM transactions tx JOIN stalls s ON s.id = tx.from_stall WHERE tx.kind = 'npc_sale' AND s.owner_id = ? GROUP BY tx.product_id",
+  ),
+  soldAll: db.prepare(
+    "SELECT s.owner_id, tx.product_id, SUM(tx.qty) AS n FROM transactions tx JOIN stalls s ON s.id = tx.from_stall WHERE tx.market_id = ? AND tx.kind = 'npc_sale' GROUP BY s.owner_id, tx.product_id",
+  ),
+};
+
+const hasSticker = (playerId: number, id: string) => !!stickerQ.has.get(playerId, id);
+
+/** Gir spilleren glansbildet (ett av hvert). True hvis det er nytt. */
+export function awardSticker(market: MarketRow, playerId: number, id: string, t: number): boolean {
+  const def = STICKER_BY_ID[id];
+  if (!def || !stickerQ.give.run(market.id, playerId, id, t).changes) return false;
+  const name = ITEM_TYPES[id]?.name ?? id;
+  event(market, playerId, t, `🌟 Nytt glansbilde i Glansboka: ${ITEM_TYPES[id]?.emoji ?? ''} ${name}! Bonus: ${stickerBonus(def, name)}.`);
+  return true;
+}
+
+/** En vellykket omgang i kjelen eller en maskin: tell den for varene som kom ut, og gi bildet når målet er nådd. */
+function stickerBatch(market: MarketRow, s: StallRow, t: number, outputs: Record<string, number>) {
+  for (const id of Object.keys(outputs)) {
+    const def = STICKER_BY_ID[id];
+    if (def?.kind !== 'made') continue;
+    const n = (stickerQ.made.get(s.owner_id, id) as { n: number }).n;
+    if (n >= def.goal) awardSticker(market, s.owner_id, id, t);
+  }
+}
+
+/** Sjansen glansbildet gir for én ekstra når boden lager varen (0 uten bildet). */
+const stickerExtra = (ownerId: number, productId: string) =>
+  STICKER_BY_ID[productId]?.kind === 'made' && hasSticker(ownerId, productId) ? GLANSBOK.extraChance : 0;
+
+/**
+ * Langtidsmodulen og glansbildet: kommer det én ekstra av den første varen? Gir varen og hvem som fikk den til
+ * (til hendelsen), eller null.
+ */
+function extraRoll(ownerId: number, firstId: string, modChance: number): { id: string; by: 'mod' | 'sticker' } | null {
+  if (modChance > 0 && Math.random() < modChance) return { id: firstId, by: 'mod' };
+  const c = stickerExtra(ownerId, firstId);
+  return c > 0 && Math.random() < c ? { id: firstId, by: 'sticker' } : null;
+}
+
+const extraNote = (by: 'mod' | 'sticker') => (by === 'mod' ? ' ⏳ Langtidsmodulen fikk ut én ekstra.' : ' 🌟 Glansbildet ga én ekstra.');
+
+/** Hver time: glansbildene for innkjøpte varer, etter hvor mange eieren har solgt til kunder (alle bodene sammen). */
+export function soldStickers(market: MarketRow, t: number) {
+  for (const r of all<{ owner_id: number; product_id: string; n: number }>(stickerQ.soldAll, market.id)) {
+    const def = STICKER_BY_ID[r.product_id];
+    if (def?.kind === 'sold' && r.n >= def.goal && !hasSticker(r.owner_id, r.product_id)) awardSticker(market, r.owner_id, r.product_id, t);
+  }
+}
+
+/** Glansboka til klienten: bildene du har og hvor langt du har kommet på resten. */
+function glansbokOf(playerId: number): GlansbokView {
+  const got = Object.fromEntries(all<{ sticker_id: string; got_at: number }>(stickerQ.of, playerId).map((r) => [r.sticker_id, r.got_at]));
+  const made = new Map(all<{ product_id: string; n: number }>(stickerQ.madeOf, playerId).map((r) => [r.product_id, r.n]));
+  const sold = new Map(all<{ product_id: string; n: number }>(stickerQ.soldOf, playerId).map((r) => [r.product_id, r.n]));
+  const progress: Record<string, number> = {};
+  for (const s of STICKERS) {
+    const n = (s.kind === 'made' ? made : sold).get(s.id) ?? 0;
+    if (n > 0) progress[s.id] = Math.min(n, s.goal);
+  }
+  return { got, progress };
+}
+
 /** De som ligger øverst (alle ved likt), hvis verdien er over null. */
 function topOf<T>(rows: T[], val: (r: T) => number): T[] {
   const best = Math.max(0, ...rows.map(val));
@@ -3475,6 +3550,7 @@ export function getState(player: PlayerRow): GameState {
   return {
     lotto: lottoView(market, player, t),
     handbook: handbookOf(player.id),
+    glansbok: glansbokOf(player.id),
     clock: { gameTime: t, phase: phaseOf(parts.hour), speed: t >= SEASON_END ? 0 : market.speed, label: formatClock(parts), ended: t >= SEASON_END },
     paper: paperFor(market, player, currentEdition(t).key, mine?.id ?? null),
     shops: shopsFor(market, player, t),
@@ -4694,8 +4770,9 @@ function makeOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: It
   const have = (id: string) => inside.filter((i) => i.typeId === id).length;
   const right = Object.entries(prog.inputs).every(([id, n]) => have(id) >= n) && inside.every((i) => prog.inputs[i.typeId]);
   const result: Record<string, number> = right ? prog.outputs : { [FAILED_BATCH]: 1 };
-  // Langtidsmodulen: sjanse for én ekstra av det første den lager (bare hvis det er plass).
-  const extraId = right && mod?.effect === 'langtid' && Math.random() < LANGTID.extra[mod.grade - 1] ? Object.keys(result)[0] : null;
+  // Langtidsmodulen (og glansbildet for varen): sjanse for én ekstra av det første den lager (bare hvis det er plass).
+  const roll = right ? extraRoll(s.owner_id, Object.keys(result)[0], mod?.effect === 'langtid' ? LANGTID.extra[mod.grade - 1] : 0) : null;
+  const extraId = roll?.id ?? null;
   // Ferdig: finn plass til alt før noe brukes opp.
   const spots =
     (extraId && outputSpots(items, streetOf(s.id), m, def.output, Object.entries({ ...result, [extraId]: result[extraId] + 1 }))) ||
@@ -4721,7 +4798,8 @@ function makeOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: It
   const made = Object.entries(prog.outputs)
     .map(([id, n]) => `${n + (extra && id === extraId ? 1 : 0)} ${ITEM_TYPES[id].emoji} ${ITEM_TYPES[id].name.toLowerCase()}`)
     .join(', ');
-  event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig: ${made}${outputWhere(spots)}.${extra ? ' ⏳ Langtidsmodulen fikk ut én ekstra.' : ''}`);
+  event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig: ${made}${outputWhere(spots)}.${extra && roll ? extraNote(roll.by) : ''}`);
+  stickerBatch(market, s, t, prog.outputs);
 }
 
 // ---------- Frityrgryta (shared/fryer.ts) ----------
@@ -4749,7 +4827,8 @@ function fryOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Ite
   const result: Record<string, number> = right ? prog.outputs : { [FAILED_BATCH]: 1 };
   // Langtidsmodulen: sjanse for én ekstra av det gryta lager (bare hvis det er plass), som i de andre maskinene.
   const mod = moduleWith(items, m, 'langtid');
-  const extraId = right && mod && Math.random() < LANGTID.extra[mod.grade - 1] ? Object.keys(result)[0] : null;
+  const roll = right ? extraRoll(s.owner_id, Object.keys(result)[0], mod ? LANGTID.extra[mod.grade - 1] : 0) : null;
+  const extraId = roll?.id ?? null;
   const spots =
     (extraId && outputSpots(items, streetOf(s.id), m, def.output, Object.entries({ ...result, [extraId]: result[extraId] + 1 }))) ||
     outputSpots(items, streetOf(s.id), m, def.output, Object.entries(result));
@@ -4782,7 +4861,8 @@ function fryOne(market: MarketRow, s: StallRow, t: number, items: Item[], m: Ite
   const made = Object.entries(prog.outputs)
     .map(([id, n]) => `${n + (extra && id === extraId ? 1 : 0)} ${ITEM_TYPES[id].emoji} ${ITEM_TYPES[id].name.toLowerCase()}`)
     .join(', ');
-  event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig: ${made}${outputWhere(spots)}.${extra ? ' ⏳ Langtidsmodulen fikk ut én ekstra.' : ''}${oilNote}`);
+  event(market, s.owner_id, t, `${def.emoji} ${def.name} er ferdig: ${made}${outputWhere(spots)}.${extra && roll ? extraNote(roll.by) : ''}${oilNote}`);
+  stickerBatch(market, s, t, prog.outputs);
 }
 
 /**
@@ -5068,8 +5148,12 @@ function cookOne(market: MarketRow, s: StallRow, t: number, items: Item[], k: It
 
   // Det som kommer ut: oppskriftens varer, eller én svidd klump.
   const outputs: [string, number][] = plan.burn ? [[BURNT, 1]] : Object.entries(plan.recipe.outputs);
+  // Glansbildet for varen: sjanse for én ekstra (bare hvis det er plass).
+  const roll = plan.burn ? null : extraRoll(s.owner_id, outputs[0][0], 0);
   // Finn plass i ferdig-rutenettet før vi bruker opp noe.
-  const spots = outputSpots(items, streetOf(s.id), k, KETTLE.output, outputs);
+  const withExtra = roll && outputSpots(items, streetOf(s.id), k, KETTLE.output, outputs.map(([id, n], i): [string, number] => [id, i === 0 ? n + 1 : n]));
+  const spots = withExtra || outputSpots(items, streetOf(s.id), k, KETTLE.output, outputs);
+  const extra = !!withExtra;
   if (!spots) {
     if (announce && s.power_on) event(market, s.owner_id, t, '🍲 Kjelen står og koker, men det er fullt i ferdig-rutenettet.');
     return 'full';
@@ -5087,10 +5171,11 @@ function cookOne(market: MarketRow, s: StallRow, t: number, items: Item[], k: It
     const used = Object.entries(plan.recipe.inputs).flatMap(([id, n]) => Array<string>(n).fill(id));
     insurancePayout(market, s, t, 'svidd', insuredValue(s.id, used), 'råvarene i den svidde kjelen');
   } else {
-    const made = Object.entries(plan.recipe.outputs)
-      .map(([id, n]) => `${n} ${ITEM_TYPES[id].emoji} ${ITEM_TYPES[id].name.toLowerCase()}`)
+    const made = outputs
+      .map(([id, n], i) => `${n + (extra && i === 0 ? 1 : 0)} ${ITEM_TYPES[id].emoji} ${ITEM_TYPES[id].name.toLowerCase()}`)
       .join(', ');
-    event(market, s.owner_id, t, `🍲 Kjelen er ferdig: ${made}${outputWhere(spots)}.`);
+    event(market, s.owner_id, t, `🍲 Kjelen er ferdig: ${made}${outputWhere(spots)}.${extra ? extraNote('sticker') : ''}`);
+    stickerBatch(market, s, t, plan.recipe.outputs);
   }
   return 'ok';
 }
@@ -8135,6 +8220,7 @@ function processHour(market: MarketRow, hour: number) {
   deliverShipCoupons(market, hour, t);
   runLotto(market, t); // julelotteriet: tirsdag og lørdag kl. 18, julaften kl. 11
   if (parts.hour === 0) dailyPrizes(market, t); // premiene for dagen som gikk
+  soldStickers(market, t); // glansbildene for innkjøpte varer (solgt nok)
   if (parts.hour === 8) nightPrize(market, t); // Nattens konge
   expireOrders(market, t); // bestillinger som ikke ble hentet
   returnPressure(market, t); // Stian Strev vil ha pengene tilbake
@@ -8410,6 +8496,8 @@ function sellSlice(market: MarketRow, slice: number) {
     for (const [pid, groups] of onCounter.get(s.id)!) {
       const p = PRODUCT_BY_ID[pid];
       const evening = eveningOf(pid); // sellable() er allerede sjekket da bordet ble talt opp
+      // Glansbildet for en innkjøpt vare: litt flere kunder som vil ha den.
+      const sticker = STICKER_BY_ID[pid]?.kind === 'sold' && hasSticker(s.owner_id, pid) ? GLANSBOK.demandBoost : 1;
       const total = groups.home + groups.store;
       // Flere boder med samme vare deler kundene (1/√n), og den som er billigst mot forventet pris får mest.
       const others = (sellersOf.get(pid) ?? []).filter((o) => o.stall !== s.id);
@@ -8437,7 +8525,7 @@ function sellSlice(market: MarketRow, slice: number) {
         const hourCurve = evening ? EVENING_SHARE : night ? nightCurve(parts.hour) : curve * (p.disguise ? p.disguise.dayShare : 1);
         const wx = weatherDemand(weather, p.category);
         const shy = p.divisive ? 1 : avoid; // fansen kommer uansett; de andre varene merker lukta
-        const lambdaHour = p.baseDemand * liquorDemand(pid) * traffic * repFactor * priceFactor * hourCurve * season * competition * lured * paired * display * lit * patio * rumour * modeFactor * wx * sound * shy * familyShare * decorDemand(boost, p.category);
+        const lambdaHour = p.baseDemand * liquorDemand(pid) * traffic * repFactor * priceFactor * hourCurve * season * competition * lured * paired * display * lit * patio * rumour * modeFactor * wx * sound * shy * familyShare * sticker * decorDemand(boost, p.category);
         // Småsnop: hver kunde tar en neve (1–3).
         const buyers = poisson(lambdaHour * share);
         let want = buyers;

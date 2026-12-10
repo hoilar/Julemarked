@@ -5,6 +5,7 @@
 // De hemmelige lappene skal være vage: ingen prosenter, bare hint.
 
 import { COLLECTOR_HOURS } from './basket.ts';
+import { GLANSBOK } from './glansbok.ts';
 import { CREDIT_BASE, CREDIT_PER_REP, CREDIT_RATE, SAVINGS_RATE, XMAS_LAST_DEPOSIT_DAY, XMAS_RATE, pctText } from './bank.ts';
 import { BAG_FEE, INKASSO_MIN, INKASSO_PCT, PURRING_FEE, RENOVASJON_DAILY, RENT_REVENUE_PCT } from './bills.ts';
 import { DUMP_FINE, FINDER_REWARD, INSPECTOR, THIEF_REWARD, THIEF_REWARD_PER_DAY } from './crime.ts';
@@ -633,6 +634,21 @@ export const HANDBOOK: HandbookPage[] = [
       `- Hver dag kommer det en samler etter hver sjelden vare, en gang mellom kl. ${COLLECTOR_HOURS.from} og ${COLLECTOR_HOURS.to}. Hen kjøper én uten å blunke.`,
       '- Samleren går dit prisen er best. Er prisen helt urimelig, går hen tomhendt hjem.',
       '- Står den sjeldne varen der, trekker den folk som kjøper andre ting. Selg den, eller sett en stiv pris og la den stå som blikkfang?',
+    ],
+  },
+  {
+    id: 'glansboka',
+    title: 'Glansboka',
+    emoji: '🌟',
+    secret: true,
+    hint: 'Noe å samle på …',
+    unlock: [/^🌟 Nytt glansbilde/],
+    body: [
+      'Glansboka ligger på telefonen. Den har plass til ett glansbilde for hver vare på markedet, og du får bare ett av hvert.',
+      `- Varer du lager i kjelen eller en maskin: ${GLANSBOK.madeGoal} vellykkede omganger gir bildet. Det gir ${Math.round(GLANSBOK.extraChance * 100)} % sjanse for én ekstra hver omgang.`,
+      `- Varer du kjøper inn: ${GLANSBOK.soldGoal} solgte til kunder gir bildet (sjeldne varer færre). Det gir ${Math.round((GLANSBOK.demandBoost - 1) * 100)} % flere kunder som vil ha varen.`,
+      '- Det som lages mens du er borte, teller også. Bildene for innkjøpte varer kommer på hel time.',
+      '- Bildene for hemmelige oppskrifter står som ??? til du har laget dem én gang.',
     ],
   },
   {
