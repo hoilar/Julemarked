@@ -1,5 +1,22 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Knappeikoner til Funnet.no og butikkene – bestilling (10.12.2026)
+
+Knappene viser emoji (eller bare tekst) til ikonene kommer. Samme stil som de andre knappeikonene i
+`client/public/art/ikoner/` (`i-eske.png`, `pa-bordet.png`, `til-hylla.png`): **128×128**, transparent bakgrunn,
+ett tydelig motiv, tykk mørk kontur, ingen tekst. De vises i 20 px ved siden av teksten, så de må være lesbare i den størrelsen.
+Når en fil er levert, legges navnet (uten .png) i `READY_ICONS` i `client/main.ts`.
+
+| Fil | Knapp | Motiv |
+|---|---|---|
+| `til-boden.png` | «Til boden» (Funnet.no og toppen av butikksidene) | Bodfronten sett forfra med et lite rødt tak og en pil inn mot den |
+| `legg-ut.png` | «Legg ut» og «Legg ut gratis» (selg på Funnet.no) | En rød prislapp med snor og et hull |
+| `kjopsordre.png` | «Legg ut» under «Ny kjøpsordre» | En liten utklippstavle med et ark med linjer og en grønn hake |
+| `bestill.png` | «Bestill» (Funnet Pluss, og hos Klas, Dekoringen og de andre butikkene) | En pappeske med en liten lastebil eller fartsstreker |
+
+**Prompt:** «Pixel art button icon, 128×128, transparent background, same style as the attached icons: chunky dark
+outline, warm limited palette, one clear object centered, no text. Motif: …»
+
 ## Åtte hemmelige glansbilder til – bestilling (10.12.2026) – grafikk klar og i bruk
 
 Åtte nye bakerst i Glansboka (`SECRETS` i `shared/hemmelige.ts`, 33 til sammen). De vises med emoji til

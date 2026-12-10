@@ -2438,6 +2438,7 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 /* ---------- Funnet.no (shared/funnet.ts): egen fullside ---------- */
 .funnet-page { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; background: linear-gradient(180deg, #e8f1fb 0%, #d4e4f5 100%); color: #1d2a3a; overflow: hidden; }
 .funnet-head { display: flex; align-items: center; gap: 14px; }
+.btn-icon { width: 20px; height: 20px; margin: -4px 2px -4px 0; vertical-align: middle; image-rendering: pixelated; }
 .funnet-black-icon { width: 24px; height: 24px; margin: -4px 4px -4px 0; vertical-align: middle; image-rendering: pixelated; }
 .funnet-logo { height: 52px; width: auto; image-rendering: pixelated; }
 .funnet-cash { margin-left: auto; font-weight: 700; }

@@ -980,13 +980,13 @@ function funnetScreen(s: GameState, black: boolean): string {
     })
     .join('');
   const logo = black ? '/art/butikker/svartebors-logo.png' : '/art/butikker/funnet-logo.png';
-  const other = f.black ? `<button class="ghost" data-action="funnet-open" data-black="${black ? '0' : '1'}">${black ? `🔵 ${FUNNET.name}` : `<img class="funnet-black-icon" src="/art/telefon/app-svartebors.png" alt="" draggable="false"> Svartebørsen`}</button>` : '';
+  const other = f.black ? `<button class="ghost" data-action="funnet-open" data-black="${black ? '0' : '1'}">${black ? `<img class="funnet-black-icon" src="/art/telefon/app-funnet.png" alt="" draggable="false"> ${FUNNET.name}` : `<img class="funnet-black-icon" src="/art/telefon/app-svartebors.png" alt="" draggable="false"> Svartebørsen`}</button>` : '';
   return `<main class="funnet-page ${black ? 'black' : ''}">
     <header class="funnet-head">
       <img class="funnet-logo" src="${logo}" alt="${black ? 'Svartebørsen' : FUNNET.name}" draggable="false">
       <span class="funnet-cash">💰 ${kr(s.me.cash)}</span>
       ${other}
-      <button class="ghost" data-action="home">🏠 Til boden</button>
+      <button class="ghost" data-action="home">${btnIcon('til-boden', '🏠')} Til boden</button>
     </header>
     <div class="funnet-cols">
       <aside class="funnet-left card">
@@ -1072,7 +1072,7 @@ function funnetItem(s: GameState, key: string, black: boolean, orders: BuyOrderV
       <div class="cust-kicker">Selg fra lageret (du har ${loose})</div>
       <label>Antall <input name="qty" type="number" min="1" max="${loose}" value="${loose}"></label>
       <label>Pris for alt <input name="price" type="number" min="1" value="${suggest * loose}"></label>
-      <button type="submit">🏷️ Legg ut</button>
+      <button type="submit">${btnIcon('legg-ut', '🏷️')} Legg ut</button>
       <small class="muted">Varene forsvinner fra lageret mens de ligger ute (${kr(FUNNET.orderFee)} i gebyr). Selges de ikke på ${FUNNET.orderDays} dager, kommer de tilbake i teipet kartong. Har du teipet en kartong selv, legger du den ut gratis (til høyre).</small>
     </form>`
     : '';
@@ -1089,7 +1089,7 @@ function funnetItem(s: GameState, key: string, black: boolean, orders: BuyOrderV
       <div class="cust-kicker">Ny kjøpsordre: ${esc(keyName(key))}</div>
       <label>Antall <input name="qty" type="number" min="1" max="${FUNNET.maxQty}" value="${plain ? 10 : 1}"></label>
       <label>Pris per stk <input name="price" type="number" min="1" value="${suggest}"></label>
-      <button type="submit">📋 Legg ut</button>
+      <button type="submit">${btnIcon('kjopsordre', '📋')} Legg ut</button>
       <small class="muted funnet-cost">Settes av: ${kr((plain ? 10 : 1) * suggest + FUNNET.orderFee)} (med ${kr(FUNNET.orderFee)} i gebyr). Gjelder i ${FUNNET.orderDays} dager. Kjøpere er anonyme.</small>
     </form>`;
 }
@@ -1123,14 +1123,14 @@ function funnetMine(s: GameState, black: boolean): string {
         : !ok
           ? `<small class="muted">${k ? `Hører ${black ? 'ikke hjemme her' : 'hjemme på svartebørsen'}` : 'Tom'}</small>`
           : `${npcPay ? `<button class="small ghost" data-action="funnet-sell" data-item="${b.id}" title="${npcTitle(black)} kjøper alt i kartongen">${npcTitle(black)}: ${kr(npcPay)}</button>` : ''}
-             <form class="funnet-list" data-form="funnet-list" data-item="${b.id}"><input name="price" type="number" min="1" value="${keySuggest(k!) * goods.length}" aria-label="Pris for hele kartongen"><button type="submit" class="small" title="Ferdig pakket: ingen gebyr">🏷️ Legg ut gratis</button></form>`;
+             <form class="funnet-list" data-form="funnet-list" data-item="${b.id}"><input name="price" type="number" min="1" value="${keySuggest(k!) * goods.length}" aria-label="Pris for hele kartongen"><button type="submit" class="small" title="Ferdig pakket: ingen gebyr">${btnIcon('legg-ut', '🏷️')} Legg ut gratis</button></form>`;
       return `<li class="funnet-box">${icon({ ...ITEM_TYPES[b.typeId], image: TAPED_IMAGE[b.typeId] })}<span><b>${esc(b.boxName ?? ITEM_TYPES[b.typeId].name)}</b><small>${esc(goodsSummary(goods))}</small></span><div class="funnet-box-acts">${acts}</div></li>`;
     })
     .join('');
   const plus = black
     ? ''
     : `<div class="funnet-plus ${f.plus ? 'on' : ''}"><b>🔵 Funnet Pluss</b><small>${FUNNET.plusOrders} åpne ordre i stedet for ${FUNNET.maxOrders}, for ${kr(FUNNET.plusDaily)} per dag.</small>
-      <button class="small ${f.plus ? 'ghost' : ''}" data-action="funnet-plus" data-on="${f.plus ? '0' : '1'}">${f.plus ? 'Si opp' : 'Bestill'}</button></div>`;
+      <button class="small ${f.plus ? 'ghost' : ''}" data-action="funnet-plus" data-on="${f.plus ? '0' : '1'}">${f.plus ? 'Si opp' : `${btnIcon('bestill', '')} Bestill`.trim()}</button></div>`;
   return `${plus}
     <div class="cust-kicker">Mine ordre (${f.openOrders} av ${f.maxOrders} åpne)</div>
     <ul class="funnet-mine">${sales}${orders}${sales || orders ? '' : '<li class="muted">Ingen ennå.</li>'}</ul>
@@ -1908,6 +1908,12 @@ function stallScene(s: GameState, stall: StallPublic, own: boolean): string {
 
 /** Grafikken til bakveggvinduet (GRAFIKK.md, «Bakveggen»). */
 const WALL_ART = true;
+
+/** Knappeikoner i art/ikoner/ som er levert. Andre vises med emojien til grafikken kommer (GRAFIKK.md). */
+const READY_ICONS = new Set<string>([]);
+function btnIcon(file: string, emoji: string): string {
+  return READY_ICONS.has(file) ? `<img class="btn-icon" src="/art/ikoner/${file}.png" alt="" draggable="false">` : emoji;
+}
 
 const myWall = (s: GameState) => myStall(s)?.wall ?? NO_WALL;
 
@@ -4621,7 +4627,7 @@ function mapScreen(s: GameState): string {
   <header class="top">
     <div><strong>${esc(s.market.name)}</strong> <span id="clock">${esc(s.clock.label)}</span></div>
     <div class="stats">
-      ${myStall(s) ? `<span>💰 ${kr(s.me.cash)}</span><span>⭐ ${s.me.reputation}</span><button class="small" data-action="home">🏠 Til boden</button>` : ''}
+      ${myStall(s) ? `<span>💰 ${kr(s.me.cash)}</span><span>⭐ ${s.me.reputation}</span><button class="small" data-action="home">${btnIcon('til-boden', '🏠')} Til boden</button>` : ''}
     </div>
   </header>
   <div class="layout market-layout">
@@ -4875,7 +4881,7 @@ function storeView(s: GameState, storeId: string): string {
       lines.length
         ? `<div class="cart-bar" style="--brand:${store.color};--brand-ink:${store.ink}">
              <span>🛒 ${lines.reduce((n, l) => n + l.qty, 0)} varer · <b>${kr(total)}</b> <small>(${shipping.label})</small></span>
-             <button class="small" data-action="shop-order" data-store="${storeId}">Bestill</button>
+             <button class="small" data-action="shop-order" data-store="${storeId}">${btnIcon('bestill', '')} Bestill</button>
            </div>`
         : ''
     }`;
@@ -5006,7 +5012,7 @@ function klasView(s: GameState): string {
       lines.length
         ? `<div class="cart-bar klas">
              <span>🛒 ${count} ting · <b>${kr(total)}</b> <small>(${shipping.label})</small></span>
-             <button class="small" data-action="shop-order" data-store="${KLAS.id}">Bestill</button>
+             <button class="small" data-action="shop-order" data-store="${KLAS.id}">${btnIcon('bestill', '')} Bestill</button>
            </div>`
         : ''
     }`;
@@ -5154,7 +5160,7 @@ function decorShopView(s: GameState): string {
       lines.length
         ? `<div class="cart-bar pynt">
              <span>🛒 ${count} ting · <b>${kr(total)}</b> <small>(${shipping.label})</small></span>
-             <button class="small" data-action="shop-order" data-store="${DEKORINGEN.id}">Bestill</button>
+             <button class="small" data-action="shop-order" data-store="${DEKORINGEN.id}">${btnIcon('bestill', '')} Bestill</button>
            </div>`
         : ''
     }`;
