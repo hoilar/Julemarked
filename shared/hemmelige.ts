@@ -9,7 +9,7 @@ export type SecretCount = 'antall' | 'dager' | 'rad' | 'hoyeste';
 export interface SecretDef {
   id: string;
   name: string;
-  emoji: string; // til bildet kommer (GRAFIKK.md)
+  emoji: string; // reserve hvis glansbildet mangler
   image?: string;
   /** Vises før du har fått bildet. */
   hint: string;
@@ -60,38 +60,38 @@ const pctTxt = (x: number) => `${Math.round(x * 100)} %`;
 
 export const SECRETS: SecretDef[] = [
   // Handel
-  { id: 'h_kiwi', name: 'KIWI-kortet', emoji: '💚', hint: 'Noe med grønne poser …', how: 'Handlet 25 ganger hos KIWI', goal: 25, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.grocery)} billigere hos KIWI` },
-  { id: 'h_rema', name: 'Fast kunde på REMA', emoji: '💙', hint: 'Noe med blå poser …', how: 'Handlet 25 ganger hos REMA 1000', goal: 25, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.grocery)} billigere hos REMA 1000` },
-  { id: 'h_extra', name: 'Litt Extra', emoji: '❤️', hint: 'Noe med røde poser …', how: 'Handlet 25 ganger hos Extra', goal: 25, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.grocery)} billigere hos Extra` },
-  { id: 'h_klas', name: 'Klas sin bestekunde', emoji: '🔧', hint: 'Klas Olsen kjenner deg igjen …', how: 'Handlet 20 ganger hos Klas Olsen', goal: 20, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.klas)} billigere hos Klas Olsen` },
-  { id: 'h_dekoringen', name: 'Pyntefeber', emoji: '🎀', hint: 'Litt for glad i pynt …', how: 'Handlet 10 ganger i Dekoringen', goal: 10, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.dekoringen)} billigere i Dekoringen` },
-  { id: 'h_poseberget', name: 'Poseberget', emoji: '🛍️', hint: 'Det hoper seg opp ved boden …', how: 'Hatt over 10 handleposer ved boden samtidig', goal: 11, count: 'hoyeste', bonus: `Frakten koster ${SECRET_BONUS.shippingOff} kr mindre` },
-  { id: 'h_pakkesel', name: 'Pakkesel', emoji: '🎒', hint: 'Tungt på ryggen …', how: 'Fylt ryggsekken nesten helt (90 %)', goal: 1, count: 'hoyeste', bonus: null },
-  { id: 'h_funnet', name: 'Funnet-gründer', emoji: '🏷️', hint: 'Handel mellom bodene …', how: 'Solgt 10 ganger på Funnet.no', goal: 10, count: 'antall', bonus: `Funnet.no tar ${Math.round(SECRET_BONUS.funnetFee * 100)} prosentpoeng mindre i gebyr` },
+  { id: 'h_kiwi', name: 'KIWI-kortet', emoji: '💚', image: '/art/glansbok/hemmelig/kiwi.png', hint: 'Noe med grønne poser …', how: 'Handlet 25 ganger hos KIWI', goal: 25, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.grocery)} billigere hos KIWI` },
+  { id: 'h_rema', name: 'Fast kunde på REMA', emoji: '💙', image: '/art/glansbok/hemmelig/rema.png', hint: 'Noe med blå poser …', how: 'Handlet 25 ganger hos REMA 1000', goal: 25, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.grocery)} billigere hos REMA 1000` },
+  { id: 'h_extra', name: 'Litt Extra', emoji: '❤️', image: '/art/glansbok/hemmelig/extra.png', hint: 'Noe med røde poser …', how: 'Handlet 25 ganger hos Extra', goal: 25, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.grocery)} billigere hos Extra` },
+  { id: 'h_klas', name: 'Klas sin bestekunde', emoji: '🔧', image: '/art/glansbok/hemmelig/klas.png', hint: 'Klas Olsen kjenner deg igjen …', how: 'Handlet 20 ganger hos Klas Olsen', goal: 20, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.klas)} billigere hos Klas Olsen` },
+  { id: 'h_dekoringen', name: 'Pyntefeber', emoji: '🎀', image: '/art/glansbok/hemmelig/dekoringen.png', hint: 'Litt for glad i pynt …', how: 'Handlet 10 ganger i Dekoringen', goal: 10, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.dekoringen)} billigere i Dekoringen` },
+  { id: 'h_poseberget', name: 'Poseberget', emoji: '🛍️', image: '/art/glansbok/hemmelig/poseberget.png', hint: 'Det hoper seg opp ved boden …', how: 'Hatt over 10 handleposer ved boden samtidig', goal: 11, count: 'hoyeste', bonus: `Frakten koster ${SECRET_BONUS.shippingOff} kr mindre` },
+  { id: 'h_pakkesel', name: 'Pakkesel', emoji: '🎒', image: '/art/glansbok/hemmelig/pakkesel.png', hint: 'Tungt på ryggen …', how: 'Fylt ryggsekken nesten helt (90 %)', goal: 1, count: 'hoyeste', bonus: null },
+  { id: 'h_funnet', name: 'Funnet-gründer', emoji: '🏷️', image: '/art/glansbok/hemmelig/funnet.png', hint: 'Handel mellom bodene …', how: 'Solgt 10 ganger på Funnet.no', goal: 10, count: 'antall', bonus: `Funnet.no tar ${Math.round(SECRET_BONUS.funnetFee * 100)} prosentpoeng mindre i gebyr` },
   // Lese og lære
-  { id: 'h_bokorm', name: 'Bokormen', emoji: '📖', hint: 'Står det noe om det i håndboka?', how: 'Lest alle sidene i Bodeierhåndboka', goal: 1, count: 'hoyeste', bonus: null },
-  { id: 'h_avisleser', name: 'Avisleseren', emoji: '📰', hint: 'Postkassa hver morgen …', how: 'Hentet avisa 10 forskjellige dager', goal: 10, count: 'dager', bonus: `Rabattkupongene gir ${SECRET_BONUS.couponExtra} prosentpoeng mer` },
+  { id: 'h_bokorm', name: 'Bokormen', emoji: '📖', image: '/art/glansbok/hemmelig/bokorm.png', hint: 'Står det noe om det i håndboka?', how: 'Lest alle sidene i Bodeierhåndboka', goal: 1, count: 'hoyeste', bonus: null },
+  { id: 'h_avisleser', name: 'Avisleseren', emoji: '📰', image: '/art/glansbok/hemmelig/avisleser.png', hint: 'Postkassa hver morgen …', how: 'Hentet avisa 10 forskjellige dager', goal: 10, count: 'dager', bonus: `Rabattkupongene gir ${SECRET_BONUS.couponExtra} prosentpoeng mer` },
   // Kjelen og maskinene
-  { id: 'h_svidd', name: 'Svidd igjen', emoji: '🔥', hint: 'Det lukter svidd …', how: 'Svidd 20 porsjoner i kjelen', goal: 20, count: 'antall', bonus: `${pctTxt(SECRET_BONUS.burnSave)} sjanse for at kjelen ikke svir seg likevel` },
-  { id: 'h_kjokkensjef', name: 'Kjøkkensjef', emoji: '🍲', hint: 'Mange, mange omganger …', how: 'Laget 100 omganger i kjelen', goal: 100, count: 'antall', bonus: `${pctTxt(SECRET_BONUS.kettleExtra)} ekstra sjanse for én vare til i kjelen` },
-  { id: 'h_samlebaand', name: 'Samlebånd', emoji: '⚙️', hint: 'Alt går på en gang …', how: 'Hatt fire maskiner i gang samtidig', goal: 4, count: 'hoyeste', bonus: null },
+  { id: 'h_svidd', name: 'Svidd igjen', emoji: '🔥', image: '/art/glansbok/hemmelig/svidd.png', hint: 'Det lukter svidd …', how: 'Svidd 20 porsjoner i kjelen', goal: 20, count: 'antall', bonus: `${pctTxt(SECRET_BONUS.burnSave)} sjanse for at kjelen ikke svir seg likevel` },
+  { id: 'h_kjokkensjef', name: 'Kjøkkensjef', emoji: '🍲', image: '/art/glansbok/hemmelig/kjokkensjef.png', hint: 'Mange, mange omganger …', how: 'Laget 100 omganger i kjelen', goal: 100, count: 'antall', bonus: `${pctTxt(SECRET_BONUS.kettleExtra)} ekstra sjanse for én vare til i kjelen` },
+  { id: 'h_samlebaand', name: 'Samlebånd', emoji: '⚙️', image: '/art/glansbok/hemmelig/samlebaand.png', hint: 'Alt går på en gang …', how: 'Hatt fire maskiner i gang samtidig', goal: 4, count: 'hoyeste', bonus: null },
   // Pynt og bod
-  { id: 'h_juleglans', name: 'Juleglans', emoji: '✨', hint: 'Ikke en ledig krok …', how: 'Pyntet hver eneste pynteplass på boden', goal: 1, count: 'hoyeste', bonus: `Pynten virker ${pctTxt(SECRET_BONUS.decor - 1)} sterkere` },
-  { id: 'h_lysfest', name: 'Lysfest', emoji: '💡', hint: 'Lys i mørket, kveld etter kveld …', how: 'Hatt lys på boden 5 kvelder', goal: 5, count: 'dager', bonus: null },
+  { id: 'h_juleglans', name: 'Juleglans', emoji: '✨', image: '/art/glansbok/hemmelig/juleglans.png', hint: 'Ikke en ledig krok …', how: 'Pyntet hver eneste pynteplass på boden', goal: 1, count: 'hoyeste', bonus: `Pynten virker ${pctTxt(SECRET_BONUS.decor - 1)} sterkere` },
+  { id: 'h_lysfest', name: 'Lysfest', emoji: '💡', image: '/art/glansbok/hemmelig/lysfest.png', hint: 'Lys i mørket, kveld etter kveld …', how: 'Hatt lys på boden 5 kvelder', goal: 5, count: 'dager', bonus: null },
   // Historier
-  { id: 'h_laerling', name: 'Lærling', emoji: '📜', hint: 'Stamkundene har mye å fortelle …', how: 'Fullført 3 historier', goal: 3, count: 'hoyeste', bonus: `Stamkundene sier oftere ja (+${pctTxt(SECRET_BONUS.regularYes)})` },
-  { id: 'h_forteller', name: 'Fortellerens venn', emoji: '📚', hint: '… og enda mer å fortelle', how: 'Fullført 5 historier', goal: 5, count: 'hoyeste', bonus: `Stamkundene gir ${pctTxt(SECRET_BONUS.regularTip)} i tips` },
-  { id: 'h_bestemor', name: 'Bestemors favoritt', emoji: '👵', hint: 'En gammel dame leter etter noe …', how: 'Ga Bestemor Gunn oppskriften hun lette etter', goal: 1, count: 'antall', bonus: null },
+  { id: 'h_laerling', name: 'Lærling', emoji: '📜', image: '/art/glansbok/hemmelig/laerling.png', hint: 'Stamkundene har mye å fortelle …', how: 'Fullført 3 historier', goal: 3, count: 'hoyeste', bonus: `Stamkundene sier oftere ja (+${pctTxt(SECRET_BONUS.regularYes)})` },
+  { id: 'h_forteller', name: 'Fortellerens venn', emoji: '📚', image: '/art/glansbok/hemmelig/forteller.png', hint: '… og enda mer å fortelle', how: 'Fullført 5 historier', goal: 5, count: 'hoyeste', bonus: `Stamkundene gir ${pctTxt(SECRET_BONUS.regularTip)} i tips` },
+  { id: 'h_bestemor', name: 'Bestemors favoritt', emoji: '👵', image: '/art/glansbok/hemmelig/bestemor.png', hint: 'En gammel dame leter etter noe …', how: 'Ga Bestemor Gunn oppskriften hun lette etter', goal: 1, count: 'antall', bonus: null },
   // Musikk
-  { id: 'h_julestemning', name: 'Julestemning', emoji: '🎶', hint: 'Musikk, dag etter dag …', how: 'Spilt julemusikk 5 dager på rad', goal: 5, count: 'rad', bonus: `Musikken virker ${pctTxt(SECRET_BONUS.music - 1)} sterkere` },
-  { id: 'h_bandsalat', name: 'Båndsalat', emoji: '🍝', hint: 'Spilleren er sulten …', how: 'Kassettspilleren har spist båndet 3 ganger', goal: 3, count: 'antall', bonus: `${pctTxt(1 - SECRET_BONUS.tapeEat)} mindre sjanse for båndsalat` },
+  { id: 'h_julestemning', name: 'Julestemning', emoji: '🎶', image: '/art/glansbok/hemmelig/julestemning.png', hint: 'Musikk, dag etter dag …', how: 'Spilt julemusikk 5 dager på rad', goal: 5, count: 'rad', bonus: `Musikken virker ${pctTxt(SECRET_BONUS.music - 1)} sterkere` },
+  { id: 'h_bandsalat', name: 'Båndsalat', emoji: '🍝', image: '/art/glansbok/hemmelig/bandsalat.png', hint: 'Spilleren er sulten …', how: 'Kassettspilleren har spist båndet 3 ganger', goal: 3, count: 'antall', bonus: `${pctTxt(1 - SECRET_BONUS.tapeEat)} mindre sjanse for båndsalat` },
   // Lyssky
-  { id: 'h_nokkelsmed', name: 'Nøkkelsmed', emoji: '🗝️', hint: 'Såpe kan brukes til mer enn vasking …', how: 'Kopiert 3 nøkler', goal: 3, count: 'antall', bonus: 'Blanke nøkler er halv pris hos Fyren bak containeren' },
-  { id: 'h_usynlig', name: 'Usynlig', emoji: '🥷', hint: 'Ingen vet hvem du er …', how: 'Snoket bak disken med finlandshette 3 ganger uten å bli tatt', goal: 3, count: 'antall', bonus: null },
-  { id: 'h_kjent_ansikt', name: 'Kjent ansikt', emoji: '📋', hint: 'Tilsynsmannen kjenner deg igjen …', how: 'Fått bot av Tilsynsmannen 3 ganger', goal: 3, count: 'antall', bonus: 'Ett frikort: neste gang ser Tilsynsmannen en annen vei' },
+  { id: 'h_nokkelsmed', name: 'Nøkkelsmed', emoji: '🗝️', image: '/art/glansbok/hemmelig/nokkelsmed.png', hint: 'Såpe kan brukes til mer enn vasking …', how: 'Kopiert 3 nøkler', goal: 3, count: 'antall', bonus: 'Blanke nøkler er halv pris hos Fyren bak containeren' },
+  { id: 'h_usynlig', name: 'Usynlig', emoji: '🥷', image: '/art/glansbok/hemmelig/usynlig.png', hint: 'Ingen vet hvem du er …', how: 'Snoket bak disken med finlandshette 3 ganger uten å bli tatt', goal: 3, count: 'antall', bonus: null },
+  { id: 'h_kjent_ansikt', name: 'Kjent ansikt', emoji: '📋', image: '/art/glansbok/hemmelig/kjent_ansikt.png', hint: 'Tilsynsmannen kjenner deg igjen …', how: 'Fått bot av Tilsynsmannen 3 ganger', goal: 3, count: 'antall', bonus: 'Ett frikort: neste gang ser Tilsynsmannen en annen vei' },
   // Strøm og penger
-  { id: 'h_i_morket', name: 'I mørket', emoji: '🕯️', hint: 'Når lyset går …', how: 'Vært gjennom 3 strømbrudd', goal: 3, count: 'antall', bonus: `${pctTxt(1 - SECRET_BONUS.fuse)} mindre sjanse for at en sikring ryker` },
-  { id: 'h_madrass', name: 'Madrassmillionær', emoji: '🛏️', hint: 'Noe ligger under madrassen …', how: 'Hatt 10 000 kr på madrassen', goal: 10000, count: 'hoyeste', bonus: `Madrassen gir ${(SECRET_BONUS.madrass * 100).toLocaleString('nb-NO')} % rente hver morgen` },
+  { id: 'h_i_morket', name: 'I mørket', emoji: '🕯️', image: '/art/glansbok/hemmelig/i_morket.png', hint: 'Når lyset går …', how: 'Vært gjennom 3 strømbrudd', goal: 3, count: 'antall', bonus: `${pctTxt(1 - SECRET_BONUS.fuse)} mindre sjanse for at en sikring ryker` },
+  { id: 'h_madrass', name: 'Madrassmillionær', emoji: '🛏️', image: '/art/glansbok/hemmelig/madrass.png', hint: 'Noe ligger under madrassen …', how: 'Hatt 10 000 kr på madrassen', goal: 10000, count: 'hoyeste', bonus: `Madrassen gir ${(SECRET_BONUS.madrass * 100).toLocaleString('nb-NO')} % rente hver morgen` },
 ];
 
 export const SECRET_BY_ID: Record<string, SecretDef> = Object.fromEntries(SECRETS.map((s) => [s.id, s]));

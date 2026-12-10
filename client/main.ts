@@ -1570,7 +1570,7 @@ function glansSecret(s: GameState, id: string): string {
   const pic = def.image ? `<img src="${spill(def.image)}" alt="">` : `<span class="glans-emoji">${def.emoji}</span>`;
   const tip = got ? `${def.name}: ${def.how}.${def.bonus ? ` Bonus: ${def.bonus}.` : ' Bare æren.'}` : `Hint: ${def.hint}`;
   // Fremdriften vises bare der det er noe å telle mot (ikke for ja/nei-bildene).
-  const shown = !got && def.goal > 1 && n > 0 ? `<small>${n} / ${def.goal}${def.id === 'h_madrass' ? ' kr' : ''}</small>` : '';
+  const shown = !got && def.goal > 1 && n > 0 ? `<small>${n.toLocaleString('nb-NO')} / ${def.goal.toLocaleString('nb-NO')}${def.id === 'h_madrass' ? ' kr' : ''}</small>` : '';
   return `<div class="glans-slot secret ${got ? 'got' : 'empty'}" title="${esc(tip)}">
     ${glansFresh.has(id) ? '<b class="glans-new">Ny!</b>' : ''}
     <div class="glans-pic">${pic}</div>

@@ -1,8 +1,8 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
-## Hemmelige glansbilder – bestilling (10.12.2026)
+## Hemmelige glansbilder – grafikk klar og i bruk (10.12.2026)
 
-25 hemmelige glansbilder bakerst i Glansboka (`SECRETS` i `shared/hemmelige.ts`). De vises med emoji til
+25 hemmelige glansbilder bakerst i Glansboka (`SECRETS` i `shared/hemmelige.ts`). **✅ Alle 25 er levert og koblet inn** (sett i Glansboka 10.12.2026). Emojien er bare reserve hvis et bilde mangler. Før det ble de vist med emoji til
 bildene kommer. Når et bilde er levert, settes `image: '/art/glansbok/hemmelig/<fil>.png'` på bildet i
 `SECRETS`. Silhuetten (bildet du mangler) lages i koden med et filter, så den trengs ikke.
 
