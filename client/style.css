@@ -1206,6 +1206,8 @@ img.icon { width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -0.
   font-size: max(12px, 1.2cqw);
 }
 .visitor-info .muted { color: #c9a98a; }
+.visitor-info.own-front .btn-icon { width: 24px; height: 24px; }
+.visitor-info.own-front button { margin-left: 0.8cqw; }
 
 .ticker {
   position: absolute;

@@ -2037,7 +2037,7 @@ function frontToggle(behind: boolean): string {
 
 /** Din egen bod forfra: slik ser kundene den. */
 function ownFrontInfo(): string {
-  return `<div class="visitor-info"><div>👀 Slik ser kundene boden din.</div></div>`;
+  return `<div class="visitor-info own-front"><img class="btn-icon" src="/art/ikoner/se-fronten.png" alt="" draggable="false"> Slik ser kundene boden din. <button class="small" data-action="own-front"><img class="btn-icon" src="/art/ikoner/bak-disken.png" alt="" draggable="false"> Gå bak disken</button></div>`;
 }
 
 /** I andres boder står eieren bak disken (når hen er der) – du er selv kunden. */
