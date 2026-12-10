@@ -1,6 +1,6 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
-## Skrapelodd – bestilling (10.12.2026)
+## Skrapelodd – bestilling (10.12.2026) – grafikk klar og i bruk
 
 Fem skrapelodd i Lotteri-appen (`shared/skrapelodd.ts`). Loddet åpnes i et stort vindu, og spilleren skraper bort
 en sølvhinne med musa. Til grafikken kommer, tegnes loddene med fargene sine og hinnen med en sølvgradient.
