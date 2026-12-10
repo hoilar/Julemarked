@@ -123,7 +123,7 @@ import { BAG_PRICE, EXPRESS_MINUTES, KLAS, SHIPPING, SHIP_COUPON, STORES, STORE_
 import { DECOR_BY_ID, DECOR_CAP, DECOR_FOR_SALE, DECOR_SLOTS, DECOR_SLOT_BY_ID, DEKORINGEN, SPOT_LABEL, TORCH_FLAME, boostLines, decorBoost, decorBox, decorPrice, decorSize, decorOfPack, decorPackOf, effectText, isDarkHour, type Decor, type DecorBoost, type DecorSpot } from '../shared/decor.ts';
 import { STORIES, STORY_OF_CHAR, stepNeed, storyStep, type Story, type StoryView } from '../shared/stories.ts';
 import { KOMITE, komiteOpen } from '../shared/komite.ts';
-import { FUNNET, TAPE, TAPEABLE, TAPED_IMAGE, funnetBuyPrice, funnetSellPrice, funnetSells, funnetTradable, funnetValue, isPlainKey, keyName, keyOf, keySuggest, keyTradable, keyType, looseFor, orderLink, type BuyOrderView, type SaleView } from '../shared/funnet.ts';
+import { DIRECT_ONLY, FUNNET, TAPE, TAPEABLE, TAPED_IMAGE, funnetBuyPrice, funnetSellPrice, funnetSells, funnetTradable, funnetValue, isPlainKey, keyName, keyOf, keySuggest, keyTradable, keyType, looseFor, orderLink, type BuyOrderView, type SaleView } from '../shared/funnet.ts';
 import { CHAT_MAX, MARKET_THREAD, SMS_PRICE, chatUnread, threadOf, type ChatMessage } from '../shared/chat.ts';
 import type { Category } from '../shared/categories.ts';
 import { expectedPrice, moodFor, reputationCrowd, reputationPrice, type Mood } from '../shared/mood.ts';
@@ -1056,7 +1056,10 @@ function funnetItem(s: GameState, key: string, black: boolean, orders: BuyOrderV
     .join('');
   const npc = npcTitle(black);
   const suggest = keySuggest(key);
-  const npcBlock = plain
+  const direct = DIRECT_ONLY.has(key);
+  const npcBlock = direct
+    ? `<p class="muted">Brukte maskiner handles bare mellom spillerne, og bare ved å legge dem ut. ${npc} pakker den når den blir solgt. Den må være tom: ingen varer, moduler, kassett eller batteri i. Ny koster den ${kr(funnetValue(key))} hos Klas Olsen.</p>`
+    : plain
     ? `<div class="funnet-npc">
       <div><div class="cust-kicker">${npc} kjøper</div><b>${kr(funnetBuyPrice(key))}</b> <small>per stk</small>
         <p class="muted">Send en teipet kartong (til høyre). Alltid, men dårlig betalt.</p></div>
@@ -1076,25 +1079,25 @@ function funnetItem(s: GameState, key: string, black: boolean, orders: BuyOrderV
       <label>Antall <input name="qty" type="number" min="1" max="${loose}" value="${loose}"></label>
       <label>Pris for alt <input name="price" type="number" min="1" value="${suggest * loose}"></label>
       <button type="submit"${iconAttrs('legg-ut', 'Legg ut til salgs')}>${iconLabel('legg-ut', '🏷️', 'Legg ut')}</button>
-      <small class="muted">Varene forsvinner fra lageret mens de ligger ute (${kr(FUNNET.orderFee)} i gebyr). Selges de ikke på ${FUNNET.orderDays} dager, kommer de tilbake i teipet kartong. Har du teipet en kartong selv, legger du den ut gratis (til høyre).</small>
+      <small class="muted">Varene forsvinner fra lageret mens de ligger ute (${kr(FUNNET.orderFee)} i gebyr). Selges de ikke på ${FUNNET.orderDays} dager, kommer de tilbake i teipet kartong.${direct ? '' : ' Har du teipet en kartong selv, legger du den ut gratis (til høyre).'}</small>
     </form>`
     : '';
   return `<div class="funnet-item-head">${keyIcon(key)}<div><h2>${esc(keyName(key))}</h2><small class="muted">${plain ? `Veiledende pris ${kr(funnetValue(key))}` : 'Handles mellom spillerne'}</small></div></div>
     ${npcBlock}
     <div class="cust-kicker">Til salgs</div>
     ${sellRows ? `<table class="funnet-orders"><tbody>${sellRows}</tbody></table>` : '<p class="muted">Ingen selger denne akkurat nå.</p>'}
-    <div class="cust-kicker">Kjøpsordre</div>
-    ${buyRows ? `<table class="funnet-orders"><tbody>${buyRows}</tbody></table>` : '<p class="muted">Ingen vil kjøpe denne akkurat nå.</p>'}
+    ${direct ? '' : `<div class="cust-kicker">Kjøpsordre</div>
+    ${buyRows ? `<table class="funnet-orders"><tbody>${buyRows}</tbody></table>` : '<p class="muted">Ingen vil kjøpe denne akkurat nå.</p>'}`}
     ${sellForm}
     <div class="cust-kicker">Pris siste uke</div>
     ${priceGraph(s, key)}
-    <form class="funnet-new" data-form="funnet-order" data-type="${esc(key)}">
+    ${direct ? '' : `<form class="funnet-new" data-form="funnet-order" data-type="${esc(key)}">
       <div class="cust-kicker">Ny kjøpsordre: ${esc(keyName(key))}</div>
       <label>Antall <input name="qty" type="number" min="1" max="${FUNNET.maxQty}" value="${plain ? 10 : 1}"></label>
       <label>Pris per stk <input name="price" type="number" min="1" value="${suggest}"></label>
       <button type="submit"${iconAttrs('kjopsordre', 'Legg ut kjøpsordren')}>${iconLabel('kjopsordre', '📋', 'Legg ut')}</button>
       <small class="muted funnet-cost">Settes av: ${kr((plain ? 10 : 1) * suggest + FUNNET.orderFee)} (med ${kr(FUNNET.orderFee)} i gebyr). Gjelder i ${FUNNET.orderDays} dager. Kjøpere er anonyme.</small>
-    </form>`;
+    </form>`}`;
 }
 
 /** Høyre: Funnet Pluss, dine ordre og dine teipede kartonger. */
@@ -1120,7 +1123,7 @@ function funnetMine(s: GameState, black: boolean): string {
       const goods = itemsIn(s.me.items, 'box', b.id);
       const k = boxKeyOf(s, b);
       const ok = !!k && keyTradable(k, black);
-      const npcPay = ok && isPlainKey(k!) ? goods.reduce((n, g) => n + funnetBuyPrice(g.typeId), 0) : 0;
+      const npcPay = ok && isPlainKey(k!) && !DIRECT_ONLY.has(k!) ? goods.reduce((n, g) => n + funnetBuyPrice(g.typeId), 0) : 0;
       const acts = b.listed
         ? '<span class="pill">Til salgs</span>'
         : !ok

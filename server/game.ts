@@ -291,7 +291,7 @@ import { STORIES, STORY_BY_ID, STORY_OF_CHAR, STORY_RETRY_DAYS, stepNeed, storyS
 import { KOMITE, komiteOpen, type KomiteView } from '../shared/komite.ts';
 import { GUNN, gunnDay, gunnHour, gunnLucky } from '../shared/gunn.ts';
 import { HEATER_PRESENCE_MS, PATIO_BOOST, PATIO_WEATHER, SLB, slbCorrect, slbHour, slbQuestion, type SlbKind } from '../shared/slb.ts';
-import { FUNNET, TAPE, TAPEABLE, TAPE_USES, blackMarketOnly, funnetBuyPrice, funnetSellPrice, funnetSells, isPlainKey, keyName, keyOf, keyTradable, keyType, looseFor, type BuyOrderView, type FunnetView, type SaleView, type TradeDay } from '../shared/funnet.ts';
+import { DIRECT_ONLY, FUNNET, TAPE, TAPEABLE, TAPE_USES, blackMarketOnly, funnetBuyPrice, funnetSellPrice, funnetSells, isPlainKey, keyName, keyOf, keyTradable, keyType, looseFor, type BuyOrderView, type FunnetView, type SaleView, type TradeDay } from '../shared/funnet.ts';
 import { CHAT_DM_LIMIT, CHAT_GAP_MS, CHAT_MARKET_LIMIT, CHAT_MAX, MARKET_THREAD, SMS_PRICE, threadOf, type ChatMessage, type ChatView } from '../shared/chat.ts';
 import { cleanLook, type Look } from '../shared/look.ts';
 import { BALACLAVA_CROWD, BALACLAVA_ID, BALACLAVA_RISK } from '../shared/balaclava.ts';
@@ -6990,7 +6990,7 @@ export function funnetSellBox(player: PlayerRow, itemId: number, black: boolean)
     const box = ownBox(items, itemId);
     notListed(box);
     const { key, goods } = boxKey(items, box, black);
-    if (!isPlainKey(key)) throw new GameError(`${npcName(black)} kjøper ikke ${keyName(key).toLowerCase()}. Legg den ut for de andre bodene.`);
+    if (!isPlainKey(key) || DIRECT_ONLY.has(key)) throw new GameError(`${npcName(black)} kjøper ikke ${keyWhat(key)}. Legg den ut for de andre bodene.`);
     const amount = goods.reduce((n, g) => n + funnetBuyPrice(g.typeId), 0);
     for (const g of goods) q.deleteItem.run(g.id);
     q.deleteItem.run(box.id);
@@ -7135,6 +7135,7 @@ export function funnetOrder(player: PlayerRow, key: string, qty: number, price: 
     needAccess(player, black);
     const stall = myStall(player);
     if (!keyTradable(key, black)) throw new GameError(`Den varen kan ikke handles på ${marketName(black)}.`);
+    if (DIRECT_ONLY.has(key)) throw new GameError(`${keyName(key)} kan bare legges ut til salgs, ikke bestilles med kjøpsordre.`);
     if (!Number.isInteger(qty) || qty < 1 || qty > FUNNET.maxQty) throw new GameError('Ugyldig antall.');
     if (!Number.isInteger(price) || price < 1 || price > 100_000) throw new GameError('Ugyldig pris.');
     roomForOrder(player.id);
@@ -7274,6 +7275,7 @@ export function funnetListLoose(player: PlayerRow, key: string, qty: number, pri
     const id = listSale(market, t, player, stall, key, qty, price, black, 0, FUNNET.orderFee);
     for (const i of loose.slice(0, qty)) {
       db.prepare("UPDATE items SET place = 'funnet', box_id = NULL, x = 0, y = 0 WHERE id = ?").run(i.id);
+      if (DIRECT_ONLY.has(i.typeId)) q.setState.run(null, i.id); // maskinen slås av og glemmer hva den har spilt
       db.prepare('INSERT INTO funnet_held (sale_id, item_id) VALUES (?, ?)').run(id, i.id);
     }
     return { id };

@@ -6,7 +6,7 @@
 //
 // Alt som sendes, går i en teipet kartong. Teipen kjøpes hos Klas Olsen. En teipet kartong kan ikke åpnes
 // (eller fylles) før teipen rives opp, men den kan flyttes rundt.
-import { COUPON, ITEM_TYPES, LICENSE_DOC, PRODUCT_BY_ID, RECIPE_NOTE, isFusebox } from './products.ts';
+import { COUPON, DEVICES, DEVICE_BY_ID, ITEM_TYPES, LICENSE_DOC, PRODUCT_BY_ID, RECIPE_NOTE, isFusebox } from './products.ts';
 import { BOOK_BY_ID } from './cookbook.ts';
 import { RECIPES } from './recipes.ts';
 import { isTrashed, isUndelivered } from './items.ts';
@@ -46,6 +46,11 @@ export const FUNNET = {
 
 /** Kan aldri selges på Funnet. */
 const NEVER = new Set(['telefon', LICENSE_DOC]);
+/**
+ * Brukte maskiner som bare kan legges ut rett fra lageret (Funnet pakker dem), uten kartong og uten kjøpsordre.
+ * Veiledende pris er butikkprisen hos Klas Olsen. Funnet selv kjøper og selger dem ikke.
+ */
+export const DIRECT_ONLY = new Set(DEVICES.flatMap((d) => (d.item ? [d.item] : [])));
 /** Hører hjemme på svartebørsen (trinn 3): nøkler og luguberte varer. */
 export const blackMarketOnly = (typeId: string) =>
   typeId === IMPRINT || typeId === COPY_KEY || typeId === BLANK_KEY || PRODUCT_BY_ID[typeId]?.category === 'lugubert';
@@ -61,6 +66,7 @@ export function funnetTradable(typeId: string, black = false): boolean {
 /** Veiledende pris: salgsvarer etter vanlig utsalgspris, alt annet etter butikkprisen. */
 export function funnetValue(typeId: string): number {
   const t = ITEM_TYPES[typeId] as { basePrice?: number; price?: number } | undefined;
+  if (DIRECT_ONLY.has(typeId)) return DEVICE_BY_ID[typeId]?.price ?? 0;
   return t?.basePrice ?? t?.price ?? 0;
 }
 
@@ -214,7 +220,7 @@ export function looseFor(items: Item[], key: string): Item[] {
       const parent = items.find((b) => b.id === i.boxId);
       if (!parent || parent.taped || !LOOSE_PLACES.has(parent.place)) return false;
     }
-    // En eske med noe i selges ikke som vare.
-    return !items.some((c) => c.place === 'box' && c.boxId === i.id);
+    // En eske med noe i selges ikke som vare, og en maskin selges tom (ingen varer, moduler, kassett eller batteri i).
+    return !items.some((c) => c.boxId === i.id && (c.place === 'box' || DIRECT_ONLY.has(i.typeId)));
   });
 }
