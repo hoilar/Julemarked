@@ -1533,6 +1533,9 @@ function openScratch(ticket: ScratchTicketView) {
   let finished = false;
   let last: { x: number; y: number } | null = null;
   let moves = 0;
+  let scratchAudio: HTMLAudioElement | null = null;
+  let scratchDistance = 0;
+  let roughScratch = false;
   const R = 20 * dpr;
   const at = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
@@ -1546,7 +1549,14 @@ function openScratch(ticket: ScratchTicketView) {
     ctx.moveTo((last ?? p).x, (last ?? p).y);
     ctx.lineTo(p.x, p.y + 0.01);
     ctx.stroke();
-    sprinkle(p, last ? Math.hypot(p.x - last.x, p.y - last.y) : R);
+    const distance = last ? Math.hypot(p.x - last.x, p.y - last.y) : R;
+    sprinkle(p, distance);
+    scratchDistance = last ? scratchDistance + distance / dpr : R / dpr;
+    if (scratchDistance >= 14 && (!scratchAudio || scratchAudio.ended || scratchAudio.paused)) {
+      scratchAudio = playSound(roughScratch ? 'skrapRu' : 'skrapLett', Math.min(0.9, 0.45 + scratchDistance / 140));
+      if (scratchAudio) roughScratch = !roughScratch;
+      scratchDistance = 0;
+    }
     last = p;
   };
   /** Hvor mye av hinnen som er borte (stikkprøver i et rutenett). */
@@ -1579,6 +1589,7 @@ function openScratch(ticket: ScratchTicketView) {
   canvas.addEventListener('pointerup', () => (last = null));
 
   const close = () => {
+    scratchAudio?.pause();
     cancelAnimationFrame(flakeLoop);
     root.remove();
     document.removeEventListener('keydown', onKey);
@@ -1599,6 +1610,7 @@ function openScratch(ticket: ScratchTicketView) {
   async function finish() {
     if (finished) return;
     finished = true;
+    scratchAudio?.pause();
     rest.hidden = true;
     canvas.classList.add('gone');
     let res: { prize: string | null; kr: number; items: number; lotto: boolean; win: number[]; gift: boolean };
@@ -1613,7 +1625,7 @@ function openScratch(ticket: ScratchTicketView) {
     if (res.prize) {
       status.innerHTML = `🎉 <b>Du vant ${esc(res.prize)}!</b>${res.items ? ' Den kommer som pakke til boden.' : res.lotto ? ' Loddet er med i neste trekning.' : ''}`;
       card.classList.add('won');
-      playSound('betaling');
+      playSound('skrapPremie');
       const big = res.items > 0 || res.kr >= d.price * 10;
       confetti(big ? root : card, big ? 260 : 60, big ? 5000 : 3000);
     } else {

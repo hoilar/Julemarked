@@ -11,6 +11,9 @@ const SOUNDS = {
   kokeplatePa: { file: 'kokeplate-pa.mp3', volume: 0.43 },
   kassettspillerPa: { file: 'kassettspiller-pa.mp3', volume: 0.4 },
   strombrudd: { file: 'strombrudd.mp3', volume: 0.48 },
+  skrapLett: { file: 'skrapelodd-lett.wav', volume: 0.32 },
+  skrapRu: { file: 'skrapelodd-ru.wav', volume: 0.30 },
+  skrapPremie: { file: 'skrapelodd-premie.wav', volume: 0.34 },
   // Kundene ved disken (én stemme om gangen).
   misfornoyd: { file: 'kunder/misfornoyd-person-som-mumler.mp3', volume: 0.35 },
   gjorSegTil: { file: 'kunder/person-som-gjor-seg-til.mp3', volume: 0.35 },
