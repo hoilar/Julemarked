@@ -1380,8 +1380,8 @@ function scratchPage(s: GameState): string {
     const can = !sc.pending && !full && s.me.cash >= d.price;
     const art = SCRATCH_ART.has(d.kind) ? `<img src="/art/skrapelodd/${d.kind}-ikon.png" alt="" draggable="false">` : `<span>${d.emoji}</span>`;
     return `<li class="scratch-pick" style="--sc:${d.color};--sc-ink:${d.ink}">
-      <span class="scratch-pick-art">${art}</span>
-      <div class="scratch-pick-text"><b>${esc(d.name)} <details class="scratch-info"><summary title="Slik vinner du" aria-label="Slik vinner du">i</summary><p>${esc(d.blurb)}</p></details></b><small class="scratch-top">Toppremie: ${esc(d.top)}</small></div>
+      <span class="scratch-pick-icon"><span class="scratch-pick-art">${art}</span><details class="scratch-info"><summary title="Slik vinner du" aria-label="Slik vinner du">i</summary><p>${esc(d.blurb)}</p></details></span>
+      <div class="scratch-pick-text"><b>${esc(d.name)}</b><small class="scratch-top">Toppremie: ${esc(d.top)}</small></div>
       <div class="scratch-pick-buy">
         <button class="small" data-action="scratch-buy" data-kind="${d.kind}" ${can ? '' : 'disabled'}>${kr(d.price)}</button>
         ${sc.pending?.kind === d.kind ? '<button class="small scratch-go" data-action="scratch-open">Skrap</button>' : ''}

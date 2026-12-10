@@ -2407,14 +2407,15 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 .scratch-pick { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--sc); color: var(--sc-ink); }
 .scratch-pick-art { display: grid; place-items: center; width: 52px; height: 52px; font-size: 30px; border-radius: 8px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .scratch-pick-art img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
-.scratch-pick b { display: flex; align-items: center; gap: 6px; font-size: 0.95rem; }
+.scratch-pick b { display: block; font-size: 0.95rem; }
 .scratch-pick-text { min-width: 0; }
 /* Forklaringen bak en liten i, så teksten ikke presser kjøpsknappen ut av vinduet. */
-.scratch-info summary { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid currentColor; font: italic 700 11px/1 Georgia, serif; cursor: pointer; list-style: none; opacity: 0.85; }
+/* Den lille i-en sitter i hjørnet oppe til høyre på loddikonet; forklaringen åpnes under ikonet. */
+.scratch-pick-icon { position: relative; display: block; width: 52px; height: 52px; }
+.scratch-info summary { position: absolute; z-index: 2; top: -6px; right: -6px; background: var(--sc); color: var(--sc-ink); display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid currentColor; font: italic 700 11px/1 Georgia, serif; cursor: pointer; list-style: none; opacity: 0.85; }
 .scratch-info summary::-webkit-details-marker { display: none; }
-.scratch-info summary:hover, .scratch-info[open] summary { opacity: 1; background: rgba(255, 255, 255, 0.2); }
-.scratch-pick { position: relative; }
-.scratch-info p { position: absolute; z-index: 5; left: 8px; right: 8px; top: calc(100% - 6px); margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff7e6; color: #2a1a05; font-size: 0.75rem; font-weight: 400; line-height: 1.35; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+.scratch-info summary:hover, .scratch-info[open] summary { opacity: 1; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4); }
+.scratch-info p { position: absolute; z-index: 5; left: -2px; top: calc(100% + 6px); width: 220px; margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff7e6; color: #2a1a05; font-size: 0.75rem; font-weight: 400; line-height: 1.35; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
 .scratch-pick small { display: block; font-size: 0.7rem; opacity: 0.9; line-height: 1.3; }
 .scratch-pick .scratch-top { font-weight: 700; opacity: 1; margin-top: 2px; }
 .scratch-pick button { white-space: nowrap; }
