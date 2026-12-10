@@ -98,16 +98,16 @@ export const SECRETS: SecretDef[] = [
   // Strøm og penger
   { id: 'h_i_morket', name: 'I mørket', emoji: '🕯️', image: '/art/glansbok/hemmelig/i_morket.png', hint: 'Når lyset går …', how: 'Vært gjennom 3 strømbrudd', goal: 3, count: 'antall', bonus: `${pctTxt(1 - SECRET_BONUS.fuse)} mindre sjanse for at en sikring ryker` },
   { id: 'h_madrass', name: 'Madrassmillionær', emoji: '🛏️', image: '/art/glansbok/hemmelig/madrass.png', hint: 'Noe ligger under madrassen …', how: 'Hatt 10 000 kr på madrassen', goal: 10000, count: 'hoyeste', bonus: `Madrassen gir ${(SECRET_BONUS.madrass * 100).toLocaleString('nb-NO')} % rente hver morgen` },
-  { id: 'h_powerbank', name: 'Powerbanksjef', emoji: '🔋', hint: 'Batterier med ny tekst …', how: 'Solgt 10 powerbanker', goal: 10, count: 'hoyeste', bonus: `Kundene betaler ${pctTxt(SECRET_BONUS.powerbank - 1)} mer for powerbanker` },
+  { id: 'h_powerbank', name: 'Powerbanksjef', emoji: '🔋', image: '/art/glansbok/hemmelig/powerbank.png', hint: 'Batterier med ny tekst …', how: 'Solgt 10 powerbanker', goal: 10, count: 'hoyeste', bonus: `Kundene betaler ${pctTxt(SECRET_BONUS.powerbank - 1)} mer for powerbanker` },
   // Markedet rundt
-  { id: 'h_lykkehjulet', name: 'Lykkehjulet', emoji: '🎰', hint: 'Tallene var med deg …', how: 'Vunnet i julelotteriet', goal: 1, count: 'hoyeste', bonus: null },
-  { id: 'h_nattevakt', name: 'Nattevakt', emoji: '🚨', hint: 'Noe hylte i natt …', how: 'Alarmen skremte bort nattetyven', goal: 1, count: 'antall', bonus: null },
-  { id: 'h_kransekake', name: 'Kransekakemester', emoji: '🎂', hint: 'Velforeningen trenger noe til julebordet …', how: 'Levert kransekake til Kransekakekomiteen', goal: 1, count: 'hoyeste', bonus: null },
-  { id: 'h_sondagstur', name: 'Søndagstur', emoji: '🚗', hint: 'Ut og kjøre …', how: 'Kjørt 10 turer med bilen', goal: 10, count: 'antall', bonus: `Bensinen koster ${pctTxt(1 - SECRET_BONUS.fuel)} mindre` },
+  { id: 'h_lykkehjulet', name: 'Lykkehjulet', emoji: '🎰', image: '/art/glansbok/hemmelig/lykkehjulet.png', hint: 'Tallene var med deg …', how: 'Vunnet i julelotteriet', goal: 1, count: 'hoyeste', bonus: null },
+  { id: 'h_nattevakt', name: 'Nattevakt', emoji: '🚨', image: '/art/glansbok/hemmelig/nattevakt.png', hint: 'Noe hylte i natt …', how: 'Alarmen skremte bort nattetyven', goal: 1, count: 'antall', bonus: null },
+  { id: 'h_kransekake', name: 'Kransekakemester', emoji: '🎂', image: '/art/glansbok/hemmelig/kransekake.png', hint: 'Velforeningen trenger noe til julebordet …', how: 'Levert kransekake til Kransekakekomiteen', goal: 1, count: 'hoyeste', bonus: null },
+  { id: 'h_sondagstur', name: 'Søndagstur', emoji: '🚗', image: '/art/glansbok/hemmelig/sondagstur.png', hint: 'Ut og kjøre …', how: 'Kjørt 10 turer med bilen', goal: 10, count: 'antall', bonus: `Bensinen koster ${pctTxt(1 - SECRET_BONUS.fuel)} mindre` },
   // Lyssky
-  { id: 'h_svartebors', name: 'Svartebørshaien', emoji: '🦈', hint: 'Bak containeren …', how: 'Handlet 10 ganger hos Fyren bak containeren', goal: 10, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.fyren)} billigere hos Fyren bak containeren` },
-  { id: 'h_stromtyv', name: 'Strømtyv', emoji: '🔌', hint: 'Måleren går så sakte …', how: 'Hatt sikringsboksen koblet forbi måleren i 3 dager uten å bli tatt', goal: 3, count: 'dager', bonus: null },
-  { id: 'h_kodeknekker', name: 'Kodeknekker', emoji: '🔐', hint: 'Fire siffer …', how: 'Åpnet safen til en annen bod', goal: 1, count: 'antall', bonus: null },
+  { id: 'h_svartebors', name: 'Svartebørshaien', emoji: '🦈', image: '/art/glansbok/hemmelig/svartebors.png', hint: 'Bak containeren …', how: 'Handlet 10 ganger hos Fyren bak containeren', goal: 10, count: 'hoyeste', bonus: `${pctTxt(SECRET_BONUS.fyren)} billigere hos Fyren bak containeren` },
+  { id: 'h_stromtyv', name: 'Strømtyv', emoji: '🔌', image: '/art/glansbok/hemmelig/stromtyv.png', hint: 'Måleren går så sakte …', how: 'Hatt sikringsboksen koblet forbi måleren i 3 dager uten å bli tatt', goal: 3, count: 'dager', bonus: null },
+  { id: 'h_kodeknekker', name: 'Kodeknekker', emoji: '🔐', image: '/art/glansbok/hemmelig/kodeknekker.png', hint: 'Fire siffer …', how: 'Åpnet safen til en annen bod', goal: 1, count: 'antall', bonus: null },
 ];
 
 /** Powerbankene (for «Powerbanksjef»). */

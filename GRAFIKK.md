@@ -1,6 +1,6 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
-## Åtte hemmelige glansbilder til – bestilling (10.12.2026)
+## Åtte hemmelige glansbilder til – bestilling (10.12.2026) – grafikk klar og i bruk
 
 Åtte nye bakerst i Glansboka (`SECRETS` i `shared/hemmelige.ts`, 33 til sammen). De vises med emoji til
 bildene kommer. Samme krav som de 25 første (se «Hemmelige glansbilder» under): **64×64**, transparent
