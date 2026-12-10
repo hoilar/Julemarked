@@ -2399,6 +2399,58 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 @keyframes reveal-pulse { 50% { filter: brightness(1.25); } }
 .lotto-draw-hidden { border: 1px dashed rgba(255, 215, 106, 0.6); }
 
+/* Skrapelodd: fanene i Lotteri-appen, listen og vinduet med loddet. */
+.lotto-tabs { display: flex; gap: 6px; margin: 4px 0 10px; }
+.lotto-tabs button { flex: 1; padding: 6px 4px; font-size: 0.8rem; border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: inherit; border: 1px solid rgba(255, 215, 106, 0.35); box-shadow: none; }
+.lotto-tabs button.on { background: #ffd76a; color: #2a1a05; border-color: #ffd76a; font-weight: 700; }
+.scratch-continue { width: 100%; margin-bottom: 10px; background: #ffd76a; color: #2a1a05; font-weight: 700; }
+.scratch-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.scratch-pick { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--sc); color: var(--sc-ink); }
+.scratch-pick-art { display: grid; place-items: center; width: 52px; height: 52px; font-size: 30px; border-radius: 8px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.scratch-pick-art img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.scratch-pick b { display: block; font-size: 0.95rem; }
+.scratch-pick small { display: block; font-size: 0.7rem; opacity: 0.9; line-height: 1.3; }
+.scratch-pick .scratch-top { font-weight: 700; opacity: 1; margin-top: 2px; }
+.scratch-pick button { white-space: nowrap; }
+
+.scratch-card {
+  /* Fast format 8:5, så loddkortet (1280×800) og malen i GRAFIKK.md stemmer med feltene. */
+  position: relative; width: min(800px, 94vw, 150vh); aspect-ratio: 8 / 5; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto auto; gap: 1.2%;
+  padding: 2.4% 3%; border-radius: 18px; border: 4px solid #ffd76a; color: var(--sc-ink);
+  background: radial-gradient(circle at 30% 0%, rgba(255, 255, 255, 0.18), transparent 60%), var(--sc);
+  background-size: cover; image-rendering: pixelated; box-shadow: 0 14px 50px rgba(0, 0, 0, 0.6);
+}
+.scratch-head { display: flex; align-items: baseline; gap: 10px; }
+.scratch-emoji { font-size: 2rem; }
+.scratch-head b { font-size: 1.6rem; letter-spacing: 0.02em; }
+.scratch-head small { margin-left: auto; font-size: 0.95rem; opacity: 0.9; }
+.scratch-play { position: relative; min-height: 0; display: grid; grid-template-columns: 1fr 18%; gap: 12px; padding: 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.92); color: #2a1a05; }
+.scratch-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 8px; min-height: 0; }
+.sc-field { display: grid; place-items: center; min-height: 0; padding: 4px; border-radius: 10px; background: #fff7e6; border: 2px dashed rgba(0, 0, 0, 0.12); text-align: center; transition: background 0.3s, transform 0.3s; }
+.sc-field.win { background: #ffe07a; border: 2px solid #d4322c; transform: scale(1.06); }
+.sc-kr { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.sc-kr b { font-size: 1.5rem; }
+.sc-kr small { font-size: 0.75rem; }
+.sc-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.68rem; line-height: 1.1; }
+.sc-item img, .sc-item .app-emoji { width: 44px; height: 44px; image-rendering: pixelated; }
+.sc-item > span:first-child:not(.sc-tree) { font-size: 34px; }
+.sc-tree { font-size: 38px; }
+.scratch-bonus { display: flex; flex-direction: column; gap: 4px; text-align: center; font-size: 0.75rem; font-weight: 700; }
+.scratch-bonus .sc-bonus { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-color: #d4322c; }
+.sc-x2, .sc-star { font-size: 2rem; color: #d4322c; }
+.sc-big { font-size: 2rem; }
+.sc-gift { font-size: 2rem; }
+.sc-none { font-size: 1.6rem; opacity: 0.6; }
+.scratch-foil { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; touch-action: none; cursor: crosshair; transition: opacity 0.6s; }
+.scratch-foil.art { cursor: url(/art/skrapelodd/mynt.png) 16 16, crosshair; }
+.scratch-foil.gone { opacity: 0; pointer-events: none; }
+.scratch-flakes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.scratch-status { margin: 0; min-height: 1.4em; font-size: 1.05rem; text-align: center; }
+.scratch-actions { display: flex; justify-content: center; gap: 8px; }
+.scratch-actions button.ghost { color: var(--sc-ink); border-color: var(--sc-ink); background: rgba(0, 0, 0, 0.15); }
+.scratch-card.won { animation: scratch-won 0.5s ease-out; }
+@keyframes scratch-won { 0% { scale: 1; } 40% { scale: 1.03; } 100% { scale: 1; } }
+
 .lotto-reveal-backdrop {
   position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 16px;
   background: rgba(8, 10, 28, 0.72);

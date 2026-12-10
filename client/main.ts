@@ -146,6 +146,8 @@ import { CUSTOMER_TYPES, HAGGLE_STEPS, chanceWord, customerType, haggleChance, h
 import { regularChance, regularWants, type CounterOffer } from '../shared/regulars.ts';
 import { HANDBOOK, HANDBOOK_BY_ID, HANDBOOK_NAME, HANDBOOK_PUBLISHER, HANDBOOK_SECRET_TITLE, type HandbookPage } from '../shared/handbook.ts';
 import { LOTTO_CHARITY, LOTTO_MAX, LOTTO_NUMBERS, LOTTO_PICK, LOTTO_PRICE, LOTTO_SECOND } from '../shared/lottery.ts';
+import { SCRATCH, SCRATCH_BY_KIND, SCRATCH_DAILY, SCRATCH_POT_SHARE, type ScratchKind } from '../shared/skrapelodd.ts';
+import type { ScratchTicketView } from '../shared/types.ts';
 import { catchChance, dayName, hoursText, orderHomemade, orderNameOk, orderWhat, pickupHours } from '../shared/orders.ts';
 import { CHARACTER_BY_ID, type Character } from '../shared/characters.ts';
 import { BUILDINGS, EXTRA_BACKSTREET_PRICE, STALL_NAME_MAX, slotPrice, MAP_GLOW, MAP_H, MAP_SLOTS, MAP_TILE, MAP_W, NPC_OPEN, type Building } from '../shared/marketmap.ts';
@@ -261,6 +263,7 @@ let bankOpen: string | null = null; // kontoen du har åpnet i Bank-appen
 let browseHelp: string | null = null; // kikkeren du har spurt «Trenger du hjelp?»
 let bookTab = { id: 0, n: 0 }; // fanen du har åpen i et oppskriftshefte
 let lottoPick: number[] = []; // tallene du har valgt i Lotteri-appen (før du kjøper loddet)
+let lottoTab: 'draw' | 'scratch' = 'draw'; // fanene i Lotteri-appen: trekningen eller skrapelodd
 // Topplisten: omsetning i dag eller hele sesongen.
 let toplistTab: 'today' | 'total' = 'today';
 let dealerCart: Record<string, number> = {}; // det du har tenkt å bestille hos Fyren
@@ -1345,7 +1348,288 @@ function lottoPage(s: GameState): string {
   const rules = `<p class="phone-empty lotto-rules">Trekning hver tirsdag og lørdag kl. 18.00, og siste gang julaften kl. 11.00. Loddsalget er stengt kl. 17–20 på trekningsdagene.
     3 riktige: jackpot (hele potten, delt hvis flere vinner). 2 riktige: ${kr(LOTTO_SECOND)}. 1 riktig: et gratis lodd til neste trekning.
     Potten er alt som er kjøpt lodd for, pluss alle bøter som er betalt i markedet. Julemarkedet tar ingenting. Blir det ingen jackpot julaften, går potten til ${esc(LOTTO_CHARITY)}.</p>`;
-  return `${head}${pot}${mine}${buy}${draws}${rules}`;
+  const tabs = `<div class="lotto-tabs" role="tablist">${(['draw', 'scratch'] as const)
+    .map((k) => `<button class="${lottoTab === k ? 'on' : ''}" role="tab" aria-selected="${lottoTab === k}" data-action="lotto-tab" data-tab="${k}">${k === 'draw' ? '🎟️ Trekning' : '✨ Skrapelodd'}</button>`)
+    .join('')}</div>`;
+  if (lottoTab === 'scratch') return `${head}${tabs}${scratchPage(s)}`;
+  return `${head}${tabs}${pot}${mine}${buy}${draws}${rules}`;
+}
+
+// ---------- Skrapelodd (shared/skrapelodd.ts) ----------
+// Kjøpes ett og ett. Premien er trukket på serveren; vinduet er bare skrapingen.
+
+/** Lodd som har fått grafikk (art/skrapelodd/<kind>.png og <kind>-ikon.png, GRAFIKK.md). Andre tegnes med fargene sine. */
+const SCRATCH_ART = new Set<ScratchKind>([]);
+/** Skrapehinnen (art/skrapelodd/hinne.png) og mynten som peker. */
+const SCRATCH_FOIL_ART = false;
+
+function scratchPage(s: GameState): string {
+  const sc = s.lotto.scratch;
+  if (!sc) return '<p class="phone-empty">Skrapeloddene kommer snart.</p>';
+  if (!myStall(s)) return '<p class="phone-empty">Du må ha en bod for å kjøpe skrapelodd.</p>';
+  const full = sc.today >= SCRATCH_DAILY;
+  const pending = sc.pending
+    ? `<button class="scratch-continue" data-action="scratch-open">✨ Du har et ${esc(SCRATCH_BY_KIND[sc.pending.kind as ScratchKind]?.name ?? 'skrapelodd')} som ikke er skrapet. Skrap det!</button>`
+    : '';
+  const list = SCRATCH.map((d) => {
+    const can = !sc.pending && !full && s.me.cash >= d.price;
+    const art = SCRATCH_ART.has(d.kind) ? `<img src="/art/skrapelodd/${d.kind}-ikon.png" alt="" draggable="false">` : `<span>${d.emoji}</span>`;
+    return `<li class="scratch-pick" style="--sc:${d.color};--sc-ink:${d.ink}">
+      <span class="scratch-pick-art">${art}</span>
+      <div><b>${esc(d.name)}</b><small>${esc(d.blurb)}</small><small class="scratch-top">Toppremie: ${esc(d.top)}</small></div>
+      <button class="small" data-action="scratch-buy" data-kind="${d.kind}" ${can ? '' : 'disabled'}>${kr(d.price)}</button>
+    </li>`;
+  }).join('');
+  return `${pending}<ul class="scratch-list">${list}</ul>
+    <p class="phone-empty lotto-rules">Tre like vinner. Du skraper ett lodd om gangen, høyst ${SCRATCH_DAILY} om dagen (${sc.today} i dag).
+    Rundt 85 % av det som brukes på skrapelodd, kommer tilbake som premier. ${Math.round(SCRATCH_POT_SHARE * 100)} % av loddprisen går til potten i julelotteriet.
+    Maskiner, moduler og råvarer kommer som pakke til boden.</p>`;
+}
+
+/** Et symbol på loddet: beløp, gjenstand (med bilde), gratislodd eller juletreet (alle maskinene). */
+function scratchSym(sym: string): string {
+  if (sym.startsWith('kr:')) return `<span class="sc-kr"><b>${Number(sym.slice(3)).toLocaleString('nb-NO')}</b><small>kr</small></span>`;
+  if (sym === 'lotto') return `<span class="sc-item">${lottoIcon()}<small>Gratislodd</small></span>`;
+  if (sym === 'alle') return '<span class="sc-item"><span class="sc-tree">🎄</span><small>Alle fire</small></span>';
+  const t = ITEM_TYPES[sym.slice(sym.indexOf(':') + 1)];
+  return t ? `<span class="sc-item">${icon(t)}<small>${esc(t.name.replace(/ \(.*\)$/, ''))}</small></span>` : '<span class="sc-item">?</span>';
+}
+
+function scratchBonus(b: string): string {
+  if (b.startsWith('gift:')) return `<span class="sc-gift">🎁</span>${scratchSym(b.slice(5))}`;
+  if (b === 'x2') return '<b class="sc-x2">×2</b>';
+  if (b === 'star') return '<b class="sc-star">★</b>';
+  if (b === 'star2') return '<b class="sc-star">★★</b>';
+  if (b === 'box') return '<span class="sc-big">📦📦</span>';
+  if (b === 'pall') return '<span class="sc-big">🚚</span>';
+  return '<span class="sc-none">❄️</span>';
+}
+
+let scratching = false;
+
+/** Vinduet med loddet. Hinnen er et lerret over feltene; det du skraper bort, blir gjennomsiktig. */
+function openScratch(ticket: ScratchTicketView) {
+  if (scratching) return;
+  const d = SCRATCH_BY_KIND[ticket.kind as ScratchKind];
+  if (!d) return;
+  scratching = true;
+  const root = document.createElement('div');
+  root.className = 'lotto-reveal-backdrop scratch-backdrop';
+  const bg = SCRATCH_ART.has(d.kind) ? `background-image:url(/art/skrapelodd/${d.kind}.png)` : '';
+  root.innerHTML = `<div class="scratch-card${SCRATCH_ART.has(d.kind) ? ' art' : ''}" role="dialog" aria-label="${esc(d.name)}" style="--sc:${d.color};--sc-ink:${d.ink};${bg}">
+    <header class="scratch-head"><span class="scratch-emoji">${d.emoji}</span><b>${esc(d.name)}</b><small>Tre like vinner!</small></header>
+    <div class="scratch-play">
+      <div class="scratch-grid f${d.fields}">${ticket.fields.map((f, i) => `<div class="sc-field" data-i="${i}">${scratchSym(f)}</div>`).join('')}</div>
+      <div class="scratch-bonus"><small>Bonus</small><div class="sc-field sc-bonus">${scratchBonus(ticket.bonus)}</div></div>
+      <canvas class="scratch-foil${SCRATCH_FOIL_ART ? ' art' : ''}"></canvas>
+    </div>
+    <canvas class="scratch-flakes" aria-hidden="true"></canvas>
+    <p class="scratch-status">Skrap med musa!</p>
+    <div class="scratch-actions">
+      <button class="ghost small scratch-rest" hidden>Skrap resten</button>
+      <button class="small scratch-again" hidden>Kjøp ett til · ${kr(d.price)}</button>
+      <button class="ghost small scratch-close">Lukk</button>
+    </div>
+  </div>`;
+  document.body.append(root);
+  const card = root.querySelector<HTMLElement>('.scratch-card')!;
+  const play = root.querySelector<HTMLElement>('.scratch-play')!;
+  const canvas = root.querySelector<HTMLCanvasElement>('.scratch-foil')!;
+  const status = root.querySelector<HTMLElement>('.scratch-status')!;
+  const rest = root.querySelector<HTMLButtonElement>('.scratch-rest')!;
+  const again = root.querySelector<HTMLButtonElement>('.scratch-again')!;
+
+  // Hinnen: sølv med snøfnugg, eller grafikken når den kommer.
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = (canvas.width = Math.round(play.clientWidth * dpr));
+  const H = (canvas.height = Math.round(play.clientHeight * dpr));
+  const ctx = canvas.getContext('2d')!;
+  const paintFoil = (img?: HTMLImageElement) => {
+    ctx.globalCompositeOperation = 'source-over';
+    if (img) {
+      ctx.fillStyle = ctx.createPattern(img, 'repeat')!;
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#c9ccd3');
+    g.addColorStop(0.5, '#eef0f4');
+    g.addColorStop(1, '#a9adb6');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.font = `${18 * dpr}px sans-serif`;
+    for (let y = 14 * dpr; y < H; y += 34 * dpr) for (let x = ((y / dpr) % 68) * dpr * 0.5; x < W; x += 44 * dpr) ctx.fillText('❄', x, y);
+    ctx.fillStyle = 'rgba(80,84,96,0.55)';
+    ctx.font = `bold ${22 * dpr}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('SKRAP HER', W / 2, H / 2 + 8 * dpr);
+  };
+  paintFoil();
+  if (SCRATCH_FOIL_ART) {
+    const img = new Image();
+    img.onload = () => paintFoil(img);
+    img.src = '/art/skrapelodd/hinne.png';
+  }
+
+  // Sølvflak: små biter av belegget som drysser av der du skraper, og faller med litt tyngde.
+  const flakeCanvas = root.querySelector<HTMLCanvasElement>('.scratch-flakes')!;
+  const FW = (flakeCanvas.width = Math.round(card.clientWidth * dpr));
+  const FH = (flakeCanvas.height = Math.round(card.clientHeight * dpr));
+  const fctx = flakeCanvas.getContext('2d')!;
+  const FLAKE_COLORS = ['#f4f5f8', '#d9dce2', '#b8bcc6', '#9097a3', '#e8e2c8'];
+  const flakes: { x: number; y: number; vx: number; vy: number; s: number; life: number; max: number; c: string; spin: number }[] = [];
+  let flakeLoop = 0;
+  const tickFlakes = () => {
+    fctx.clearRect(0, 0, FW, FH);
+    for (let i = flakes.length - 1; i >= 0; i--) {
+      const f = flakes[i];
+      f.vy += 0.35 * dpr;
+      f.vx *= 0.97;
+      f.x += f.vx;
+      f.y += f.vy;
+      f.life++;
+      f.spin += 0.3;
+      if (f.life > f.max || f.y > FH) {
+        flakes.splice(i, 1);
+        continue;
+      }
+      fctx.globalAlpha = 1 - f.life / f.max;
+      fctx.fillStyle = f.c;
+      // Flakene «vender» seg: bredden går opp og ned, som en bit folie som snurrer.
+      const w = Math.max(1, Math.round(f.s * Math.abs(Math.cos(f.spin))));
+      fctx.fillRect(Math.round(f.x), Math.round(f.y), w, f.s);
+    }
+    fctx.globalAlpha = 1;
+    flakeLoop = flakes.length ? requestAnimationFrame(tickFlakes) : 0;
+  };
+  /** Dryss flak fra et punkt på hinnen (lerretskoordinater), flere jo lenger musa gikk. */
+  const sprinkle = (p: { x: number; y: number }, dist: number) => {
+    const play = canvas.getBoundingClientRect();
+    const cardBox = card.getBoundingClientRect();
+    const ox = (play.left - cardBox.left) * dpr;
+    const oy = (play.top - cardBox.top) * dpr;
+    const n = Math.min(10, 1 + Math.floor(dist / (6 * dpr)));
+    for (let i = 0; i < n && flakes.length < 400; i++) {
+      flakes.push({
+        x: ox + p.x + (Math.random() - 0.5) * R,
+        y: oy + p.y + (Math.random() - 0.5) * R,
+        vx: (Math.random() - 0.5) * 5 * dpr,
+        vy: (-Math.random() * 3 - 0.5) * dpr,
+        s: Math.round((3 + Math.random() * 4) * dpr),
+        life: 0,
+        max: 28 + Math.random() * 30,
+        c: FLAKE_COLORS[Math.floor(Math.random() * FLAKE_COLORS.length)],
+        spin: Math.random() * Math.PI,
+      });
+    }
+    if (!flakeLoop) flakeLoop = requestAnimationFrame(tickFlakes);
+  };
+
+  let finished = false;
+  let last: { x: number; y: number } | null = null;
+  let moves = 0;
+  const R = 20 * dpr;
+  const at = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+  };
+  const scrape = (p: { x: number; y: number }) => {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = R * 2;
+    ctx.beginPath();
+    ctx.moveTo((last ?? p).x, (last ?? p).y);
+    ctx.lineTo(p.x, p.y + 0.01);
+    ctx.stroke();
+    sprinkle(p, last ? Math.hypot(p.x - last.x, p.y - last.y) : R);
+    last = p;
+  };
+  /** Hvor mye av hinnen som er borte (stikkprøver i et rutenett). */
+  const cleared = () => {
+    const data = ctx.getImageData(0, 0, W, H).data;
+    let gone = 0;
+    let n = 0;
+    const step = Math.round(10 * dpr);
+    for (let y = step / 2; y < H; y += step)
+      for (let x = step / 2; x < W; x += step) {
+        n++;
+        if (data[(Math.floor(y) * W + Math.floor(x)) * 4 + 3] < 40) gone++;
+      }
+    return gone / n;
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (finished) return;
+    canvas.setPointerCapture(e.pointerId);
+    last = null;
+    scrape(at(e));
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (finished || !(e.buttons & 1)) return;
+    scrape(at(e));
+    if (++moves % 12) return;
+    const c = cleared();
+    if (c > 0.5) rest.hidden = false;
+    if (c > 0.85) void finish();
+  });
+  canvas.addEventListener('pointerup', () => (last = null));
+
+  const close = () => {
+    cancelAnimationFrame(flakeLoop);
+    root.remove();
+    document.removeEventListener('keydown', onKey);
+    scratching = false;
+    render();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') close();
+  };
+  document.addEventListener('keydown', onKey);
+  root.querySelector('.scratch-close')!.addEventListener('click', close);
+  rest.addEventListener('click', () => void finish());
+  again.addEventListener('click', () => {
+    close();
+    void buyScratchTicket(d.kind);
+  });
+
+  async function finish() {
+    if (finished) return;
+    finished = true;
+    rest.hidden = true;
+    canvas.classList.add('gone');
+    let res: { prize: string | null; kr: number; items: number; lotto: boolean; win: number[]; gift: boolean };
+    try {
+      res = await api('/api/scratch/reveal', { id: ticket.id });
+    } catch (err) {
+      toast((err as Error).message, true);
+      return;
+    }
+    for (const i of res.win) root.querySelector(`.sc-field[data-i="${i}"]`)?.classList.add('win');
+    if (res.gift) root.querySelector('.sc-bonus')?.classList.add('win');
+    if (res.prize) {
+      status.innerHTML = `🎉 <b>Du vant ${esc(res.prize)}!</b>${res.items ? ' Den kommer som pakke til boden.' : res.lotto ? ' Loddet er med i neste trekning.' : ''}`;
+      card.classList.add('won');
+      playSound('betaling');
+      const big = res.items > 0 || res.kr >= d.price * 10;
+      confetti(big ? root : card, big ? 260 : 60, big ? 5000 : 3000);
+    } else {
+      status.textContent = 'Ingen gevinst denne gangen. Bedre lykke neste gang!';
+    }
+    await refresh();
+    again.hidden = !!(state?.lotto.scratch && (state.lotto.scratch.today >= SCRATCH_DAILY || state.me.cash < d.price));
+  }
+}
+
+async function buyScratchTicket(kind: ScratchKind) {
+  try {
+    await api('/api/scratch/buy', { kind });
+    await refresh();
+  } catch (err) {
+    toast((err as Error).message, true);
+    return;
+  }
+  const p = state?.lotto.scratch?.pending;
+  if (p) openScratch(p);
 }
 
 // ---------- «Trekk vinner»: trekningen spilles av (konseptet 12.10) ----------
@@ -7207,6 +7491,19 @@ app.addEventListener('click', (e) => {
   }
   if (action === 'lotto-reveal') {
     void lottoReveal(Number(el.dataset.key));
+    return;
+  }
+  if (action === 'lotto-tab') {
+    lottoTab = el.dataset.tab === 'scratch' ? 'scratch' : 'draw';
+    return render();
+  }
+  if (action === 'scratch-buy') {
+    void buyScratchTicket(el.dataset.kind as ScratchKind);
+    return;
+  }
+  if (action === 'scratch-open') {
+    const p = state?.lotto.scratch?.pending;
+    if (p) openScratch(p);
     return;
   }
   if (action === 'lotto-pick') {

@@ -429,6 +429,11 @@ export const HANDBOOK: HandbookPage[] = [
       `- 3 riktige: jackpot. 2 riktige: ${LOTTO_SECOND} kr. 1 riktig: et gratis lodd.`,
       `- Potten er alt som er kjøpt lodd for, pluss alle bøter som er betalt i markedet og salgsgebyrene på ${FUNNET.name}.`,
       `- Blir det ingen jackpot julaften, går potten til ${LOTTO_CHARITY}.`,
+      '## Skrapelodd',
+      '- I Lotteri-appen kan du også kjøpe skrapelodd, ett om gangen: Nisseloddet (10 kr), Grossisten (20 kr), Julegull (25 kr), Modulloddet (40 kr) og Maskinloddet (75 kr).',
+      '- Skrap med musa. Tre like vinner. I bonusfeltet kan det stå 🎁 (du vinner uansett), ×2, ★ (Utvidet modul), ★★ (Fullutstyrt), 📦 eller 🚚 (større kartong).',
+      '- Rundt 85 % kommer tilbake som premier. 15 % av loddprisen går til potten i julelotteriet. Premiene tas ikke av potten.',
+      '- Maskiner, moduler og råvarer kommer som pakke til boden. Høyst 50 skrapelodd om dagen.',
     ],
   },
   {

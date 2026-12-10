@@ -273,6 +273,16 @@ export interface LottoView {
   opensAt: number | null; // når salget åpner igjen
   mine: { nums: number[]; free: boolean }[]; // dine lodd til neste trekning
   draws: LottoDrawView[]; // de siste trekningene, nyeste først
+  /** Skrapelodd (shared/skrapelodd.ts): hvor mange du har kjøpt i dag, og loddet du ikke har skrapet ferdig. */
+  scratch?: { today: number; pending: ScratchTicketView | null };
+}
+
+/** Et skrapelodd slik klienten tegner det. Premien sendes først når loddet er skrapet. */
+export interface ScratchTicketView {
+  id: number;
+  kind: string;
+  fields: string[];
+  bonus: string;
 }
 
 export interface GameState {

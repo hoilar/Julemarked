@@ -1,5 +1,41 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Skrapelodd – bestilling (10.12.2026)
+
+Fem skrapelodd i Lotteri-appen (`shared/skrapelodd.ts`). Loddet åpnes i et stort vindu, og spilleren skraper bort
+en sølvhinne med musa. Til grafikken kommer, tegnes loddene med fargene sine og hinnen med en sølvgradient.
+Stil som resten av spillet: varm pikselstil, mørk kontur, lys fra øvre venstre, **ingen lesbar tekst**
+(navn, beløp og «Tre like vinner!» tegnes i koden). Filene legges i `client/public/art/skrapelodd/`.
+Når de er levert, legges loddets navn i `SCRATCH_ART` og `SCRATCH_FOIL_ART = true` i `client/main.ts`.
+
+**Loddkortene** (bakgrunnen i vinduet, **1280×800**, vises i 800×500). **Bruk malen**
+`GFX_assets/planlagte/skrapelodd/mal.png` (målt fra spillet): det hvite spillefeltet dekkes helt av rutene og
+skrapehinnen, og stripene med navn øverst og gevinsttekst og knapper nederst må være rolige, for der står tekst.
+Motivet ligger i kanten rundt, og gjerne litt i hjørnene. Kanten gjerne med takkede «perforerte» kanter som et ekte lodd.
+
+Sølvflakene som drysser når man skraper, tegnes i koden og trenger ingen grafikk.
+
+| Fil | Lodd | Farge og motiv langs kantene |
+|---|---|---|
+| `nisse.png` | Nisseloddet (10 kr) | Rødt. Små nisser som titter fram fra kantene, nisseluer og sukkerstenger |
+| `grossist.png` | Grossisten (20 kr) | Brunt som kartong. Pappesker, en sekk mel, garnnøster og en liten varebil nederst |
+| `julegull.png` | Julegull (25 kr) | Mørkegrønt. Gullmynter som triller, sedler og en pengesekk med glans |
+| `modul.png` | Modulloddet (40 kr) | Blått som et kretskort. Kobberbaner, tannhjul og små kretskort |
+| `maskin.png` | Maskinloddet (75 kr) | Lilla. Bakemaskin, strikkemaskin, dekormaskin og frityrgryte som små silhuetter, med gullstjerner |
+
+**Ikonene i listen** (**128×128**, transparent): et lite, litt skrått skrapelodd i loddets farge, med ett tydelig
+motiv: `nisse-ikon.png` (nisselue), `grossist-ikon.png` (pappeske), `julegull-ikon.png` (gullmynt),
+`modul-ikon.png` (kretskort), `maskin-ikon.png` (tannhjul). Et hjørne er skrapet bort, så sølvet synes.
+
+**Skrapehinnen og mynten**
+| Fil | Størrelse | Motiv |
+|---|---|---|
+| `hinne.png` | 128×128, **sømløs** (flislegges) | Matt sølv med svake snøfnugg og litt glans. Skal se ut som skrapelakk |
+| `mynt.png` | 32×32, transparent | En gullmynt sett litt på skrå, brukt som musepeker mens man skraper. Midten er der man skraper |
+
+**Prompt:** «Pixel art scratch card background, 1280×800, warm limited palette, dark outline, light from upper left,
+perforated ticket edges, no text. The center area is left plain and light (it is covered by the game). Theme: …»
+
 ## Fire nye oppskriftshefter – bestilling (10.12.2026) – grafikk klar og i bruk
 
 Klas Olsen selger nå seks oppskriftshefter (`shared/products.ts`). Julebakst og Juleheftet har omslag fra før,

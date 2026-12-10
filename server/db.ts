@@ -195,6 +195,9 @@ db.exec('CREATE TABLE IF NOT EXISTS stickers (market_id INTEGER NOT NULL, player
 db.exec('CREATE TABLE IF NOT EXISTS sticker_made (player_id INTEGER NOT NULL, product_id TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player_id, product_id))');
 // De hemmelige glansbildene (shared/hemmelige.ts): hvor langt spilleren har kommet, og siste dag det ble telt
 // (for «dager» og «på rad»). used = frikortet fra «Kjent ansikt» er brukt.
+// Skrapelodd (shared/skrapelodd.ts): premien er trukket når loddet kjøpes, og betales ut når det er skrapet.
+db.exec('CREATE TABLE IF NOT EXISTS scratch_tickets (id INTEGER PRIMARY KEY, market_id INTEGER NOT NULL, player_id INTEGER NOT NULL, stall_id INTEGER NOT NULL, kind TEXT NOT NULL, day INTEGER NOT NULL, bought_at INTEGER NOT NULL, fields TEXT NOT NULL, bonus TEXT NOT NULL, prize TEXT, revealed_at INTEGER)');
+db.exec('CREATE INDEX IF NOT EXISTS scratch_by_player ON scratch_tickets (player_id, day)');
 db.exec('CREATE TABLE IF NOT EXISTS secret_counts (player_id INTEGER NOT NULL, secret_id TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, last_day INTEGER, used INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player_id, secret_id))');
 // Kunder du har solgt til selv (eller som sa nei), så samme kunde ikke kan brukes to ganger.
 // Bestillinger hos Fyren bak containeren: leveres i søppelkassa kl. 04. lines = JSON [{typeId, qty}] som ikke er levert ennå.

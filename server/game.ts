@@ -205,7 +205,8 @@ import {
 } from '../shared/power.ts';
 import type { BillView, GameState, Item, LeaderRow, MarketSlot, Paper, Place, Power, ShopView } from '../shared/types.ts';
 import type { SnoopResult, SnoopView, StallPublic } from '../shared/types.ts';
-import type { LottoDrawView, LottoView } from '../shared/types.ts';
+import type { LottoDrawView, LottoView, ScratchTicketView } from '../shared/types.ts';
+import { SCRATCH_BY_KIND, SCRATCH_DAILY, SCRATCH_POT_SHARE, drawPrize, isScratchKind, layoutFor, winningFields, type ScratchPrize } from '../shared/skrapelodd.ts';
 import {
   LOTTO_CHARITY,
   LOTTO_MAX,
@@ -4733,20 +4734,21 @@ function deliverArrived(market: MarketRow, t: number) {
     ),
     market.id,
   );
-  const perStall = new Map<number, { bags: string[]; klas: number; pynt: number; funnet: number }>();
+  const perStall = new Map<number, { bags: string[]; klas: number; pynt: number; funnet: number; lotto: number }>();
   for (const r of rows) {
     const { arrives, from, ...rest } = JSON.parse(r.state ?? '{}') as { arrives?: number; from?: string } & Record<string, unknown>;
     if ((arrives ?? 0) > t) continue;
     // Resten av tilstanden (f.eks. hvilken lyslenke som ligger i kartongen) blir med.
     db.prepare("UPDATE items SET place = 'ground', state = ? WHERE id = ?").run(Object.keys(rest).length ? JSON.stringify(rest) : null, r.id);
-    const got = perStall.get(r.stall_id) ?? { bags: [], klas: 0, pynt: 0, funnet: 0 };
+    const got = perStall.get(r.stall_id) ?? { bags: [], klas: 0, pynt: 0, funnet: 0, lotto: 0 };
     if (from === 'funnet') got.funnet++;
+    else if (from === SCRATCH_FROM) got.lotto++;
     else if (from === KLAS.id) got.klas++;
     else if (from === DEKORINGEN.id) got.pynt++;
     else got.bags.push(r.type_id);
     perStall.set(r.stall_id, got);
   }
-  for (const [stallId, { bags, klas, pynt, funnet }] of perStall) {
+  for (const [stallId, { bags, klas, pynt, funnet, lotto }] of perStall) {
     const s = one<StallRow>(q.stallById, stallId)!;
     const parts: string[] = [];
     if (bags.length) {
@@ -4756,6 +4758,7 @@ function deliverArrived(market: MarketRow, t: number) {
     if (klas) parts.push(`${klas} ${klas === 1 ? 'pakke' : 'pakker'} fra ${KLAS.name}`);
     if (pynt) parts.push(`${pynt} ${pynt === 1 ? 'kartong' : 'kartonger'} fra ${DEKORINGEN.name}`);
     if (funnet) parts.push(`${funnet} ${funnet === 1 ? 'teipet kartong' : 'teipede kartonger'} fra ${FUNNET.name}`);
+    if (lotto) parts.push(`${lotto} ${lotto === 1 ? 'premiepakke' : 'premiepakker'} fra skrapeloddet`);
     event(market, s.owner_id, t, `📦 ${parts.join(' og ')} står ved boden din.`);
   }
 }
@@ -5393,7 +5396,7 @@ const numsOf = (s: string) => s.split(',').map(Number);
 function lottoPot(marketId: number): number {
   const sum = (kinds: string[]) =>
     one<{ n: number }>(db.prepare(`SELECT COALESCE(SUM(amount), 0) AS n FROM transactions WHERE market_id = ? AND kind IN (${kinds.map(() => '?').join(', ')})`), marketId, ...kinds)?.n ?? 0;
-  return Math.max(0, sum(['lotto_ticket', 'bot', 'funnet_gebyr']) - sum(['lotto_prize', 'lotto_donation']));
+  return Math.max(0, sum(['lotto_ticket', 'bot', 'funnet_gebyr', 'skrapelodd_pott']) - sum(['lotto_prize', 'lotto_donation']));
 }
 
 const lottoTickets = (marketId: number, key: number) =>
@@ -5437,6 +5440,107 @@ export function buyLotto(player: PlayerRow, nums: unknown, quick: number) {
     const what = tickets.length === 1 ? `lodd med ${tickets[0].join(' · ')}` : `${tickets.length} kvikklodd`;
     event(market, player.id, t, `🎟️ Du kjøpte ${what} til julelotteriet (${drawLabel(key).toLowerCase()}). ${cost} kr.`);
     return { tickets: tickets.length, key };
+  });
+}
+
+// ---------- Skrapelodd (shared/skrapelodd.ts) ----------
+
+const SCRATCH_FROM = 'skrapelodd';
+interface ScratchRow {
+  id: number;
+  market_id: number;
+  player_id: number;
+  stall_id: number;
+  kind: string;
+  day: number;
+  fields: string;
+  bonus: string;
+  prize: string | null;
+  revealed_at: number | null;
+}
+/** Ekte tilfeldighet (ikke dato og marked som avisa), så ingen kan regne ut et lodd. */
+const scratchRnd = () => randomBytes(6).readUIntBE(0, 6) / 2 ** 48;
+const scratchPending = (playerId: number) => one<ScratchRow>(db.prepare('SELECT * FROM scratch_tickets WHERE player_id = ? AND revealed_at IS NULL ORDER BY id LIMIT 1'), playerId);
+const scratchToday = (playerId: number, day: number) => one<{ n: number }>(db.prepare('SELECT COUNT(*) AS n FROM scratch_tickets WHERE player_id = ? AND day = ?'), playerId, day)?.n ?? 0;
+const scratchTicketView = (r: ScratchRow): ScratchTicketView => ({ id: r.id, kind: r.kind, fields: JSON.parse(r.fields) as string[], bonus: r.bonus });
+
+function scratchView(player: PlayerRow, t: number): NonNullable<LottoView['scratch']> {
+  const p = scratchPending(player.id);
+  return { today: scratchToday(player.id, lottoDayKey(t)), pending: p ? scratchTicketView(p) : null };
+}
+
+/** Kjøp ett skrapelodd. Premien trekkes nå, men betales først når loddet er skrapet (scratchReveal). */
+export function buyScratch(player: PlayerRow, kind: unknown) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  if (!isScratchKind(kind)) throw new GameError('Det skrapeloddet finnes ikke.');
+  const d = SCRATCH_BY_KIND[kind];
+  return tx(() => {
+    const stall = myStall(player);
+    if (scratchPending(player.id)) throw new GameError('Skrap ferdig loddet du har, før du kjøper et nytt.');
+    const day = lottoDayKey(t);
+    if (scratchToday(player.id, day) >= SCRATCH_DAILY) throw new GameError(`Du har kjøpt ${SCRATCH_DAILY} skrapelodd i dag, som er det meste. Nye i morgen!`);
+    if (stall.cash < d.price) throw new GameError(`Du har ikke råd. ${d.name} koster ${d.price} kr.`);
+    q.addCash.run(-d.price, stall.id);
+    q.insertTx.run(market.id, t, 'skrapelodd', stall.id, null, kind, 1, d.price);
+    q.insertTx.run(market.id, t, 'skrapelodd_pott', null, null, kind, 1, Math.round(d.price * SCRATCH_POT_SHARE));
+    const won = drawPrize(d, scratchRnd, (id) => ITEM_TYPES[id]?.name ?? id);
+    const lay = layoutFor(d, won, scratchRnd);
+    const res = db
+      .prepare('INSERT INTO scratch_tickets (market_id, player_id, stall_id, kind, day, bought_at, fields, bonus, prize) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(market.id, player.id, stall.id, kind, day, t, JSON.stringify(lay.fields), lay.bonus, won ? JSON.stringify(won.prize) : null);
+    return { id: Number(res.lastInsertRowid) };
+  });
+}
+
+/** Loddet er skrapet: betal ut premien (kroner, gratislodd eller en premiepakke ved boden). */
+export function scratchReveal(player: PlayerRow, id: unknown) {
+  const market = marketOf(player);
+  const t = nowFor(market);
+  return tx(() => {
+    const r = one<ScratchRow>(db.prepare('SELECT * FROM scratch_tickets WHERE id = ? AND player_id = ?'), Number(id), player.id);
+    if (!r) throw new GameError('Fant ikke skrapeloddet.');
+    const d = SCRATCH_BY_KIND[r.kind as keyof typeof SCRATCH_BY_KIND];
+    const prize = r.prize ? (JSON.parse(r.prize) as ScratchPrize) : null;
+    const fields = JSON.parse(r.fields) as string[];
+    const result = { prize: prize?.label ?? null, kr: prize?.kr ?? 0, items: prize?.items.length ?? 0, lotto: false, win: winningFields(fields, r.bonus), gift: r.bonus.startsWith('gift:') && !!prize };
+    if (r.revealed_at !== null) return result;
+    db.prepare('UPDATE scratch_tickets SET revealed_at = ? WHERE id = ?').run(t, r.id);
+    if (!prize) return result;
+    const stall = one<StallRow>(q.stallById, r.stall_id);
+    const s = stall && stall.owner_id === player.id ? stall : all<StallRow>(q.stallsByOwner, player.id)[0];
+    if (!s) return result;
+    let kr = prize.kr;
+    let label = prize.label;
+    if (prize.lotto) {
+      // Et kvikklodd til neste trekning. Er salget stengt eller du har fullt, får du loddprisen i stedet.
+      const key = saleDraw(t);
+      const have = key === null ? LOTTO_MAX : lottoTickets(market.id, key).filter((tk) => tk.player_id === player.id).length;
+      if (key !== null && have < LOTTO_MAX) {
+        db.prepare('INSERT INTO lotto_tickets (market_id, draw_key, player_id, stall_id, nums, free, bought_at) VALUES (?, ?, ?, ?, ?, 1, ?)').run(market.id, key, player.id, s.id, randomNumbers().join(','), t);
+        result.lotto = true;
+      } else {
+        kr = LOTTO_PRICE;
+        label = `${LOTTO_PRICE} kr (i stedet for et gratislodd)`;
+        result.prize = label;
+        result.kr = kr;
+      }
+    }
+    if (kr > 0) {
+      q.addCash.run(kr, s.id);
+      q.insertTx.run(market.id, t, 'skrapelodd_gevinst', null, s.id, r.kind, 1, kr);
+    }
+    if (prize.items.length) {
+      const arrives = instantDelivery.has(market.id) ? t : arrivesAt(t, false);
+      for (const box of packKlas(prize.items.map((typeId) => ({ typeId, price: 0 })))) {
+        const boxId = Number(q.insertItem.run(s.id, MACHINE_BOX, 'transit', null, 0, 0, null).lastInsertRowid);
+        saveState(boxId, { arrives, from: SCRATCH_FROM });
+        for (const c of box) insertBought(s.id, c.typeId, boxId, c.x, c.y);
+      }
+      if (instantDelivery.has(market.id)) deliverArrived(market, t);
+    }
+    event(market, player.id, t, `🎟️ ${d.name}: du vant ${label}!${prize.items.length ? ' Premien kommer som pakke til boden.' : ''}`);
+    return result;
   });
 }
 
@@ -5596,6 +5700,7 @@ function lottoView(market: MarketRow, player: PlayerRow, t: number): LottoView {
     opensAt: sale === null ? saleOpensAt(t) : null,
     mine: key === null ? [] : lottoTickets(market.id, key).filter((tk) => tk.player_id === player.id).map((tk) => ({ nums: numsOf(tk.nums), free: !!tk.free })),
     draws: rows.map((r) => lottoDrawView(r, player.id, market.id)),
+    scratch: scratchView(player, t),
   };
 }
 
