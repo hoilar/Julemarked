@@ -475,6 +475,7 @@ export const HANDBOOK: HandbookPage[] = [
     unlock: [/^🕶️ Fyren tok imot/],
     body: [
       `Samme som ${FUNNET.name}, men mørkere. Her handles det som ikke tåler dagslys: nøkler og luguberte varer.`,
+      `- Du kommer dit fra ${FUNNET.name}: knappen med solbrillene oppe til høyre.`,
       '- Bare de som har betalt Fyren, ser hva som ligger ute.',
       '- Fyren kjøper og selger selv også, men prisene hans er ikke vennlige.',
       '- Kopinøkler og såpeavtrykk selges her, hver for seg etter hvilken bod de passer til.',

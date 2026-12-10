@@ -979,7 +979,7 @@ function funnetScreen(s: GameState, black: boolean): string {
     })
     .join('');
   const logo = black ? '/art/butikker/svartebors-logo.png' : '/art/butikker/funnet-logo.png';
-  const other = f.black ? `<button class="ghost" data-action="funnet-open" data-black="${black ? '0' : '1'}">${black ? `🔵 ${FUNNET.name}` : '🕶️ Svartebørsen'}</button>` : '';
+  const other = f.black ? `<button class="ghost" data-action="funnet-open" data-black="${black ? '0' : '1'}">${black ? `🔵 ${FUNNET.name}` : `<img class="funnet-black-icon" src="/art/telefon/app-svartebors.png" alt="" draggable="false"> Svartebørsen`}</button>` : '';
   return `<main class="funnet-page ${black ? 'black' : ''}">
     <header class="funnet-head">
       <img class="funnet-logo" src="${logo}" alt="${black ? 'Svartebørsen' : FUNNET.name}" draggable="false">
@@ -1538,8 +1538,8 @@ let glansSeen: string[] = (() => {
     return [];
   }
 })();
-/** App-ikonet: et grønt bokbind med et glansbilde på (til det kommer ekte grafikk). */
-const glansIcon = () => `<span class="glans-appicon"><img src="${spill(ITEM_TYPES.julekule.image ?? '')}" alt="" draggable="false"></span>`;
+// Grafikken ligger i client/public/art/glansbok/ (bestilling: GRAFIKK.md og GFX_assets/planlagte/glansboka/).
+const glansIcon = () => appIcon('glansbok');
 const glansNew = (s: GameState) => Object.keys(s.glansbok?.got ?? {}).filter((id) => !glansSeen.includes(id)).length;
 
 /** Åpner boka: husk hva som er nytt, og bla til det første nye bildet. */
@@ -1564,11 +1564,12 @@ function glansSticker(s: GameState, id: string): string {
   const pic = t.image ? `<img src="${spill(t.image)}" alt="">` : `<span class="glans-emoji">${t.emoji}</span>`;
   const bonus = stickerBonus(def, t.name);
   const tip = got ? `${t.name}: ${bonus}.` : known ? `${stickerGoal(def)} for å få bildet. Bonus: ${bonus}.` : 'En hemmelig oppskrift.';
+  const mark = `<img class="glans-mark" src="/art/glansbok/merke-${def.kind === 'made' ? 'lage' : 'salg'}.png" alt="${def.kind === 'made' ? 'Lages' : 'Selges'}" draggable="false">`;
   return `<div class="glans-slot ${got ? 'got' : 'empty'}" title="${esc(tip)}">
     ${glansFresh.has(id) ? '<b class="glans-new">Ny!</b>' : ''}
-    <div class="glans-pic">${pic}</div>
+    <div class="glans-pic">${pic}${known ? mark : ''}</div>
     <div class="glans-name">${esc(name)}</div>
-    ${got ? '' : `<div class="glans-bar"><i style="width:${Math.round((n / def.goal) * 100)}%"></i></div><small>${n} / ${def.goal}</small>`}
+    ${got ? '' : `<small>${n} / ${def.goal}</small>`}
   </div>`;
 }
 
@@ -1587,14 +1588,14 @@ function glansbokView(s: GameState): string {
   const got = Object.keys(s.glansbok?.got ?? {}).length;
   const i = Math.min(glansSpread, GLANS_SPREADS - 1) * 2;
   return `<div class="glans">
-    <div class="glans-banner"><span>✦</span> Glansboka <span>✦</span><small>${got} av ${STICKERS.length} bilder</small></div>
-    <div class="glans-book">${glansPage(s, i, 'left')}${glansPage(s, i + 1, 'right')}<span class="glans-ribbon"></span></div>
+    <div class="glans-banner">Glansboka<small>${got} av ${STICKERS.length} bilder</small></div>
+    <div class="glans-book">${glansPage(s, i, 'left')}${glansPage(s, i + 1, 'right')}</div>
     <div class="glans-nav">
-      <button class="glans-arrow" data-action="glans-page" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Forrige oppslag">‹</button>
+      <button class="glans-arrow" data-action="glans-page" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Forrige oppslag"></button>
       <span>Oppslag ${i / 2 + 1} av ${GLANS_SPREADS}</span>
-      <button class="glans-arrow" data-action="glans-page" data-dir="1" ${i / 2 + 1 >= GLANS_SPREADS ? 'disabled' : ''} aria-label="Neste oppslag">›</button>
+      <button class="glans-arrow" data-action="glans-page" data-dir="1" ${i / 2 + 1 >= GLANS_SPREADS ? 'disabled' : ''} aria-label="Neste oppslag"></button>
     </div>
-    <p class="glans-help">Lag varen i kjelen eller en maskin, eller selg den til kunder, så får du glansbildet. Målet står under hvert bilde. Hvert bilde gir en liten bonus på akkurat den varen. Hold musa over et bilde for å se hva det gir.</p>
+    <p class="glans-help">Kjelen i hjørnet betyr at du må lage varen i kjelen eller en maskin, mynten at du må selge den til kunder. Målet står under hvert bilde. Hvert bilde gir en liten bonus på akkurat den varen. Hold musa over et bilde for å se hva det gir.</p>
   </div>`;
 }
 
@@ -1805,10 +1806,9 @@ function phoneWindow(s: GameState): string {
            ${app('phone-page', appIcon('meldinger'), 'Meldinger', 'data-page="chat"', chatUnread(s.me.chat, s.me.playerId) + (mine ? s.me.dealer.orders.length + s.me.dealer.sales.length : 0))}
            ${mine ? app('phone-page', appIcon('historier'), 'Historier', 'data-page="historier"') : ''}
            ${mine ? app('funnet-open', appIcon('funnet'), 'Funnet') : ''}
-           ${mine && s.me.funnet.black ? app('funnet-open', appIcon('svartebors'), 'Svartebørs', 'data-black="1"') : ''}
+           ${app('glansbok-open', glansIcon(), 'Glansboka', '', glansNew(s))}
            ${s.lotto ? app('phone-page', lottoIcon(), 'Lotteri', 'data-page="lotteri"', s.lotto.draws.filter((d) => d.hidden).length || s.lotto.mine.length) : ''}
            ${app('phone-page', handbookIcon(), 'Håndboka', 'data-page="handbok"', handbookNew(s))}
-           ${app('glansbok-open', glansIcon(), 'Glansboka', '', glansNew(s))}
          </div>
          <div class="phone-kicker">Siste varsler</div>
          <ul class="phone-notes">${list(4) || '<li class="muted">Ingen varsler ennå.</li>'}</ul>`;
@@ -7189,7 +7189,7 @@ app.addEventListener('click', (e) => {
     return;
   }
   if (action === 'black-access') {
-    void act('/api/funnet/black-access', {}, '🕶️ Du har tilgang til svartebørsen. Den ligger på telefonen.');
+    void act('/api/funnet/black-access', {}, '🕶️ Du har tilgang til svartebørsen. Du finner den oppe til høyre på Funnet.no.');
     return;
   }
   if (action === 'funnet-link') {
