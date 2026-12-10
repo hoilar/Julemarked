@@ -66,6 +66,12 @@ button:hover { filter: brightness(1.08); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.small { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
 button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+/* Rene ikonknapper: ingen ramme eller bakgrunn, ikonet omtrent like stort som knappen var, og en glød når musa er over. */
+button[data-icon] { padding: 0; border: 0; background: none; box-shadow: none; line-height: 0; }
+button[data-icon] .btn-icon { width: 40px; height: 40px; margin: 0; }
+button[data-icon].small .btn-icon { width: 32px; height: 32px; }
+button[data-icon]:hover { filter: none; }
+button[data-icon]:hover .btn-icon { filter: brightness(1.15) drop-shadow(0 0 4px rgba(255, 230, 160, 0.95)); }
 
 input, select {
   font: inherit;
