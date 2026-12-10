@@ -24,7 +24,7 @@ export const LEAD_MINUTES = 15; // så mange spillminutter kunden venter ved dis
 // Kunder som ser seg rundt uten å si hva de vil ha. Trykk «Trenger du hjelp?» og pek på én vare på bordet.
 // Treffer du det de egentlig ser etter, kan det bli salg. Kommer i tillegg til det vanlige salget.
 
-export const BROWSE_PER_HOUR = 2.5; // kikkere per time på dagtid (når du står bak disken og har varer ute)
+export const BROWSE_PER_HOUR = 5; // kikkere per time på dagtid (når du står bak disken og har varer ute)
 export const BROWSE_MINUTES = { min: 3, max: 5 }; // så lenge en kikker blir stående
 /** Kikkeren ser helst etter noe i kategoriene kundetypen liker (så mye oftere). */
 export const BROWSE_LIKED_WEIGHT = 3;

@@ -1370,7 +1370,7 @@ function leadsFor(market: MarketRow, s: StallRow, t: number): Lead[] {
       }
     }
   }
-  // «Bare kikker litt»: 2–3 i timen når det står noe på bordet. Hva de vil ha, er hemmelig (se browseWant).
+  // «Bare kikker litt»: rundt 5 i timen når det står noe på bordet. Hva de vil ha, er hemmelig (se browseWant).
   if (onTable.length) {
     const n = hashPoisson(BROWSE_PER_HOUR, 'kikker', market.id, s.id, start);
     for (let j = 0; j < n; j++) {
