@@ -1,10 +1,10 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
-## Premien «Glanssamler» – bestilling (10.12.2026)
+## Premien «Glanssamler» – grafikk klar (10.12.2026)
 
 Den som fyller hele Glansboka, får premien **Glanssamler** (`premie_glanssamler` i `shared/products.ts`,
 `glanssamler` i `shared/prizes.ts`). Den kommer i premieeska som de andre premiene og settes på premiehylla.
-Premien er koblet inn og venter bare på bildet.
+Premien og bildet er koblet inn.
 
 | # | Fil | Lerret | Motiv |
 |---|---|---|---|
