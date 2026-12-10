@@ -1,6 +1,6 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
-## Skrapelodd, runde 2: helhetlige loddkort med tittel – bestilling (10.12.2026)
+## Skrapelodd, runde 2: helhetlige loddkort med tittel – bestilling (10.12.2026) – grafikk klar og i bruk
 
 Runde 1 ble små ikoner limt langs en ensfarget kant, uten helhet. Nå skal hvert lodd være **én samlet illustrasjon**:
 en rik scene i loddets tema, mer «eskalert» og festlig enn før (dyrere lodd = mer prakt), men i samme stil som resten av

@@ -2443,10 +2443,18 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 .scratch-card.art { border-color: transparent; border-radius: 0; background-color: transparent; background-origin: border-box; box-shadow: none; filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.6)); }
 .scratch-card.art .scratch-play { background: transparent; border-radius: 0; }
 /* Navnet er tegnet inn i kortet: overskriften beholder plassen sin, men synes ikke. */
+.scratch-card.titled { container-type: inline-size; }
 .scratch-card.titled .scratch-head { visibility: hidden; }
-.scratch-again[data-icon] { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
+/* Den illustrerte papirruten følger malen, også når kjøpsknappen blir synlig. */
+.scratch-card.titled .scratch-play { position: absolute; inset: 17.2% 5.2% 20%; }
+.scratch-card.titled .scratch-status { position: absolute; inset: 80.5% 9% auto; min-height: 0; font-size: clamp(0.68rem, 2.15cqw, 1.05rem); line-height: 1.2; text-shadow: 0 1px 3px #251316; }
+.scratch-card.titled .scratch-actions { position: absolute; inset: auto 0 1.7%; align-items: center; }
+.scratch-again[data-icon]:not([hidden]) { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
 .scratch-again[data-icon] .btn-icon { width: 52px; height: 52px; }
+.scratch-card.titled .scratch-again[data-icon] .btn-icon { width: min(5.2cqw, 44px); height: min(5.2cqw, 44px); }
 .scratch-again-price { font-size: 0.8rem; font-weight: 700; color: var(--sc-ink); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.scratch-card.titled .scratch-again-price { font-size: clamp(0.6rem, 1.6cqw, 0.8rem); }
+.scratch-card.titled .scratch-actions button.ghost { padding: 0.18em 0.55em; }
 .scratch-card.art .scratch-foil { border-radius: 0; }
 .scratch-head { display: flex; align-items: baseline; gap: 10px; }
 .scratch-emoji { font-size: 2rem; }
@@ -2465,7 +2473,7 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 .sc-tree { font-size: 38px; }
 .scratch-bonus { display: flex; flex-direction: column; gap: 4px; text-align: center; font-size: 0.75rem; font-weight: 700; }
 .scratch-bonus .sc-bonus { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-color: #d4322c; }
-.sc-bonus-img { width: 72px; height: 72px; image-rendering: pixelated; }
+.sc-bonus-img { width: 72px; max-width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; }
 .sc-x2, .sc-star { font-size: 2rem; color: #d4322c; }
 .sc-big { font-size: 2rem; }
 .sc-gift { font-size: 2rem; }

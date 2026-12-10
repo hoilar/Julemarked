@@ -1364,7 +1364,7 @@ const SCRATCH_ART = new Set<ScratchKind>(['nisse', 'grossist', 'julegull', 'modu
  * Lodd med de nye, helhetlige kortene (art/skrapelodd/<kind>-kort.png, GRAFIKK.md): navnet og «Tre like vinner!»
  * er tegnet inn i grafikken, så overskriften i koden skjules (den står igjen for skjermlesere).
  */
-const SCRATCH_TITLE_ART = new Set<ScratchKind>([]);
+const SCRATCH_TITLE_ART = new Set<ScratchKind>(['nisse', 'grossist', 'julegull', 'modul', 'maskin']);
 /** Skrapehinnen (art/skrapelodd/hinne.png) og mynten som peker. */
 const SCRATCH_FOIL_ART = true;
 
@@ -1401,7 +1401,7 @@ function scratchSym(sym: string): string {
 }
 
 /** Bonussymboler som har fått grafikk (art/skrapelodd/bonus-<navn>.png, GRAFIKK.md). Andre vises som tegn og emoji. */
-const SCRATCH_BONUS_ART = new Set<string>([]);
+const SCRATCH_BONUS_ART = new Set<string>(['ingen', 'gave', 'x2', 'stjerne', 'stjerne2', 'kartonger', 'pall']);
 const bonusImg = (name: string, alt: string) => `<img class="sc-bonus-img" src="/art/skrapelodd/bonus-${name}.png" alt="${alt}" draggable="false">`;
 const bonusArt = (name: string, alt: string, fallback: string) => (SCRATCH_BONUS_ART.has(name) ? bonusImg(name, alt) : fallback);
 
@@ -2231,7 +2231,7 @@ function stallScene(s: GameState, stall: StallPublic, own: boolean): string {
 const WALL_ART = true;
 
 /** Knappeikoner i art/ikoner/ som er levert. Andre vises med emojien til grafikken kommer (GRAFIKK.md). */
-const READY_ICONS = new Set<string>(['til-boden', 'legg-ut', 'kjopsordre', 'bestill']);
+const READY_ICONS = new Set<string>(['til-boden', 'legg-ut', 'kjopsordre', 'bestill', 'kjop-ett-til']);
 function btnIcon(file: string, emoji: string): string {
   return READY_ICONS.has(file) ? `<img class="btn-icon" src="/art/ikoner/${file}.png" alt="" draggable="false">` : emoji;
 }
