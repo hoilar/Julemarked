@@ -355,9 +355,13 @@ export interface Extension {
 export type ItemType = Battery | Charger | Product | Container | Newspaper | Ingredient | Kettle | Folder | FoldedBag | Policy | Tool | Doc | Electric | Maker | Module | Player | Tape | Extension;
 
 // Kontorrekvisita hos Klas Olsen.
-/** Fanene i «Julebakst – seks slag». Heftet gir alle oppskriftene i fanene. */
+// Oppskriftsheftene: til sammen står alle vanlige oppskrifter (ikke hemmelige eller lugubre) i nøyaktig ett hefte.
+// Prisen er 120 kr per oppskrift minus 1 krone, så det lønner seg å kjøpe heftet framfor å vente på avisa.
+const recipeBookPrice = (tabs: { recipes: string[] }[]) => 120 * tabs.reduce((n, t) => n + t.recipes.length, 0) - 1;
+
+/** Fanene i «Julebakst». Heftet gir alle oppskriftene i fanene. */
 const JULEBAKST_TABS = [
-  { title: 'Pepperkaker', recipes: ['bakemaskin:stjerner', 'bakemaskin:hjerter'] },
+  { title: 'Pepperkaker', recipes: ['bakemaskin:stjerner', 'bakemaskin:hjerter', 'bakemaskin:pose'] },
   { title: 'Småkaker', recipes: ['bakemaskin:sandkaker', 'bakemaskin:serinakaker', 'bakemaskin:berlinerkranser'] },
   { title: 'Krumkaker og snipper', recipes: ['bakemaskin:krumkaker', 'bakemaskin:snipper'] },
 ];
@@ -366,6 +370,29 @@ const JULEHEFTE_TABS = [
   { title: 'Pepperkakehus', recipes: ['bakemaskin:pepperkakehus'] },
   { title: 'Kransekake', recipes: ['bakemaskin:kransekake'] },
   { title: 'Lussekatter', recipes: ['bakemaskin:lussekatter'] },
+  { title: 'Til julebordet', recipes: ['bakemaskin:lefser'] },
+];
+
+const STRIKKEBOKA_TABS = [
+  { title: 'Hender og hals', recipes: ['strikkemaskin:votter', 'strikkemaskin:skjerf', 'strikkemaskin:pulsvarmere', 'strikkemaskin:alpakkaskjerf'] },
+  { title: 'Hode og føtter', recipes: ['strikkemaskin:nisselue', 'strikkemaskin:julestrompe'] },
+  { title: 'Kosedyr', recipes: ['strikkemaskin:bamse'] },
+];
+
+const PYNTEBREVET_TABS = [
+  { title: 'Til treet', recipes: ['dekormaskin:julekuler', 'dekormaskin:glasshjerter', 'dekormaskin:gullkuler', 'dekormaskin:toppstjerne'] },
+  { title: 'Til veggen og døra', recipes: ['dekormaskin:julekrans', 'dekormaskin:trenisser'] },
+  { title: 'Leketøy', recipes: ['dekormaskin:snurrebasser', 'dekormaskin:tretog', 'dekormaskin:spilledaser'] },
+];
+
+const VARM_DRIKKE_TABS = [
+  { title: 'Uten alkohol', recipes: ['glogg', 'eplemost', 'julekaffe', 'kakao', 'julete'] },
+  { title: 'Med alkohol', recipes: ['koseglogg', 'styrkeglogg', 'cider'] },
+];
+
+const GODTERI_GROT_TABS = [
+  { title: 'Godteri', recipes: ['mandler', 'marsipan', 'fudge', 'karamell', 'kandisert'] },
+  { title: 'Grøt og mat', recipes: ['grot', 'risengrynsgrot', 'polse', 'syltetoy'] },
 ];
 
 export const TOOLS: Tool[] = [
@@ -383,31 +410,73 @@ export const TOOLS: Tool[] = [
   {
     kind: 'tool',
     id: 'julebakst',
-    name: 'Julebakst – seks slag',
+    name: 'Julebakst',
     emoji: '📕',
     image: '/art/verktoy/julebakst.png',
-    price: 499,
+    price: recipeBookPrice(JULEBAKST_TABS),
     size: { w: 2, h: 2 },
-    blurb: 'Oppskriftshefte med de seks slagene: pepperkaker, sandkaker, serinakaker, berlinerkranser, krumkaker og sirupssnipper.',
+    blurb: 'Oppskriftshefte til bakemaskinen: pepperkaker (stjerner, hjerter og pose), sandkaker, serinakaker, berlinerkranser, krumkaker og sirupssnipper.',
     tabs: JULEBAKST_TABS,
     recipes: JULEBAKST_TABS.flatMap((t) => t.recipes),
   },
-  // Juleheftet: det Julebakst ikke har – historieoppskriftene som ellers bare står i avisa (shared/julehefte.ts,
-  // STORY_RECIPES), pluss kransekake og lussekatter. Selges fra 15. desember, for dem som ble med sent eller ikke
-  // rakk å skrive dem av. Ingen overlapp med Julebakst; julehefte.ts sjekker at de to heftene til sammen dekker
-  // STORY_RECIPES (den kan ikke importeres hit uten en importsirkel).
+  // Juleheftet: resten av bakemaskinen – de store julenummerne og lefser. Ingen overlapp med Julebakst;
+  // julehefte.ts sjekker at de to heftene til sammen dekker historieoppskriftene (STORY_RECIPES; den kan ikke
+  // importeres hit uten en importsirkel).
   {
     kind: 'tool',
     id: 'julehefte',
     name: 'Juleheftet',
     emoji: '📗',
     image: '/art/verktoy/julehefte.png',
-    price: 599,
+    price: recipeBookPrice(JULEHEFTE_TABS),
     size: { w: 2, h: 2 },
-    blurb: 'Klas Olsens eget julehefte. De store julenummerne: pepperkakehus, kransekake og lussekatter. Småkakene står i Julebakst.',
+    blurb: 'Klas Olsens eget julehefte til bakemaskinen. De store julenummerne: pepperkakehus, kransekake og lussekatter, og lefser til julebordet. Småkakene står i Julebakst.',
     tabs: JULEHEFTE_TABS,
     recipes: JULEHEFTE_TABS.flatMap((t) => t.recipes),
-    fromDay: 1215,
+  },
+  {
+    kind: 'tool',
+    id: 'strikkeboka',
+    name: 'Strikkeboka',
+    emoji: '🧶',
+    price: recipeBookPrice(STRIKKEBOKA_TABS),
+    size: { w: 2, h: 2 },
+    blurb: 'Oppskriftshefte til strikkemaskinen: votter, skjerf, pulsvarmere, alpakkaskjerf, nisselue, julestrømpe og strikket bamse.',
+    tabs: STRIKKEBOKA_TABS,
+    recipes: STRIKKEBOKA_TABS.flatMap((t) => t.recipes),
+  },
+  {
+    kind: 'tool',
+    id: 'pyntebrevet',
+    name: 'Pyntebrevet',
+    emoji: '🎨',
+    price: recipeBookPrice(PYNTEBREVET_TABS),
+    size: { w: 2, h: 2 },
+    blurb: 'Oppskriftshefte til dekormaskinen: julekuler, glasshjerter, gullkuler, toppstjerne, julekrans, malte trenisser, snurrebasser, tretog og julespilledåse.',
+    tabs: PYNTEBREVET_TABS,
+    recipes: PYNTEBREVET_TABS.flatMap((t) => t.recipes),
+  },
+  {
+    kind: 'tool',
+    id: 'varm-drikke',
+    name: 'Varm drikke',
+    emoji: '☕',
+    price: recipeBookPrice(VARM_DRIKKE_TABS),
+    size: { w: 2, h: 2 },
+    blurb: 'Oppskriftshefte til kjelen: alt det varme å drikke, med og uten alkohol. Hva som skal i, og hvilken styrke.',
+    tabs: VARM_DRIKKE_TABS,
+    recipes: VARM_DRIKKE_TABS.flatMap((t) => t.recipes),
+  },
+  {
+    kind: 'tool',
+    id: 'godteri-og-grot',
+    name: 'Godteri og grøt',
+    emoji: '🍬',
+    price: recipeBookPrice(GODTERI_GROT_TABS),
+    size: { w: 2, h: 2 },
+    blurb: 'Oppskriftshefte til kjelen: brente mandler, marsipangriser, fudge, fløtekarameller, kandiserte epler, grøt, pølse i lompe og syltetøy.',
+    tabs: GODTERI_GROT_TABS,
+    recipes: GODTERI_GROT_TABS.flatMap((t) => t.recipes),
   },
   // Kundesalgsboka: ligger den i boden, selger du lettere til dem som «bare kikker», og du lærer av hver kunde (shared/leads.ts).
   {

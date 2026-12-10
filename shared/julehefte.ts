@@ -1,8 +1,7 @@
 // Oppskriftene historiene trenger (maskinoppskrifter til varene stamkundene bestiller eller vil kjøpe).
 // - Avisa: hver av dem står garantert i Markedsposten minst én gang mellom 30. november og 15. desember
 //   (server/paper.ts), i tillegg til at de kan komme tilfeldig som før.
-// - Klas Olsen: fra 15. desember selger han «Juleheftet» med dem Julebakst-heftet ikke har (pluss kransekake
-//   og lussekatter), for dem som ble med sent eller ikke rakk å skrive dem av. Heftene overlapper ikke.
+// - Klas Olsen: Julebakst og Juleheftet har til sammen alle bakemaskinens oppskrifter, også disse. Heftene overlapper ikke.
 // Regnes ut fra historiene, så nye historier med nye varer kommer med av seg selv.
 import { CHARACTER_BY_ID } from './characters.ts';
 import { MACHINE_BOOK } from './cookbook.ts';

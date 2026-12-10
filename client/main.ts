@@ -5965,7 +5965,7 @@ function itemView(s: GameState, it: Item): string {
         .map((tab, k) => `<button class="${k === n ? 'on' : ''}" role="tab" aria-selected="${k === n}" data-action="book-tab" data-item="${it.id}" data-n="${k}">${esc(tab.title)}</button>`)
         .join('')}</div>
       <ul class="book-cards">${cards}</ul>
-      <small class="book-note">Så lenge heftet ligger i boden, viser maskinen programmene i det.</small></div>`;
+      <small class="book-note">${tabs.every((tb) => tb.recipes.every((id) => !BOOK_BY_ID[id]?.machine)) ? 'Hva som skal i kjelen, og hvilken styrke den skal stå på.' : 'Så lenge heftet ligger i boden, viser maskinen programmene i det.'}</small></div>`;
   }
   if (it.coupon) {
     const c = it.coupon;

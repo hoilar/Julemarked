@@ -36,7 +36,7 @@ export function currentEdition(t: number): { key: number; time: number } {
 
 /**
  * Historieoppskriften avisa har garantert denne dagen, om noen. Hver oppskrift historiene trenger (julehefte.ts)
- * får én fast dag i vinduet 30.11–15.12, spredd tilfeldig per marked. Etter det selger Klas Olsen Juleheftet.
+ * får én fast dag i vinduet 30.11–15.12, spredd tilfeldig per marked. Klas Olsen har dem også i Julebakst og Juleheftet.
  */
 export function storyRecipeOn(marketId: number, key: number): string | undefined {
   const year = Math.floor(key / 10000) * 10000;

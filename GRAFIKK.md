@@ -1,5 +1,25 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Fire nye oppskriftshefter – bestilling (10.12.2026)
+
+Klas Olsen selger nå seks oppskriftshefter (`shared/products.ts`). Julebakst og Juleheftet har omslag fra før,
+de fire nye vises med emoji til omslagene kommer. Samme stil som `verktoy/julebakst.png` og `verktoy/julehefte.png`:
+**128×128**, transparent PNG, et tynt stiftet hefte litt på skrå, varm pikselstil, mørk kontur, lys fra øvre venstre,
+litt bøyd hjørne og et bokmerkebånd som stikker ut. **Ingen lesbar tekst.** Hvert hefte har sin egen omslagsfarge,
+så de er lette å skille fra hverandre under disken (Julebakst er rød/hvit rutete, Juleheftet grønt).
+Filene legges i `client/public/art/verktoy/`. Når de er levert, settes `image` på heftet i `TOOLS`.
+
+| Fil | Hefte | Motiv |
+|---|---|---|
+| `strikkeboka.png` | Strikkeboka (strikkemaskinen) | Lyseblått omslag med et hvitt kryssmønster langs kanten (som en lusekofte). På forsiden et rødt garnnøste med to strikkepinner gjennom |
+| `pyntebrevet.png` | Pyntebrevet (dekormaskinen) | Mørkeblått omslag med små gullstjerner. På forsiden en rød julekule med gullkant og et lite trehjerte ved siden av |
+| `varm-drikke.png` | Varm drikke (kjelen) | Burgunderrødt omslag. På forsiden en dampende krus med gløgg, en kanelstang og en appelsinskive |
+| `godteri-og-grot.png` | Godteri og grøt (kjelen) | Kremgult omslag med rødt kantbånd. På forsiden en liten grøtskål med en smørøye og en rosa marsipangris ved siden av |
+
+**Prompt:** «Pixel art item icon, 128×128, transparent background, same style as the attached recipe booklets: a thin
+stapled recipe booklet seen slightly from above at an angle, warm limited palette, dark outline, light from upper left,
+one corner slightly bent, a ribbon bookmark sticking out, no readable text. Cover: …»
+
 ## Knappeikoner til Funnet.no og butikkene – bestilling (10.12.2026)
 
 Knappene viser emoji (eller bare tekst) til ikonene kommer. Samme stil som de andre knappeikonene i
