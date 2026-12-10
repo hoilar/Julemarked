@@ -1360,6 +1360,11 @@ function lottoPage(s: GameState): string {
 
 /** Lodd som har fått grafikk (art/skrapelodd/<kind>.png og <kind>-ikon.png, GRAFIKK.md). Andre tegnes med fargene sine. */
 const SCRATCH_ART = new Set<ScratchKind>(['nisse', 'grossist', 'julegull', 'modul', 'maskin']);
+/**
+ * Lodd med de nye, helhetlige kortene (art/skrapelodd/<kind>-kort.png, GRAFIKK.md): navnet og «Tre like vinner!»
+ * er tegnet inn i grafikken, så overskriften i koden skjules (den står igjen for skjermlesere).
+ */
+const SCRATCH_TITLE_ART = new Set<ScratchKind>([]);
 /** Skrapehinnen (art/skrapelodd/hinne.png) og mynten som peker. */
 const SCRATCH_FOIL_ART = true;
 
@@ -1373,7 +1378,7 @@ function scratchPage(s: GameState): string {
     const art = SCRATCH_ART.has(d.kind) ? `<img src="/art/skrapelodd/${d.kind}-ikon.png" alt="" draggable="false">` : `<span>${d.emoji}</span>`;
     return `<li class="scratch-pick" style="--sc:${d.color};--sc-ink:${d.ink}">
       <span class="scratch-pick-art">${art}</span>
-      <div><b>${esc(d.name)}</b><small>${esc(d.blurb)}</small><small class="scratch-top">Toppremie: ${esc(d.top)}</small></div>
+      <div class="scratch-pick-text"><b>${esc(d.name)} <details class="scratch-info"><summary title="Slik vinner du" aria-label="Slik vinner du">i</summary><p>${esc(d.blurb)}</p></details></b><small class="scratch-top">Toppremie: ${esc(d.top)}</small></div>
       <div class="scratch-pick-buy">
         <button class="small" data-action="scratch-buy" data-kind="${d.kind}" ${can ? '' : 'disabled'}>${kr(d.price)}</button>
         ${sc.pending?.kind === d.kind ? '<button class="small scratch-go" data-action="scratch-open">Skrap</button>' : ''}
@@ -1395,14 +1400,19 @@ function scratchSym(sym: string): string {
   return t ? `<span class="sc-item">${icon(t)}<small>${esc(t.name.replace(/ \(.*\)$/, ''))}</small></span>` : '<span class="sc-item">?</span>';
 }
 
+/** Bonussymboler som har fått grafikk (art/skrapelodd/bonus-<navn>.png, GRAFIKK.md). Andre vises som tegn og emoji. */
+const SCRATCH_BONUS_ART = new Set<string>([]);
+const bonusImg = (name: string, alt: string) => `<img class="sc-bonus-img" src="/art/skrapelodd/bonus-${name}.png" alt="${alt}" draggable="false">`;
+const bonusArt = (name: string, alt: string, fallback: string) => (SCRATCH_BONUS_ART.has(name) ? bonusImg(name, alt) : fallback);
+
 function scratchBonus(b: string): string {
-  if (b.startsWith('gift:')) return `<span class="sc-gift">🎁</span>${scratchSym(b.slice(5))}`;
-  if (b === 'x2') return '<b class="sc-x2">×2</b>';
-  if (b === 'star') return '<b class="sc-star">★</b>';
-  if (b === 'star2') return '<b class="sc-star">★★</b>';
-  if (b === 'box') return '<span class="sc-big">📦📦</span>';
-  if (b === 'pall') return '<span class="sc-big">🚚</span>';
-  return '<span class="sc-none">❄️</span>';
+  if (b.startsWith('gift:')) return `${bonusArt('gave', 'Gave', '<span class="sc-gift">🎁</span>')}${scratchSym(b.slice(5))}`;
+  if (b === 'x2') return bonusArt('x2', 'Dobbelt', '<b class="sc-x2">×2</b>');
+  if (b === 'star') return bonusArt('stjerne', 'Én stjerne', '<b class="sc-star">★</b>');
+  if (b === 'star2') return bonusArt('stjerne2', 'To stjerner', '<b class="sc-star">★★</b>');
+  if (b === 'box') return bonusArt('kartonger', 'To kartonger', '<span class="sc-big">📦📦</span>');
+  if (b === 'pall') return bonusArt('pall', 'En pall', '<span class="sc-big">🚚</span>');
+  return bonusArt('ingen', 'Ingen bonus', '<span class="sc-none">❄️</span>');
 }
 
 let scratching = false;
@@ -1415,8 +1425,11 @@ function openScratch(ticket: ScratchTicketView) {
   scratching = true;
   const root = document.createElement('div');
   root.className = 'lotto-reveal-backdrop scratch-backdrop';
-  const bg = SCRATCH_ART.has(d.kind) ? `background-image:url(/art/skrapelodd/${d.kind}.png)` : '';
-  root.innerHTML = `<div class="scratch-card${SCRATCH_ART.has(d.kind) ? ' art' : ''}" role="dialog" aria-label="${esc(d.name)}" style="--sc:${d.color};--sc-ink:${d.ink};${bg}">
+  const titled = SCRATCH_TITLE_ART.has(d.kind);
+  const bg = titled ? `background-image:url(/art/skrapelodd/${d.kind}-kort.png)` : SCRATCH_ART.has(d.kind) ? `background-image:url(/art/skrapelodd/${d.kind}.png)` : '';
+  const againText = `Kjøp ett til · ${kr(d.price)}`;
+  const againLabel = READY_ICONS.has('kjop-ett-til') ? `${btnIcon('kjop-ett-til', '')}<small class="scratch-again-price">${kr(d.price)}</small>` : againText;
+  root.innerHTML = `<div class="scratch-card${titled || SCRATCH_ART.has(d.kind) ? ' art' : ''}${titled ? ' titled' : ''}" role="dialog" aria-label="${esc(d.name)}" style="--sc:${d.color};--sc-ink:${d.ink};${bg}">
     <header class="scratch-head"><span class="scratch-emoji">${d.emoji}</span><b>${esc(d.name)}</b><small>Tre like vinner!</small></header>
     <div class="scratch-play">
       <div class="scratch-grid f${d.fields}">${ticket.fields.map((f, i) => `<div class="sc-field" data-i="${i}">${scratchSym(f)}</div>`).join('')}</div>
@@ -1427,7 +1440,7 @@ function openScratch(ticket: ScratchTicketView) {
     <p class="scratch-status">Skrap med musa!</p>
     <div class="scratch-actions">
       <button class="ghost small scratch-rest" hidden>Skrap resten</button>
-      <button class="small scratch-again" hidden>Kjøp ett til · ${kr(d.price)}</button>
+      <button class="small scratch-again"${iconAttrs('kjop-ett-til', againText)} hidden>${againLabel}</button>
       <button class="ghost small scratch-close">Lukk</button>
     </div>
   </div>`;

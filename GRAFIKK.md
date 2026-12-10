@@ -1,5 +1,56 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Skrapelodd, runde 2: helhetlige loddkort med tittel – bestilling (10.12.2026)
+
+Runde 1 ble små ikoner limt langs en ensfarget kant, uten helhet. Nå skal hvert lodd være **én samlet illustrasjon**:
+en rik scene i loddets tema, mer «eskalert» og festlig enn før (dyrere lodd = mer prakt), men i samme stil som resten av
+spillet: varm pikselstil, mørk kontur, lys fra øvre venstre. **Navnet på loddet er nå en del av grafikken**, tegnet som en
+logo i scenen. Filene legges i `client/public/art/skrapelodd/` med **nye navn** (`<lodd>-kort.png`), så de gamle står til
+de nye er klare. Når et kort er levert, legges loddets navn i `SCRATCH_TITLE_ART` i `client/main.ts`; da skjules
+overskriften i koden.
+
+**Bruk malen** `GFX_assets/planlagte/skrapelodd/mal-kort.png` (**1280×800**, vises i 800×500):
+- **Øverst** (den gule stiplede rammen): **tittel-logoen** til venstre, og en liten «Tre like vinner!» til høyre.
+  Teksten skal stå nøyaktig slik (store og små bokstaver, ingen andre ord).
+- **Spillefeltet** (det lyse feltet i midten) dekkes helt av rutene og skrapehinnen. Det skal være **lyst og rolig**
+  (kremhvitt eller svakt mønstret papir), men gjerne med en innrammet «billettkant» som hører til scenen rundt.
+- **Nederst** står knappene og en kort tekst i koden: midten holdes rolig, men scenen kan gå helt ut i kantene og hjørnene.
+- Scenen fyller **hele resten** av kortet: ingen ensfarget bakgrunn med løse figurer, men et sammenhengende bilde
+  med dybde (forgrunn, bakgrunn, lys). Takket «perforert» ytterkant som et ekte lodd.
+
+| Fil | Tittel (tegnes inn) | Scene og stemning |
+|---|---|---|
+| `nisse-kort.png` | **Nisseloddet** | Nisseverkstedet en snøkveld: nisser som pakker gaver, stabler med pakker, sukkerstenger og glødende vinduer. Rødt, hvitt og varmt gull. Logo i rødt og hvitt, med nisselue på N-en |
+| `grossist-kort.png` | **Grossisten** | Varemottaket på et stort lager: høye reoler med kartonger, paller med melsekker og garnnøster, en truck og en varebil som rygger inn i porten. Brunt, kartong og varmt lampelys. Logo som sjablongmalt skrift på en pappeske |
+| `julegull-kort.png` | **Julegull** | Et skattkammer: hauger med gullmynter og sedler, et lite juletre av gull, gnister og glans overalt. Mørkegrønt og blankt gull. Logo i skinnende gull med glimt |
+| `modul-kort.png` | **Modulloddet** | Inne i en maskin: kretskortet som en by sett ovenfra, lysende kobberbaner, brikker som hus, tannhjul og små blinkende lys. Blått og kobber, litt neon. Logo som opplyst kretskortskrift |
+| `maskin-kort.png` | **Maskinloddet** | Det dyreste loddet, mest prakt: en festpyntet utstillingshall der de fire maskinene (bakemaskin, strikkemaskin, dekormaskin og frityrgryte) står på hver sin pidestall i lyskasterlys, med gullstjerner og konfetti. Lilla og gull. Logo med lyspærer rundt, som et gammelt teaterskilt |
+
+**Knappen «Kjøp ett til»** blir et ikon som de andre knappeikonene (`client/public/art/ikoner/`, samme stil som
+`bestill.png` og `legg-ut.png`): `kjop-ett-til.png`, **128×128**, transparent, ingen tekst. Motiv: et nytt skrapelodd
+litt på skrå med et hjørne skrapet bort, og en gullmynt med et lite pluss foran. Prisen skrives under i koden. Når den
+er levert, legges `kjop-ett-til` i `READY_ICONS`.
+
+**Bonussymbolene** (i bonusfeltet til høyre på loddet, vises i 72 px): **128×128**, transparent, ingen tekst, ett tydelig
+motiv med tykk mørk kontur, samme stil som knappeikonene. Felles for alle lodd, så de må passe på alle fargene.
+Filene heter `bonus-<navn>.png` i `client/public/art/skrapelodd/`. Når et symbol er levert, legges navnet i
+`SCRATCH_BONUS_ART` i `client/main.ts`.
+
+| Fil | Betyr | Motiv |
+|---|---|---|
+| `bonus-ingen.png` | Ingen bonus (vanligst) | Et stille, blekt snøfnugg. Skal se «tomt» ut, ikke som en gevinst |
+| `bonus-gave.png` | Gave: premien står under | En rød gaveeske med gullsløyfe, litt glans |
+| `bonus-x2.png` | Dobbel premie | Et stort «×2» i blank gull med rød kant (eneste unntak fra «ingen tekst») |
+| `bonus-stjerne.png` | Modulen blir Utvidet | Én stor gullstjerne |
+| `bonus-stjerne2.png` | Modulen blir Fullutstyrt | To gullstjerner, den ene litt foran den andre, mer glans |
+| `bonus-kartonger.png` | Grossisten: to kartonger | To stablede pappesker med tape |
+| `bonus-pall.png` | Grossisten: en hel pall | En trepall med fire kartonger stablet og plastet inn |
+
+**Prompt (kortene):** «Pixel art scratch card, 1280×800, one cohesive detailed scene filling the whole card, festive and
+lavish, warm limited palette, dark outline, light from upper left, perforated ticket edges. The title text "…" is drawn as
+a logo in the top-left band, and a small "Tre like vinner!" top right, exactly as written. The rectangular center area
+(see the attached template) is left plain and light, like a paper window in the ticket. Theme: …»
+
 ## Skrapelodd – bestilling (10.12.2026) – grafikk klar og i bruk
 
 Fem skrapelodd i Lotteri-appen (`shared/skrapelodd.ts`). Loddet åpnes i et stort vindu, og spilleren skraper bort
