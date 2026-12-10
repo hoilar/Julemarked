@@ -88,9 +88,13 @@ const GROUPS = [
     wageDrift: 'Forventningen flytter seg mot markedslønna (andel per dag)',
     absentRepHit: 'Omdømme − per time når skiftet står ubemannet (sein, gått hjem)',
   }],
-  ['Maskiner', 'staff', {
-    wagePerMachine: 'Lønnstillegg per maskin (andel)', machineChance: 'Sjanse for at en jobbsøker kan en maskin (og en til)',
-    learnHours: 'Timer for å lære en ny maskin', learnRate: 'Fart mens maskinen læres (andel)',
+  ['Ferdigheter og kurs', 'staff', {
+    wagePerMachine: 'Lønnstillegg per stjerne (andel)', machineChance: 'Sjanse for at en jobbsøker kan en maskin (og en til)',
+    learnHours: 'Timer til ★ (kan)', proHours: 'Timer til ★★ (dyktig)', masterHours: 'Timer til ★★★ (mester)',
+    learnRate: 'Fart som nybegynner ☆ (andel)', proSpeed: 'Fart ★★', masterSpeed: 'Fart ★★★',
+    proYield: 'Mer ut av porsjonen ★★ (andel)', masterYield: 'Mer ut av porsjonen ★★★ (andel)', salesLeadPerLevel: 'Salg: større andel av «dine» kunder per stjerne',
+    courseCost: 'Kurs: pris (kr)', courseXp: 'Kurs: erfaring (timer)', courseCooldown: 'Kurs: timer til neste for samme ansatt',
+    minHours3d: 'For få timer: under så mange timer på 3 dager', fewHoursMood: 'For få timer: humør − (kl. 07)',
   }],
   ['Funnet.no', 'staff', {
     applicantsPerDay: 'Nye jobbsøkere per dag', applicantsMax: 'Høyst så mange jobbsøkere samtidig', applicantDays: 'Dager en annonse står',
@@ -164,7 +168,7 @@ function render() {
   $('#people').innerHTML = admin.people.length ? `<table><tr><th></th><th>Navn</th><th>Arbeidsgiver</th><th class="num">Lønn</th><th class="num">Humør</th><th>Trekk (grå = ikke oppdaget)</th></tr>${admin.people.map((p) => `
     <tr><td><img src="/portrait/${p.id}.svg?face=${p.face}" width="32" height="32" alt=""></td><td>${esc(p.name)}</td><td>${esc(p.ownerName ?? 'Ledig')}</td>
     <td class="num">${p.wage}</td><td class="num">${p.mood}</td>
-    <td><div class="chips">${p.allTraits.map((t) => `<span class="chip ${t.good ? 'good' : 'bad'} ${t.known ? '' : 'unknown'}" title="${esc(t.text)}">${esc(t.name)}</span>`).join('')}${p.machines.map((m) => `<span class="chip machine">${m.emoji} ${esc(m.name)}</span>`).join('')}</div></td></tr>`).join('')}</table>` : '<p class="muted">Ingen.</p>';
+    <td><div class="chips">${p.allTraits.map((t) => `<span class="chip ${t.good ? 'good' : 'bad'} ${t.known ? '' : 'unknown'}" title="${esc(t.text)}">${esc(t.name)}</span>`).join('')}${p.skills.map((k) => `<span class="chip machine" title="${k.xp} t">${k.emoji} ${esc(k.name)} ${k.stars}</span>`).join('')}</div></td></tr>`).join('')}</table>` : '<p class="muted">Ingen.</p>';
   graph.update(admin.graph);
 }
 

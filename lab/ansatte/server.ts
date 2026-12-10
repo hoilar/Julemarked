@@ -11,7 +11,7 @@ import { SIGN_LABEL, type SignMode } from '../../shared/sign.ts';
 import {
   AFTER_LABEL, DEFAULT_STAFF_PARAMS, MODE_LABEL, RELATION_LABEL, TRAITS, TRAIT_IDS, WEEKDAY_SHORT, addRota, addShift, applicantsAt, callBack, cleanParams, removeRota,
   clockText, dayKey, employeesOf, fire, hire, hoursOnDay, ownerCanGoBehind, personOf, presenceAt, relationKind, removeShift,
-  report, sendOnBreak, setWage, warn, wageFor, setPlan, emptyPlan, complaints, praise, expectedFor, marketWage, STORE_CHOICES, MACHINE_BY_ID, machineSkill,
+  report, sendOnBreak, setWage, warn, wageFor, setPlan, emptyPlan, complaints, praise, expectedFor, marketWage, STORE_CHOICES, MACHINE_BY_ID, SKILLS, SKILL_BY_ID, LEVEL_LABEL, LEVEL_STARS, skillLevel, nextLevelAt, sendToCourse, hoursWorked,
   type Plan, type AfterSign, type Person, type ShiftMode, type StaffParams, type TraitId, type StoreChoice, type Standing,
 } from '../../shared/staff.ts';
 import { STORES, STORE_BY_ID } from '../../shared/shop.ts';
@@ -64,9 +64,8 @@ function personCard(p: Person, viewer: number | 'admin') {
     name: p.name,
     wage: p.wage,
     expectedWage: p.expectedWage,
-    // Maskinene står i annonsen (CV), så de er synlige for alle.
-    machines: machinesOf(p),
-    learning: mine ? Object.entries(p.learning).map(([id, h]) => ({ id, name: MACHINE_BY_ID[id]?.name ?? id, learned: Math.floor(h), of: sp.learnHours })) : [],
+    // Ferdighetene står i annonsen (CV), så de er synlige for alle.
+    skills: skillsOf(p),
     mood: mine ? Math.round(p.mood) : null,
     face: faceFor(p.mood),
     ownerId: p.ownerId,
@@ -144,14 +143,21 @@ function machineView(m: { id: string; program: string }, viewer: number) {
     emoji: info?.emoji ?? '⚙️',
     program: prog ? `${prog.name}: ${Object.entries(prog.outputs).map(([k, n]) => `${n} ${PRODUCT_BY_ID[k]?.name ?? k}`).join(', ')} per ${prog.hours} t` : '?',
     who: employeesOf(lab.staff, viewer).map((e) => {
-      const sk = machineSkill(e, m.id, sp);
-      return { id: e.id, name: e.name, knows: sk.knows, learned: sk.learned, of: sk.of };
+      const level = skillLevel(e, m.id, sp);
+      return { id: e.id, name: e.name, level, stars: LEVEL_STARS[level], xp: Math.floor(e.skills[m.id] ?? 0), next: nextLevelAt(level, sp) };
     }),
   };
 }
 
-function machinesOf(p: Person) {
-  return p.machines.map((id) => ({ id, name: MACHINE_BY_ID[id]?.name ?? id, emoji: MACHINE_BY_ID[id]?.emoji ?? '⚙️' }));
+/** Ferdighetene til en person: nivå, stjerner og timer (de med erfaring, sterkest først). */
+function skillsOf(p: Person) {
+  return Object.entries(p.skills)
+    .filter(([, xp]) => xp > 0)
+    .map(([id, xp]) => {
+      const level = skillLevel(p, id, sp);
+      return { id, name: SKILL_BY_ID[id]?.name ?? id, emoji: SKILL_BY_ID[id]?.emoji ?? '⚙️', level, stars: LEVEL_STARS[level], label: LEVEL_LABEL[level], xp: Math.floor(xp), next: nextLevelAt(level, sp) };
+    })
+    .sort((a, b) => b.xp - a.xp);
 }
 
 function stallView(id: number, viewer: number) {
@@ -237,6 +243,16 @@ function view(viewer: number) {
         praise: praise(p, t).slice(0, 3),
         plan: p.plan ?? emptyPlan(),
         relations: rel,
+        hours3d: Math.round(hoursWorked(lab.staff, p, t - 3 * 24 * HOUR, t) * 10) / 10,
+        minHours3d: sp.minHours3d,
+        // Kursene: salg og maskinene i dine boder (og de den ansatte kan fra før).
+        courses: SKILLS.filter((x) => x.id === 'salg' || lab.stalls.some((st) => st.ownerId === viewer && st.machine?.id === x.id) || (p.skills[x.id] ?? 0) > 0).map((x) => {
+          const level = skillLevel(p, x.id, sp);
+          return { id: x.id, name: x.name, emoji: x.emoji, level, stars: LEVEL_STARS[level], xp: Math.floor(p.skills[x.id] ?? 0), next: nextLevelAt(level, sp) };
+        }),
+        courseCost: sp.courseCost,
+        courseXp: sp.courseXp,
+        courseReady: !p.lastCourse || t - p.lastCourse >= sp.courseCooldown * HOUR,
         lastShifts: last.map((r) => `${dayKey(r.start).slice(8)}.: ${r.text.slice(r.text.indexOf('(') )}`),
       };
     }),
@@ -296,6 +312,8 @@ function act(viewer: number, a: Record<string, unknown>): string | null {
       return hire(lab.staff, n('personId'), viewer, t, sp, playerOf(lab, viewer).standing, a.offer === undefined ? undefined : n('offer'));
     case 'fire':
       return fire(lab.staff, w, viewer, n('employeeId'), t, sp, rand);
+    case 'course':
+      return sendToCourse(lab.staff, w, viewer, n('employeeId'), s('skill'), t, sp);
     case 'warn':
       return warn(lab.staff, viewer, n('employeeId'), t, sp);
     case 'wage':
@@ -450,9 +468,10 @@ function runScenario(label: string, traits: ScenarioWho, days: number, seed: num
       stepLab(l, lp, sp);
     }
   } else if (traits) {
-    const machines = knowsMachine && st.machine ? [st.machine.id] : [];
-    const wage = wageFor(traits, standing, sp, 0, machines.length);
-    const p: Person = { id: 999, name: 'Test Person', traits, ownerId: 1, listedUntil: null, known: [], wage, expectedWage: wage, wageBias: 0, machines, learning: {}, mood: sp.moodStart, moodLog: [], alert: 0, alertAt: 0, warnings: 0, hits: {}, owed: 0, pastOwners: [1] };
+    // Kan maskinen: ★ (nivå 1). Ellers nybegynner ved den.
+    const skills: Record<string, number> = knowsMachine && st.machine ? { [st.machine.id]: sp.learnHours } : {};
+    const wage = wageFor(traits, standing, sp, 0, knowsMachine ? 1 : 0);
+    const p: Person = { id: 999, name: 'Test Person', traits, ownerId: 1, listedUntil: null, known: [], wage, expectedWage: wage, wageBias: 0, skills, lastCourse: 0, hiredAt: l.t, mood: sp.moodStart, moodLog: [], alert: 0, alertAt: 0, warnings: 0, hits: {}, owed: 0, pastOwners: [1] };
     l.staff.people.push(p);
     const w = worldFor(l, lp);
     for (let d = 0; d < days; d++) {

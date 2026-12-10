@@ -14,7 +14,7 @@ import { REP_DRIFT, REP_SALE, REP_SALES_HOUR_CAP, START_REPUTATION, reputationCr
 import { RECIPES } from '../../shared/recipes.ts';
 import { SHIPPING, STORES, STORE_BY_ID, arrivesAt, catalog, isRare, packBags } from '../../shared/shop.ts';
 import {
-  FRAGILE, afterSales, addMade, applicantsAt, dayKey, emptyStaff, makeRate, planPurchase, practice, presenceAt, refreshApplicants, saleFactor, staffLeads,
+  FRAGILE, afterSales, addMade, applicantsAt, dayKey, emptyStaff, makeRate, planPurchase, practice, yieldFor, presenceAt, refreshApplicants, saleFactor, staffLeads,
   staffServing, stepStaff, type BuyList, type Offer, type PurchaseOrder, type StaffParams, type StaffState, type StaffWorld, type Standing,
 } from '../../shared/staff.ts';
 
@@ -81,6 +81,7 @@ export interface Money {
   fees: number; // Bipps-gebyr på kortbetalinger
   bipps: number; // Bipps-terminalen per dag
   leads: number; // salg til «dine» kunder (ivrige, interesserte, kikkere), kr
+  courses: number; // kurs for de ansatte
 }
 
 export interface Player {
@@ -224,7 +225,7 @@ export function createLab(seed: number, lp: LabParams, sp: StaffParams): Lab {
 }
 
 function freshMoney(): Money {
-  return { sales: 0, wages: 0, purchases: 0, shipping: 0, receipt: 0, missing: 0, broken: 0, shrink: 0, stolen: 0, fees: 0, bipps: 0, leads: 0 };
+  return { sales: 0, wages: 0, purchases: 0, shipping: 0, receipt: 0, missing: 0, broken: 0, shrink: 0, stolen: 0, fees: 0, bipps: 0, leads: 0, courses: 0 };
 }
 
 const cellsOf = (pid: string) => {
@@ -345,6 +346,13 @@ export function worldFor(lab: Lab, lp: LabParams): StaffWorld {
       return true;
     },
     repHit: (id, amount) => changeRep(lab, lp, stallOf(lab, id).ownerId, -amount),
+    charge: (ownerId, amount) => {
+      const pl = playerOf(lab, ownerId);
+      if (pl.bank < amount) return false;
+      pl.bank -= amount;
+      pl.money.courses += amount;
+      return true;
+    },
     standing: (ownerId) => playerOf(lab, ownerId).standing,
     buyList: (id) => stallOf(lab, id).buy,
     stockOf: (id, pid) => stockOf(lab, id, pid),
@@ -462,11 +470,15 @@ export function stepLab(lab: Lab, lp: LabParams, sp: StaffParams) {
         owner.purchase -= cost;
         owner.money.purchases += cost;
         st.makeProgress -= program.hours;
+        // ★★ og ★★★ får mer ut av hver porsjon (en brøkdel rundes opp eller ned tilfeldig).
+        const bonus = yieldFor(working.employee, st.machine.id, sp);
         for (const [pid, n] of Object.entries(program.outputs)) {
+          const extra = n * bonus;
+          const out = n + Math.floor(extra) + (rand() < extra - Math.floor(extra) ? 1 : 0);
           let g = st.goods.find((x) => x.pid === pid);
           if (!g) st.goods.push((g = good(pid, 0, 0)));
-          g.under += n;
-          addMade(working, n);
+          g.under += out;
+          addMade(working, out);
         }
       }
     }

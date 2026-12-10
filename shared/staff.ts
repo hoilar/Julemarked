@@ -41,13 +41,31 @@ export interface StaffParams {
   wagePerBad: number;
   /** Ansatte flytter lønnsforventningen så stor andel mot markedslønna hver morgen kl. 07. */
   wageDrift: number;
-  /** Lønnstillegg per maskin den ansatte kan bruke (andel). */
+  /** Lønnstillegg per ferdighetsnivå (stjerne) den ansatte har (andel). */
   wagePerMachine: number;
-  /** Maskiner: sjansen for at en jobbsøker kan én (og igjen for to), og hvor lenge det tar å lære en ny. */
+  /** Jobbsøkere: sjansen for at en kan en maskin (og igjen for to). */
   machineChance: number;
+  /** Timer erfaring for å nå nivå ★ (kan), ★★ (dyktig) og ★★★ (mester). */
   learnHours: number;
-  /** Farten på en maskin den ansatte holder på å lære (andel av full fart). */
+  proHours: number;
+  masterHours: number;
+  /** Fart ved en maskin den ansatte ikke kan ennå (☆), og for ★★ og ★★★ (★ = 1). */
   learnRate: number;
+  proSpeed: number;
+  masterSpeed: number;
+  /** Mer ut av hver porsjon for ★★ og ★★★ (andel). */
+  proYield: number;
+  masterYield: number;
+  /** Salg: så mye større andel av «dine» kunder per stjerne. */
+  salesLeadPerLevel: number;
+  /** Kurs: pris, erfaring (timer) og hvor lenge til neste kurs for samme ansatt (timer). Kurset tar én time. */
+  courseCost: number;
+  courseXp: number;
+  courseCooldown: number;
+  /** For få timer: under så mange timer de siste 3 dagene blir den ansatte misfornøyd … */
+  minHours3d: number;
+  /** … så mye (humør, sjekkes kl. 07). */
+  fewHoursMood: number;
   /** Omdømme per time når et skift er bemannet på papiret, men ingen er der (forsinket eller gått hjem). */
   absentRepHit: number;
   /** Jobbsøkere på Funnet: nye per dag, høyst så mange samtidig, og hvor mange dager en annonse står. */
@@ -137,7 +155,19 @@ export const DEFAULT_STAFF_PARAMS: StaffParams = {
   wagePerMachine: 0.05,
   machineChance: 0.6,
   learnHours: 16,
+  proHours: 60,
+  masterHours: 150,
   learnRate: 0.5,
+  proSpeed: 1.25,
+  masterSpeed: 1.5,
+  proYield: 0.1,
+  masterYield: 0.2,
+  salesLeadPerLevel: 0.1,
+  courseCost: 300,
+  courseXp: 8,
+  courseCooldown: 24,
+  minHours3d: 12,
+  fewHoursMood: 8,
   absentRepHit: 10,
   wagePerGood: 0.1,
   wagePerBad: 0.05,
@@ -268,10 +298,15 @@ export interface Person {
   expectedWage: number;
   /** Personens faste avvik fra markedslønna (−wageNoise til +wageNoise). */
   wageBias: number;
-  /** Maskinene personen kan bruke (synlig i annonsen, som en CV). */
-  machines: string[];
-  /** Timer brukt på å lære maskiner personen ikke kan ennå. */
-  learning: Record<string, number>;
+  /**
+   * Ferdighetene: timer erfaring per maskin (maskin-ID) og for salg ('salg'). Nivået (☆ ★ ★★ ★★★) regnes ut av
+   * timene (skillLevel). Følger personen: står i annonsen som en CV når personen søker ny jobb.
+   */
+  skills: Record<string, number>;
+  /** Siste kurs (spilltid), for å begrense til ett kurs per døgn. */
+  lastCourse: number;
+  /** Ansatt hos nåværende arbeidsgiver siden (spilltid). */
+  hiredAt: number;
   mood: number;
   /** Hvorfor humøret har endret seg (samme årsak samme dag slås sammen), nyeste sist. */
   moodLog: { t: number; day: string; delta: number; why: string }[];
@@ -442,6 +477,8 @@ export interface StaffWorld {
   pay(ownerId: number, amount: number, text: string): boolean;
   /** Trekk omdømme fra boden. */
   repHit(stallId: number, amount: number, why: string): void;
+  /** Trekk en utgift fra spillerens brukskonto (kurs). Returnerer false uten dekning. */
+  charge(ownerId: number, amount: number, text: string): boolean;
 
   /** Omdømmet og plassen på topplisten (1 = først) til arbeidsgiveren, for lønnsforventningen. */
   standing(ownerId: number): Standing;
@@ -619,31 +656,101 @@ export const MACHINES: { id: string; name: string; emoji: string }[] = [
 ];
 export const MACHINE_BY_ID = Object.fromEntries(MACHINES.map((m) => [m.id, m]));
 
-/** Kan den ansatte maskinen, holder den på å lære den, eller er den ny for den ansatte? */
-export function machineSkill(e: Person, machineId: string, p: StaffParams): { knows: boolean; learned: number; of: number } {
-  return { knows: e.machines.includes(machineId), learned: Math.floor(e.learning[machineId] ?? 0), of: p.learnHours };
+// ---------- Ferdigheter (maskinene og salg) ----------
+
+export const SALES_SKILL = 'salg';
+/** Alt en ansatt kan bli flinkere til: salg og hver maskin. */
+export const SKILLS: { id: string; name: string; emoji: string }[] = [{ id: SALES_SKILL, name: 'Salg', emoji: '🗣️' }, ...MACHINES];
+export const SKILL_BY_ID = Object.fromEntries(SKILLS.map((x) => [x.id, x]));
+export const LEVEL_LABEL = ['Nybegynner', 'Kan', 'Dyktig', 'Mester'];
+export const LEVEL_STARS = ['☆', '★', '★★', '★★★'];
+
+/** Nivå 0–3 ut fra timene: ☆ nybegynner, ★ kan, ★★ dyktig, ★★★ mester. */
+export function skillLevel(e: Person, skillId: string, p: StaffParams): number {
+  const xp = e.skills[skillId] ?? 0;
+  return xp >= p.masterHours ? 3 : xp >= p.proHours ? 2 : xp >= p.learnHours ? 1 : 0;
 }
 
+/** Timer til neste nivå (null på mester). */
+export function nextLevelAt(level: number, p: StaffParams): number | null {
+  return [p.learnHours, p.proHours, p.masterHours][level] ?? null;
+}
+
+/** Summen av stjernene (for lønnsønsket). */
+export const totalStars = (e: Person, p: StaffParams) => Object.keys(e.skills).reduce((a, id) => a + skillLevel(e, id, p), 0);
+
+/** Farten ved en maskin: ☆ halv fart, ★ full, ★★ og ★★★ raskere. */
+export const speedFor = (level: number, p: StaffParams) => [p.learnRate, 1, p.proSpeed, p.masterSpeed][level] ?? 1;
+/** Mer ut av hver porsjon: ★★ og ★★★. */
+export const yieldFor = (e: Person, machineId: string, p: StaffParams) => [0, 0, p.proYield, p.masterYield][skillLevel(e, machineId, p)] ?? 0;
+
 /**
- * Arbeidstimer med produksjon per time på skift, ved en bestemt maskin. En maskin den ansatte ikke kan, går i
- * halv fart (learnRate) mens den ansatte lærer den.
+ * Arbeidstimer med produksjon per time på skift, ved en bestemt maskin, ut fra nivået ved maskinen.
  */
 export function makeRate(e: Person, mode: ShiftMode, p: StaffParams, machineId?: string) {
   const base = mode === 'make' ? 1 : mode === 'both' ? p.bothMake : 0;
-  const skill = !machineId || e.machines.includes(machineId) ? 1 : p.learnRate;
+  const skill = machineId ? speedFor(skillLevel(e, machineId, p), p) : 1;
   return base * skill * (has(e, 'hendig') ? p.hendigFactor : 1);
 }
 
-/** Tid ved en maskin den ansatte ikke kan: etter `learnHours` timer kan den ansatte den. */
+/** Erfaring: timer ved en maskin eller bak disken (eller på kurs). Gir beskjed når den ansatte når et nytt nivå. */
+export function gainXp(s: StaffState, e: Person, skillId: string, hours: number, t: number, p: StaffParams) {
+  if (hours <= 0) return;
+  const before = skillLevel(e, skillId, p);
+  e.skills[skillId] = (e.skills[skillId] ?? 0) + hours;
+  const after = skillLevel(e, skillId, p);
+  if (after <= before) return;
+  const name = (SKILL_BY_ID[skillId]?.name ?? skillId).toLowerCase();
+  const text =
+    after === 1 ? `🎓 ${e.name} kan nå ${name} og jobber i full fart.`
+    : after === 2 ? `🎓 ${e.name} er blitt dyktig på ${name} ${LEVEL_STARS[2]}: raskere og får mer ut av det.`
+    : `🏅 ${e.name} er mester på ${name} ${LEVEL_STARS[3]}.`;
+  log(s, t, 'info', text, [e.ownerId], { employeeId: e.id });
+  moodChange(s, e, 5, `ble flinkere på ${name}`, t, p);
+}
+
+/** Tid ved en maskin (labben/spillet kaller dette fra produksjonen). */
 export function practice(s: StaffState, pr: StaffPresence, machineId: string, hoursSpent: number, t: number, p: StaffParams) {
-  const e = pr.employee;
-  if (e.machines.includes(machineId) || hoursSpent <= 0) return;
-  e.learning[machineId] = (e.learning[machineId] ?? 0) + hoursSpent;
-  if (e.learning[machineId] < p.learnHours) return;
-  delete e.learning[machineId];
-  e.machines.push(machineId);
-  log(s, t, 'info', `🎓 ${e.name} har lært seg ${(MACHINE_BY_ID[machineId]?.name ?? machineId).toLowerCase()} og jobber nå i full fart ved den.`, [e.ownerId], { employeeId: e.id });
-  moodChange(s, e, 5, `lærte seg ${(MACHINE_BY_ID[machineId]?.name ?? machineId).toLowerCase()}`, t, p);
+  gainXp(s, pr.employee, machineId, hoursSpent, t, p);
+}
+
+/**
+ * Send den ansatte på kurs (én time, `courseCost` kr, `courseXp` timer erfaring). Er den ansatte på jobb, går
+ * den ansatte fra boden i den timen (som en betalt pause) og kommer tilbake av seg selv. Ett kurs per døgn.
+ */
+export function sendToCourse(s: StaffState, w: StaffWorld, ownerId: number, employeeId: number, skillId: string, t: number, p: StaffParams): string | null {
+  const e = personOf(s, employeeId);
+  if (!e || e.ownerId !== ownerId) return 'Det er ikke din ansatt.';
+  if (!SKILL_BY_ID[skillId]) return 'Det finnes ikke noe slikt kurs.';
+  if (skillLevel(e, skillId, p) >= 3) return `${e.name} er allerede mester.`;
+  if (e.lastCourse && t - e.lastCourse < p.courseCooldown * HOUR) {
+    const next = e.lastCourse + p.courseCooldown * HOUR;
+    return `${e.name} har nettopp vært på kurs. Neste kan tas ${Number(dayKey(next).slice(8))}. des kl. ${clockText(next)}.`;
+  }
+  if (s.pauses.some((x) => x.employeeId === e.id)) return `${e.name} har pause nå.`;
+  if (!w.charge(ownerId, p.courseCost, `Kurs for ${e.name}`)) return `Ikke nok på brukskontoen (kurset koster ${kr(p.courseCost)}).`;
+  e.lastCourse = t;
+  const back = t + HOUR;
+  // På jobb: borte fra boden i en time (en pause som slutter av seg selv).
+  const sh = s.shifts.find((x) => x.employeeId === e.id && !x.done && x.start <= t && t < x.end && x.leftAt === undefined && x.arrives !== undefined && x.arrives <= t);
+  if (sh) s.pauses.push({ employeeId: e.id, shiftId: sh.id, since: t, returnAt: back });
+  const name = SKILL_BY_ID[skillId].name.toLowerCase();
+  gainXp(s, e, skillId, p.courseXp, t, p);
+  log(s, t, 'info', `📚 ${e.name} er på kurs i ${name} til ${clockText(back)} (${kr(p.courseCost)}).`, [ownerId], { employeeId: e.id, amount: p.courseCost });
+  moodChange(s, e, 4, 'fikk gå på kurs', t, p);
+  return null;
+}
+
+/** Timer den ansatte har jobbet (oppmøte til slutt) hos arbeidsgiveren i tidsrommet. */
+export function hoursWorked(s: StaffState, e: Person, from: number, to: number) {
+  let ms = 0;
+  for (const sh of s.shifts) {
+    if (sh.employeeId !== e.id || sh.ownerId !== e.ownerId || sh.arrives === undefined) continue;
+    const a = Math.max(from, sh.arrives);
+    const b = Math.min(to, sh.leftAt ?? sh.end);
+    if (b > a) ms += b - a;
+  }
+  return hours(ms);
 }
 
 // ---------- Jobbsøkere (Funnet.no) ----------
@@ -664,7 +771,7 @@ export const wageFor = (traits: TraitId[], st: Standing, p: StaffParams, bias = 
   Math.max(5, Math.round(marketWage(st, p) * traitFactor(traits, p) * (1 + machines * p.wagePerMachine) * (1 + bias)));
 
 /** Lønna personen ønsker hos denne arbeidsgiveren (står i annonsen; ulik for ulike spillere). */
-export const expectedFor = (e: Person, st: Standing, p: StaffParams) => wageFor(e.traits, st, p, e.wageBias, e.machines.length);
+export const expectedFor = (e: Person, st: Standing, p: StaffParams) => wageFor(e.traits, st, p, e.wageBias, totalStars(e, p));
 
 /** Hver morgen: de ansatte flytter forventningen mot markedslønna hos arbeidsgiveren. Går det godt, vil de ha mer. */
 export function driftWages(s: StaffState, w: StaffWorld, t: number, p: StaffParams) {
@@ -673,8 +780,13 @@ export function driftWages(s: StaffState, w: StaffWorld, t: number, p: StaffPara
     const target = expectedFor(e, w.standing(e.ownerId), p);
     const next = Math.round(e.expectedWage + (target - e.expectedWage) * p.wageDrift);
     if (next >= e.expectedWage + 3)
-      log(s, t, 'info', `📈 ${e.name} ser at det går godt for boden og ønsker nå ${kr(next)}/t (har ${kr(e.wage)}/t).`, [e.ownerId], { employeeId: e.id });
+      log(s, t, 'info', `📈 ${e.name} ser hva hen er verdt og ønsker nå ${kr(next)}/t (har ${kr(e.wage)}/t).`, [e.ownerId], { employeeId: e.id });
     e.expectedWage = next;
+    // For få timer: har den ansatte vært ansatt i minst 3 dager, men jobbet lite, blir hen misfornøyd.
+    if (t - e.hiredAt >= 3 * DAY) {
+      const worked = hoursWorked(s, e, t - 3 * DAY, t);
+      if (worked < p.minHours3d) moodChange(s, e, -p.fewHoursMood, `får for få timer (${Math.round(worked)} t de siste 3 dagene)`, t, p);
+    }
   }
 }
 
@@ -695,13 +807,14 @@ export function makeApplicant(s: StaffState, t: number, rand: () => number, p: S
   // Forventningen følger trekkene, med støy: den er et hint om de skjulte trekkene, ikke en fasit. Selve tallet
   // regnes ut per spiller (expectedFor); dette er bare utgangspunktet ved et middels omdømme.
   const wageBias = (rand() * 2 - 1) * p.wageNoise;
-  // Maskiner: 0–2, synlige i annonsen.
-  const machines: string[] = [];
-  while (machines.length < 2 && rand() < p.machineChance) {
+  // Ferdigheter (synlige i annonsen): 0–2 maskiner på ★ eller ★★, og litt salgserfaring.
+  const skills: Record<string, number> = { [SALES_SKILL]: Math.round(rand() * p.proHours) };
+  for (let k = 0; k < 2 && rand() < p.machineChance; k++) {
     const m = pick(MACHINES).id;
-    if (!machines.includes(m)) machines.push(m);
+    skills[m] = Math.round(p.learnHours + rand() * (p.proHours - p.learnHours) * 1.3);
   }
-  const expectedWage = wageFor(traits, { reputation: 500, rank: 5 }, p, wageBias, machines.length);
+  const person = { traits, skills, wageBias } as Person;
+  const expectedWage = wageFor(traits, { reputation: 500, rank: 5 }, p, wageBias, totalStars(person, p));
   return {
     id: s.seq++,
     name,
@@ -712,8 +825,9 @@ export function makeApplicant(s: StaffState, t: number, rand: () => number, p: S
     wage: expectedWage,
     expectedWage,
     wageBias,
-    machines,
-    learning: {},
+    skills,
+    lastCourse: 0,
+    hiredAt: 0,
     mood: p.moodStart,
     moodLog: [],
     alert: 0,
@@ -750,7 +864,7 @@ export function hire(s: StaffState, personId: number, ownerId: number, t: number
   e.moodLog = [];
   e.alert = 0;
   e.plan = undefined;
-  e.learning = {};
+  e.hiredAt = t;
   e.ownerId = ownerId;
   e.listedUntil = null;
   e.known = [e.traits[0]];
@@ -1025,7 +1139,8 @@ export function fire(s: StaffState, w: StaffWorld, ownerId: number, employeeId: 
  */
 export function staffLeads(e: Person, mode: ShiftMode, p: StaffParams): { share: number; curiousYes: number } {
   if (mode === 'make') return { share: 0, curiousYes: 0 };
-  const share = Math.min(1, p.leadShare + (has(e, 'selger') ? p.selgerLeadShare : 0)) * (mode === 'both' ? p.bothSell : 1);
+  const sales = skillLevel(e, SALES_SKILL, p) * p.salesLeadPerLevel;
+  const share = Math.min(1, p.leadShare + sales + (has(e, 'selger') ? p.selgerLeadShare : 0)) * (mode === 'both' ? p.bothSell : 1);
   return { share, curiousYes: p.staffCuriousYes };
 }
 
@@ -1358,6 +1473,8 @@ function hourly(s: StaffState, w: StaffWorld, pr: StaffPresence, t: number, rand
   }
   // Positive trekk oppdages ved at den ansatte jobber.
   for (const tr of ['selger', 'hendig', 'nattugle', 'morgenfugl'] as TraitId[]) if (has(e, tr) && rand() < 0.15) hit(s, e, tr, t, p);
+  // Erfaring i salg: hver time bak disken (mindre når den ansatte også produserer).
+  if (sh.mode !== 'make') gainXp(s, e, SALES_SKILL, sh.mode === 'both' ? p.bothSell : 1, t, p);
   // Er en vare helt tom, bestiller den ansatte med en gang (høyst én gang i timen).
   const empty = w.buyList(sh.stallId).rules.some((r) => r.batch > 0 && w.stockOf(sh.stallId, r.pid) === 0);
   if (empty && (sh.lastOrderAt === undefined || t - sh.lastOrderAt >= HOUR)) staffOrders(s, w, pr, t, rand, p, 'empty');
