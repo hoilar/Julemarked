@@ -277,7 +277,8 @@ import { hash01 } from '../shared/hash.ts';
 import { ACCOUNTS, ACCOUNT_BY_KIND, CREDIT_RATE, SAVINGS_RATE, XMAS_PAYOUT_DAY, XMAS_RATE, creditLimit, pctText, xmasOpen, type StoredAccount } from '../shared/bank.ts';
 import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neighbourSlots, npcCounter, slotCode } from '../shared/marketmap.ts';
 import { PRIZES, type PrizeId } from '../shared/prizes.ts';
-import { GLANSBOK, STICKERS, STICKER_BY_ID, stickerBonus, type GlansbokView } from '../shared/glansbok.ts';
+import { CATEGORY_BY_ID } from '../shared/categories.ts';
+import { GLANSBOK, STICKERS, STICKER_BY_ID, stickerBonus, type GlansbokView, STICKERS_BY_CATEGORY, fullCategories, bookFull, stickerDemand, pct } from '../shared/glansbok.ts';
 import { rollOf, TAPET_REMOVE, WALLPAPER_BY_ID, wallpaperOfRoll } from '../shared/wallpaper.ts';
 import { ANTIQUE_BAUBLE, GIFT_BOX, GIFT_BOX_BAUBLES, PRIZE_BOX, isPrizeItem } from '../shared/products.ts';
 import { TIMER, TIMER_DEFAULT, isStripType } from '../shared/products.ts';
@@ -3183,7 +3184,24 @@ export function awardSticker(market: MarketRow, playerId: number, id: string, t:
   if (!def || !stickerQ.give.run(market.id, playerId, id, t).changes) return false;
   const name = ITEM_TYPES[id]?.name ?? id;
   event(market, playerId, t, `🌟 Nytt glansbilde i Glansboka: ${ITEM_TYPES[id]?.emoji ?? ''} ${name}! Bonus: ${stickerBonus(def, name)}.`);
+  const got = stickerSet(playerId);
+  if (STICKERS_BY_CATEGORY.get(def.category)?.every((x) => got.has(x))) {
+    const cat = CATEGORY_BY_ID[def.category].label;
+    event(market, playerId, t, `🌟 Hele «${cat}» er full i Glansboka! ${pct(GLANSBOK.categoryBoost)} % flere kunder på alt i ${cat.toLowerCase()}.`);
+  }
+  if (bookFull(got)) {
+    event(market, playerId, t, `🌟 Glansboka er full! ${pct(GLANSBOK.bookBoost)} % flere kunder på alle varer.`);
+    awardPrize(market, playerId, 'glanssamler', t);
+  }
   return true;
+}
+
+const stickerSet = (playerId: number) => new Set(all<{ sticker_id: string }>(stickerQ.of, playerId).map((r) => r.sticker_id));
+
+/** Glansboka i salgsrunden: bildene, de fulle kategoriene og om boka er full (én gang per bod). */
+function stickerBook(playerId: number) {
+  const got = stickerSet(playerId);
+  return { got, cats: fullCategories(got), full: bookFull(got) };
 }
 
 /** En vellykket omgang i kjelen eller en maskin: tell den for varene som kom ut, og gi bildet når målet er nådd. */
@@ -8486,6 +8504,7 @@ function sellSlice(market: MarketRow, slice: number) {
     // Lokketilbud: den billigste varen (mot forventet pris) trekker folk som også ser på resten av bordet.
     let lurePid = '';
     let lure = 1;
+    const book = stickerBook(s.owner_id);
     for (const [pid, c] of onCounter.get(s.id)!) {
       const b = lureBoost(c.saving, c.home + c.store);
       if (b > lure) [lure, lurePid] = [b, pid];
@@ -8496,8 +8515,8 @@ function sellSlice(market: MarketRow, slice: number) {
     for (const [pid, groups] of onCounter.get(s.id)!) {
       const p = PRODUCT_BY_ID[pid];
       const evening = eveningOf(pid); // sellable() er allerede sjekket da bordet ble talt opp
-      // Glansbildet for en innkjøpt vare: litt flere kunder som vil ha den.
-      const sticker = STICKER_BY_ID[pid]?.kind === 'sold' && hasSticker(s.owner_id, pid) ? GLANSBOK.demandBoost : 1;
+      // Glansboka: bildet for en innkjøpt vare, full kategori og full bok gir litt flere kunder.
+      const sticker = stickerDemand(book.got, book.cats, book.full, pid, p.category);
       const total = groups.home + groups.store;
       // Flere boder med samme vare deler kundene (1/√n), og den som er billigst mot forventet pris får mest.
       const others = (sellersOf.get(pid) ?? []).filter((o) => o.stall !== s.id);

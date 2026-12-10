@@ -4,7 +4,7 @@
 // Utdelingen skjer i server/game.ts: ved midnatt (dailyPrizes), kl. 08 (nightPrize) og når en lotterivinner
 // trykker «Trekk vinner» (revealLotto).
 
-export type PrizeId = 'dagens_beste' | 'sesongens_leder' | 'folkets_bod' | 'historieforteller' | 'lotterivinner' | 'nattens_konge';
+export type PrizeId = 'dagens_beste' | 'sesongens_leder' | 'folkets_bod' | 'historieforteller' | 'lotterivinner' | 'nattens_konge' | 'glanssamler';
 
 export interface PrizeDef {
   id: PrizeId;
@@ -24,5 +24,6 @@ export const PRIZES: Record<PrizeId, PrizeDef> = {
   folkets_bod: { id: 'folkets_bod', name: 'Folkets bod', item: 'premie_folkets_bod', how: 'Høyest omdømme i markedet ved midnatt.', announce: true },
   historieforteller: { id: 'historieforteller', name: 'Historieforteller', item: 'premie_historieforteller', how: 'Fullfør tre historier med stamkundene.', announce: true, stories: 3 },
   lotterivinner: { id: 'lotterivinner', name: 'Lotterivinner', item: 'premie_lotterivinner', how: 'Vinn jackpot eller andrepremie i julelotteriet (når du trykker «Trekk vinner»).', tapet: 'lykke', announce: true },
+  glanssamler: { id: 'glanssamler', name: 'Glanssamler', item: 'premie_glanssamler', how: 'Fyll hele Glansboka.', announce: true },
   nattens_konge: { id: 'nattens_konge', name: 'Nattens konge', item: 'premie_nattens_konge', how: 'Selg mest av det som ikke tåler dagslys på én natt (gjøres opp kl. 08).', tapet: 'natt', announce: false },
 };

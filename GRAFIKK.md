@@ -1,11 +1,36 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
-## Glansboka – bestilling (10.12.2026)
+## Premien «Glanssamler» – bestilling (10.12.2026)
+
+Den som fyller hele Glansboka, får premien **Glanssamler** (`premie_glanssamler` i `shared/products.ts`,
+`glanssamler` i `shared/prizes.ts`). Den kommer i premieeska som de andre premiene og settes på premiehylla.
+Premien er koblet inn og venter bare på bildet.
+
+| # | Fil | Lerret | Motiv |
+|---|---|---|---|
+| P9 | `client/public/art/premier/glanssamler.png` | 128×128 (2×2 ruter) | Det **lukkede grønne albumet** fra `telefon/app-glansbok.png` stående litt på skrå på en liten treplate, med **gullkant og en gullstjerne** på forsiden. To–tre glansbilder (en julekule, en pepperkake, en stjerne) med hvit kant stikker litt ut mellom bladene, og en liten rød rosett med gullbånd henger på hjørnet |
+
+Samme stil og størrelse som P1–P6 i «Premiene og de eksklusive tapetene»: lesbar i 40 px, transparent bakgrunn,
+og den må skilles fra `handbok/historieforteller.png` (også en bok): bruk grønt bind, rosett og glansbilder, ikke en
+gammel brun bok.
+
+```text
+Pixel art for "Julemarked Simulator", a cozy Norwegian Christmas market game. Match the attached references
+(premier/dagens-beste.png, premier/historieforteller.png, telefon/app-glansbok.png): same pixel size, dark outline,
+warm Christmas palette, light from the upper left. Transparent background. No readable text.
+Canvas: 128×128. Make: a closed green sticker album with gold trim and a gold star on the cover, standing slightly
+tilted on a small wooden base, with two or three white-bordered stickers (a bauble, a gingerbread heart, a star)
+peeking out between the pages, and a small red rosette with gold ribbons hanging from one corner.
+```
+
+**Kontroll:** premien i 128 og 40 px ved siden av P1–P6 på premiehylla og i premieeska.
+
+## Glansboka – grafikk klar (10.12.2026)
 
 Ny app på telefonen: **Glansboka** (`shared/glansbok.ts`, `glansbokView` i `client/main.ts`). Boka har ett
 glansbilde for hver vare, 85 i alt. Den åpnes som en oppslått bok midt på skjermen, med seks bilder per side,
 kategorinavn øverst på hver side og bla-piler under. Lars sin skisse er forbildet: grønt bind, kremhvite sider,
-rødt bokmerke og banner i rødt og gull. Alt er tegnet i CSS nå, og bildene under skal erstatte det.
+rødt bokmerke og banner i rødt og gull. Grafikken er levert og koblet inn.
 
 **Glansbildene trenger ingen egne tegninger.** Motivet er vareikonet fra `goods/`. Spillet legger hvit kant,
 skygge og glans rundt det, og tegner en beige silhuett av samme ikon for bildene du mangler. Hvordan du fikk
@@ -51,8 +76,7 @@ oppå, merkene i 24 og 32 px på hjørnet av et glansbilde, pilene og krysset i 
 bakgrunnen i vinduet, og app-ikonet i 128, 64 og 32 px ved siden av de andre app-ikonene. Originaler,
 beskrivelser og kontrollark legges i `GFX_assets/planlagte/glansboka/`.
 
-**Kobles inn etterpå (Claude):** bildene erstatter CSS-en i `client/style.css` (`.glans-*`) og `glansIcon()` i
-`client/main.ts`. Lage-merket står på bilder for varer fra kjelen eller en maskin, salgsmerket på resten. Det blir ingen innkjøpsbilder (avgjort 10.12.2026).
+**Koblet inn (10.12.2026):** `client/style.css` (`.glans-*`) og `glansbokView` i `client/main.ts`. Lage-merket står på bilder for varer fra kjelen eller en maskin, salgsmerket på resten. Det blir ingen innkjøpsbilder (avgjort 10.12.2026).
 
 ## Skinnhansker fra Fyren – grafikk klar og i bruk (09.12.2026)
 

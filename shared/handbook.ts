@@ -650,6 +650,8 @@ export const HANDBOOK: HandbookPage[] = [
       `- Varer du kjøper inn: ${GLANSBOK.soldGoal} solgte til kunder gir bildet (sjeldne varer færre). Det gir ${Math.round((GLANSBOK.demandBoost - 1) * 100)} % flere kunder som vil ha varen.`,
       '- Det som lages mens du er borte, teller også. Bildene for innkjøpte varer kommer på hel time.',
       '- Bildene for hemmelige oppskrifter står som ??? til du har laget dem én gang.',
+      `- Fyller du en hel kategori, får du ${Math.round((GLANSBOK.categoryBoost - 1) * 100)} % flere kunder på alt i den kategorien.`,
+      `- Fyller du hele boka, får du ${Math.round((GLANSBOK.bookBoost - 1) * 100)} % flere kunder på alle varer og premien «Glanssamler» til premiehylla.`,
     ],
   },
   {

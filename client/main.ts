@@ -130,8 +130,8 @@ import type { Category } from '../shared/categories.ts';
 import { expectedPrice, moodFor, reputationCrowd, reputationPrice, type Mood } from '../shared/mood.ts';
 import { DUMP_FINE, INSPECTOR, THIEF_REWARD, WRONG_TIP_FACTOR } from '../shared/crime.ts';
 import { RECIPES } from '../shared/recipes.ts';
-import { CATEGORIES, categoryLabel } from '../shared/categories.ts';
-import { STICKERS, STICKER_BY_ID, stickerBonus, stickerGoal } from '../shared/glansbok.ts';
+import { CATEGORIES, CATEGORY_BY_ID, categoryLabel } from '../shared/categories.ts';
+import { GLANSBOK, STICKERS, STICKER_BY_ID, bookFull, fullCategories, pct, stickerBonus, stickerGoal } from '../shared/glansbok.ts';
 import { LICENSE_BAN_DAYS, LICENSE_PRICE, LIQUOR_FROM_HOUR, isAlcohol } from '../shared/liquor.ts';
 import { COUNTER_SORTS } from '../shared/countersort.ts';
 import { GLAZES, GLAZE_PER_BOX, SMULTRING } from '../shared/fryer.ts';
@@ -1577,25 +1577,28 @@ function glansPage(s: GameState, i: number, side: 'left' | 'right'): string {
   const p = GLANS_PAGES[i];
   if (!p) return `<div class="glans-page ${side}"></div>`;
   const cont = i > 0 && GLANS_PAGES[i - 1].category === p.category;
-  return `<div class="glans-page ${side}">
-    <h3>${esc(categoryLabel(p.category))}${cont ? ' <small>(forts.)</small>' : ''}</h3>
+  const full = fullCategories(new Set(Object.keys(s.glansbok?.got ?? {}))).has(p.category);
+  const done = full ? `<span class="glans-full" title="Alle bildene i kategorien: ${pct(GLANSBOK.categoryBoost)} % flere kunder på alt i ${esc(CATEGORY_BY_ID[p.category].label.toLowerCase())}.">Full · +${pct(GLANSBOK.categoryBoost)} %</span>` : '';
+  return `<div class="glans-page ${side} ${full ? 'full' : ''}">
+    <h3>${esc(categoryLabel(p.category))}${cont ? ' <small>(forts.)</small>' : ''}${done}</h3>
     <div class="glans-grid">${p.ids.map((id) => glansSticker(s, id)).join('')}</div>
     <div class="glans-folio">${i + 1}</div>
   </div>`;
 }
 
 function glansbokView(s: GameState): string {
-  const got = Object.keys(s.glansbok?.got ?? {}).length;
+  const gotSet = new Set(Object.keys(s.glansbok?.got ?? {}));
+  const got = gotSet.size;
   const i = Math.min(glansSpread, GLANS_SPREADS - 1) * 2;
   return `<div class="glans">
-    <div class="glans-banner">Glansboka<small>${got} av ${STICKERS.length} bilder</small></div>
+    <div class="glans-banner">Glansboka<small>${bookFull(gotSet) ? `Full bok! +${pct(GLANSBOK.bookBoost)} % på alle varer` : `${got} av ${STICKERS.length} bilder`}</small></div>
     <div class="glans-book">${glansPage(s, i, 'left')}${glansPage(s, i + 1, 'right')}</div>
     <div class="glans-nav">
       <button class="glans-arrow" data-action="glans-page" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Forrige oppslag"></button>
       <span>Oppslag ${i / 2 + 1} av ${GLANS_SPREADS}</span>
       <button class="glans-arrow" data-action="glans-page" data-dir="1" ${i / 2 + 1 >= GLANS_SPREADS ? 'disabled' : ''} aria-label="Neste oppslag"></button>
     </div>
-    <p class="glans-help">Kjelen i hjørnet betyr at du må lage varen i kjelen eller en maskin, mynten at du må selge den til kunder. Målet står under hvert bilde. Hvert bilde gir en liten bonus på akkurat den varen. Hold musa over et bilde for å se hva det gir.</p>
+    <p class="glans-help">Kjelen i hjørnet betyr at du må lage varen i kjelen eller en maskin, mynten at du må selge den til kunder. Målet står under hvert bilde. Hvert bilde gir en liten bonus på akkurat den varen. Full kategori gir ${pct(GLANSBOK.categoryBoost)} % flere kunder på alt i kategorien, og full bok ${pct(GLANSBOK.bookBoost)} % på alle varer og en premie. Hold musa over et bilde for å se hva det gir.</p>
   </div>`;
 }
 

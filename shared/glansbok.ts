@@ -1,6 +1,7 @@
 // Glansboka: ett glansbilde per vare. Varer du kan lage (kjelen eller en maskin) får du bildet for etter
 // madeGoal vellykkede omganger; de andre etter soldGoal solgte til kunder (sjeldne og hjemmelagde uten maskin: færre).
 // Hvert bilde gir en bitteliten bonus på akkurat den varen. Du får bare ett av hvert, og de kan ikke byttes.
+// Full kategori gir flere kunder på alt i kategorien; full bok gir flere kunder på alt og premien «Glanssamler».
 
 import { CATEGORIES, type Category } from './categories.ts';
 import { MAKERS, PRODUCTS, isPrizeItem } from './products.ts';
@@ -19,6 +20,10 @@ export const GLANSBOK = {
   extraChance: 0.05,
   /** Solgt-bildet: litt flere kunder som vil ha varen (faktor på etterspørselen). */
   demandBoost: 1.03,
+  /** Alle bildene i en kategori: flere kunder på alle varene i kategorien. */
+  categoryBoost: 1.05,
+  /** Hele boka: flere kunder på alle varer (i tillegg til kategoriene), og premien «Glanssamler». */
+  bookBoost: 1.05,
 };
 
 export type StickerKind = 'made' | 'sold';
@@ -60,6 +65,25 @@ export interface GlansbokView {
   got: Record<string, number>;
   progress: Record<string, number>; // omganger (laget) eller solgte (solgt)
 }
+
+/** Kategoriene som har glansbilder, med bildene i hver. */
+export const STICKERS_BY_CATEGORY: ReadonlyMap<Category, readonly string[]> = STICKERS.reduce((m, s) => m.set(s.category, [...(m.get(s.category) ?? []), s.id]), new Map<Category, string[]>());
+
+/** Kategoriene du har alle bildene i. */
+export function fullCategories(got: ReadonlySet<string>): Set<Category> {
+  return new Set([...STICKERS_BY_CATEGORY].filter(([, ids]) => ids.every((id) => got.has(id))).map(([c]) => c));
+}
+
+/** Har du alle bildene? */
+export const bookFull = (got: ReadonlySet<string>) => STICKERS.every((s) => got.has(s.id));
+
+/** Hvor mye flere kunder Glansboka gir for en vare (bildet, kategorien og hele boka ganget sammen). */
+export function stickerDemand(got: ReadonlySet<string>, cats: ReadonlySet<Category>, full: boolean, productId: string, category: Category): number {
+  const own = STICKER_BY_ID[productId]?.kind === 'sold' && got.has(productId) ? GLANSBOK.demandBoost : 1;
+  return own * (cats.has(category) ? GLANSBOK.categoryBoost : 1) * (full ? GLANSBOK.bookBoost : 1);
+}
+
+export const pct = (factor: number) => Math.round((factor - 1) * 100);
 
 /** Kort tekst om bonusen et bilde gir. */
 export function stickerBonus(s: StickerDef, name: string): string {

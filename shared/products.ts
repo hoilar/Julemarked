@@ -1529,6 +1529,7 @@ export const PRIZE_ITEMS: Tool[] = [
   prize('premie_historieforteller', 'Premie: Historieforteller', '📖', 'historieforteller', 'Fullførte tre historier med stamkundene.'),
   prize('premie_lotterivinner', 'Premie: Lotterivinner', '🎱', 'lotterivinner', 'Vant i julelotteriet.'),
   prize('premie_nattens_konge', 'Premie: Nattens konge', '🌙', 'nattens-konge', 'Solgte mest om natta av det som ikke tåler dagslys.'),
+  prize('premie_glanssamler', 'Premie: Glanssamler', '🌟', 'glanssamler', 'Fylte hele Glansboka.'),
 ];
 export const PRIZE_ITEM_IDS: ReadonlySet<string> = new Set(PRIZE_ITEMS.map((p) => p.id));
 export const isPrizeItem = (typeId: string) => PRIZE_ITEM_IDS.has(typeId);
