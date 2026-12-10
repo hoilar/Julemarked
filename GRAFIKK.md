@@ -1,6 +1,6 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
-## Fire nye oppskriftshefter – bestilling (10.12.2026)
+## Fire nye oppskriftshefter – bestilling (10.12.2026) – grafikk klar og i bruk
 
 Klas Olsen selger nå seks oppskriftshefter (`shared/products.ts`). Julebakst og Juleheftet har omslag fra før,
 de fire nye vises med emoji til omslagene kommer. Samme stil som `verktoy/julebakst.png` og `verktoy/julehefte.png`:
