@@ -1419,7 +1419,7 @@ export const DEVICES: Device[] = [
     effect: 'Holder deg varm bak disken: står den på, regnes du som til stede i 15 minutter etter at du gikk fra boden',
     image: '/art/devices/varmeovn-av.png',
     reward: true,
-    spot: { x: 272, y: 714, w: 116, front: false, back: true }, // på venstre bordben, under nøkkelen
+    spot: { x: 232, y: 790, w: 116, front: false, back: true }, // midt på venstre stolpe, med beina på bakken
     sprites: { off: '/art/devices/varmeovn-av.png', on: '/art/devices/varmeovn-pa.png' },
   },
   {
