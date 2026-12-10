@@ -1,5 +1,33 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Åtte hemmelige glansbilder til – bestilling (10.12.2026)
+
+Åtte nye bakerst i Glansboka (`SECRETS` i `shared/hemmelige.ts`, 33 til sammen). De vises med emoji til
+bildene kommer. Samme krav som de 25 første (se «Hemmelige glansbilder» under): **64×64**, transparent
+bakgrunn, ett tydelig motiv i midten, lesbart i 52 px og som silhuett, ingen tekst, tall eller logoer.
+Filene legges i `client/public/art/glansbok/hemmelig/`. Når de er levert, settes `image` på bildet i `SECRETS`.
+
+| Fil | Navn | Motiv |
+|---|---|---|
+| `powerbank.png` | Powerbanksjef | Batteri med en håndskrevet lapp teipet på, og et lite lyn |
+| `lykkehjulet.png` | Lykkehjulet | Lotterikule (trommel) med et gyllent lodd som stikker ut |
+| `nattevakt.png` | Nattevakt | Rød, blinkende alarmlampe med lysstråler |
+| `kransekake.png` | Kransekakemester | Liten kransekake med norsk flagg på toppen |
+| `sondagstur.png` | Søndagstur | Liten, gammel bil sett fra siden, med en handlepose på taket |
+| `svartebors.png` | Svartebørshaien | Haifinne som stikker opp av en søppelkasse |
+| `stromtyv.png` | Strømtyv | Sikringsboks med en ledning som går rundt måleren, og en liten gnist |
+| `kodeknekker.png` | Kodeknekker | Liten safe med døra på gløtt og et stetoskop |
+
+```text
+Pixel art for "Julemarked Simulator", a cozy Norwegian Christmas market game. Match the attached references
+(glansbok/hemmelig/*.png): same pixel size, dark outline, warm Christmas palette, light from the upper left.
+Transparent background. No readable text, numbers or logos (the flag on the kransekake is fine).
+Canvas: 64×64, one clear object centered, readable at 52 px and recognisable as a silhouette.
+Make: <motiv fra tabellen, på engelsk>.
+```
+
+**Kontroll:** alle åtte i Glansboka ved siden av de 25 første, både som bilde og som silhuett.
+
 ## Hemmelige glansbilder – grafikk klar og i bruk (10.12.2026)
 
 25 hemmelige glansbilder bakerst i Glansboka (`SECRETS` i `shared/hemmelige.ts`). **✅ Alle 25 er levert og koblet inn** (sett i Glansboka 10.12.2026). Emojien er bare reserve hvis et bilde mangler. Før det ble de vist med emoji til

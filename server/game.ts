@@ -279,7 +279,7 @@ import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neig
 import { PRIZES, type PrizeId } from '../shared/prizes.ts';
 import { CATEGORY_BY_ID, type Category } from '../shared/categories.ts';
 import { GLANSBOK, STICKERS, STICKER_BY_ID, stickerBonus, type GlansbokView, STICKERS_BY_CATEGORY, fullCategories, bookFull, stickerDemand, pct } from '../shared/glansbok.ts';
-import { BACKPACK_FULL, SECRET_BONUS, SECRET_BY_ID, STORE_SECRET, dayNumber } from '../shared/hemmelige.ts';
+import { BACKPACK_FULL, POWERBANKS, SECRET_BONUS, SECRET_BY_ID, STORE_SECRET, dayNumber } from '../shared/hemmelige.ts';
 import { rollOf, TAPET_REMOVE, WALLPAPER_BY_ID, wallpaperOfRoll } from '../shared/wallpaper.ts';
 import { ANTIQUE_BAUBLE, GIFT_BOX, GIFT_BOX_BAUBLES, PRIZE_BOX, isPrizeItem } from '../shared/products.ts';
 import { TIMER, TIMER_DEFAULT, isStripType } from '../shared/products.ts';
@@ -1434,7 +1434,7 @@ export function helpBrowser(player: PlayerRow, leadId: string, productId: string
     const p = wanted;
     const home = homemadeOnCounter(stall.id, p.id);
     const price = priceOf(pricesOf(stall.id), p.id, home);
-    const expected = Math.round(expectedPrice(p.basePrice, stall.reputation, home) * decorPrice(stallDecorBoost(stall, { dark: isDarkHour(osloParts(t).hour), weather: weatherFor(market.id, currentEdition(t).key).kind }), p.category));
+    const expected = Math.round(expectedPrice(p.basePrice, stall.reputation, home) * secretPrice(stall.owner_id, p.id) * decorPrice(stallDecorBoost(stall, { dark: isDarkHour(osloParts(t).hour), weather: weatherFor(market.id, currentEdition(t).key).kind }), p.category));
     if (Math.random() >= browseChance(xp, book, price / expected)) {
       db.prepare('UPDATE players SET browse_near = browse_near + 1 WHERE id = ?').run(player.id);
       event(market, player.id, t, `🤔 ${type.name}en kikket lenge på ${p.name.toLowerCase()}, men lot den ligge.`);
@@ -1650,7 +1650,7 @@ export function driveToStall(player: PlayerRow, stallId: number) {
     const items = itemsOf(stall.id);
     const car = carItem(items);
     if (!car) throw new GameError('Du trenger bilen for å kjøre mellom bodene.');
-    const { fuel, battery } = tripFuel(market, items, car, t);
+    const { fuel, battery } = tripFuel(market, items, car, t, player.id);
     if (stall.cash < fuel) throw new GameError(`Du har ikke råd til bensinen (${fuel} kr).`);
     q.addCash.run(-fuel, stall.id);
     if (battery) saveState(battery.id, { charge: Math.max(0, Math.round(((battery.charge ?? 0) - capacityOf(CAR_BATTERY)) * 100) / 100) });
@@ -1964,7 +1964,7 @@ function planKlasTrip(market: MarketRow, s: StallRow, items: Item[], units: Klas
     bags.push({ typeId: MACHINE_BOX, ...at });
     for (const c of box) goods.push({ typeId: c.typeId, box: { bag: bags.length - 1 }, x: c.x, y: c.y });
   }
-  const { fuel, battery } = tripFuel(market, items, car, t);
+  const { fuel, battery } = tripFuel(market, items, car, t, s.owner_id);
   const plan: CarTrip = { store: KLAS.id, until: t + spec.minutes * 60_000, bags, goods };
   return { plan, fuel, battery, spec };
 }
@@ -2705,6 +2705,7 @@ export function snoopSafe(player: PlayerRow, stallId: number, safeId: number, co
     if (!safe) throw new GameError('Fant ikke safen.');
     if (rawState(safe.id).code !== code) throw new GameError('Feil kode. Safen er fortsatt låst.');
     sess.unlocked.add(safe.id);
+    secretCount(market, player.id, 'h_kodeknekker', t);
     return { view: snoopView(market, mine, other, sess, t) };
   });
 }
@@ -3200,6 +3201,12 @@ const secretQ = {
     'SELECT s.owner_id, COUNT(*) AS n FROM story_progress p JOIN stalls s ON s.id = p.stall_id WHERE s.market_id = ? AND s.owner_id IS NOT NULL AND p.done_day IS NOT NULL GROUP BY s.owner_id',
   ),
   madrass: db.prepare("SELECT a.player_id, a.balance FROM accounts a JOIN players p ON p.id = a.player_id WHERE p.market_id = ? AND a.kind = 'madrass' AND a.balance > 0"),
+  lotto: db.prepare('SELECT DISTINCT player_id FROM lotto_tickets WHERE market_id = ? AND prize > 0'),
+  komite: db.prepare('SELECT DISTINCT s.owner_id FROM komite_deliveries k JOIN stalls s ON s.id = k.stall_id WHERE k.market_id = ? AND s.owner_id IS NOT NULL'),
+  dealer: db.prepare("SELECT s.owner_id, COUNT(*) AS n FROM transactions tx JOIN stalls s ON s.id = tx.from_stall WHERE tx.market_id = ? AND s.owner_id IS NOT NULL AND tx.kind = 'dealer' GROUP BY s.owner_id"),
+  powerbanks: db.prepare(
+    "SELECT s.owner_id, SUM(tx.qty) AS n FROM transactions tx JOIN stalls s ON s.id = tx.from_stall WHERE tx.market_id = ? AND s.owner_id IS NOT NULL AND tx.kind = 'npc_sale' AND tx.product_id IN ('powerbank', 'powerbank_pluss', 'powerbank_pluss2') GROUP BY s.owner_id",
+  ),
 };
 
 const todayNumber = (t: number) => {
@@ -3273,6 +3280,10 @@ export function secretSweep(market: MarketRow, t: number) {
     secretCount(market, r.owner_id, 'h_forteller', t, r.n);
   }
   for (const r of all<{ player_id: number; balance: number }>(secretQ.madrass, market.id)) secretCount(market, r.player_id, 'h_madrass', t, r.balance);
+  for (const r of all<{ player_id: number }>(secretQ.lotto, market.id)) secretCount(market, r.player_id, 'h_lykkehjulet', t);
+  for (const r of all<{ owner_id: number }>(secretQ.komite, market.id)) secretCount(market, r.owner_id, 'h_kransekake', t);
+  for (const r of all<{ owner_id: number; n: number }>(secretQ.dealer, market.id)) secretCount(market, r.owner_id, 'h_svartebors', t, r.n);
+  for (const r of all<{ owner_id: number; n: number }>(secretQ.powerbanks, market.id)) secretCount(market, r.owner_id, 'h_powerbank', t, r.n);
   const backpack = ITEM_TYPES[BACKPACK] as { inner: GridSize };
   for (const s of all<StallRow>(db.prepare('SELECT * FROM stalls WHERE market_id = ? AND owner_id IS NOT NULL'), market.id)) {
     const items = itemsOf(s.id);
@@ -3283,9 +3294,14 @@ export function secretSweep(market: MarketRow, t: number) {
       if (used >= BACKPACK_FULL * backpack.inner.cols * backpack.inner.rows) secretCount(market, s.owner_id, 'h_pakkesel', t);
     }
     if (Object.keys(decorOf(s)).length >= DECOR_SLOTS.length) secretCount(market, s.owner_id, 'h_juleglans', t);
+    // «Strømtyv»: sikringsboksen er koblet forbi måleren (blir den tatt, beslaglegges den, og da teller ikke dagen).
+    if (here.some((i) => fuseboxKind(i.typeId) === 'bypass')) secretCount(market, s.owner_id, 'h_stromtyv', t);
     secretCount(market, s.owner_id, 'h_samlebaand', t, here.filter((i) => i.kettle?.on || i.folder?.on || i.maker?.on).length);
   }
 }
+
+/** «Powerbanksjef»: kundene betaler litt mer for powerbanker. */
+const secretPrice = (ownerId: number | null, productId: string) => (POWERBANKS.has(productId) && hasSecret(ownerId, 'h_powerbank') ? SECRET_BONUS.powerbank : 1);
 
 /** «Julestemning»: musikken virker litt sterkere (bare det som hjelper; lei kunder blir ikke mer lei). */
 const secretMusic = (playerId: number | null, boost: number) => (boost > 1 && hasSecret(playerId, 'h_julestemning') ? 1 + (boost - 1) * SECRET_BONUS.music : boost);
@@ -4588,7 +4604,7 @@ function planTrip(market: MarketRow, s: StallRow, items: Item[], storeId: string
     newBags.push({ typeId: bagType, ...at, taken: [{ x: 0, y: 0, w, h }] });
     goods.push({ typeId, box: { bag: newBags.length - 1 }, x: 0, y: 0 });
   }
-  const { fuel, battery } = tripFuel(market, items, car, t);
+  const { fuel, battery } = tripFuel(market, items, car, t, s.owner_id);
   const plan: CarTrip = {
     store: storeId,
     until: t + spec.minutes * 60_000,
@@ -4599,9 +4615,10 @@ function planTrip(market: MarketRow, s: StallRow, items: Item[], storeId: string
 }
 
 /** Drivstoff til en tur: bensin etter dagens pris, eller 2 kWh fra batteriet i batteriplassen (elbilen). */
-function tripFuel(market: MarketRow, items: Item[], car: Item, t: number): { fuel: number; battery?: Item } {
+function tripFuel(market: MarketRow, items: Item[], car: Item, t: number, ownerId: number | null): { fuel: number; battery?: Item } {
   const spec = CAR_BY_ID[car.typeId];
-  const fuel = tripFuelCost(spec, fuelPrice(market.id, currentEdition(t).key));
+  const full = tripFuelCost(spec, fuelPrice(market.id, currentEdition(t).key));
+  const fuel = hasSecret(ownerId, 'h_sondagstur') ? Math.round(full * SECRET_BONUS.fuel) : full;
   if (spec.fuel !== 'batteri') return { fuel };
   // Batteriet står i batteriplassen på bilen. En tur bruker det et standard batteri rommer (et større batteri holder til flere turer).
   const battery = items.find((i) => i.place === 'cell' && i.boxId === car.id && isBattery(i.typeId));
@@ -4627,7 +4644,7 @@ export function dumpTrash(player: PlayerRow) {
     const spec = CAR_BY_ID[car.typeId];
     const gone = items.filter((i) => isTrashed(items, i));
     if (gone.length === 0) throw new GameError('Søppelkassa er tom.');
-    const { fuel, battery } = tripFuel(market, items, car, t);
+    const { fuel, battery } = tripFuel(market, items, car, t, player.id);
     if (stall.cash < fuel) throw new GameError(`Du har ikke råd til bensinen (${fuel} kr).`);
     q.addCash.run(-fuel, stall.id);
     for (const i of gone) q.deleteItem.run(i.id);
@@ -4642,6 +4659,7 @@ export function dumpTrash(player: PlayerRow) {
 function startTrip(market: MarketRow, s: StallRow, trip: { plan: CarTrip; fuel: number; battery?: Item; spec: (typeof CAR_BY_ID)[string] }, t: number) {
   if (trip.battery) saveState(trip.battery.id, { charge: Math.max(0, Math.round(((trip.battery.charge ?? 0) - capacityOf(CAR_BATTERY)) * 100) / 100) });
   db.prepare("UPDATE stalls SET car_trip = ?, sign = 'closed' WHERE id = ?").run(JSON.stringify(trip.plan), s.id);
+  secretCount(market, s.owner_id, 'h_sondagstur', t);
   const back = formatClock(osloParts(trip.plan.until)).replace(/^.* kl\. /, '');
   const store = tripPlaceName(trip.plan.store, PLACE_BY_ID);
   const load = trip.plan.store === DUMP.id ? ' med søpla' : '';
@@ -7793,9 +7811,12 @@ function dealerBought(stallId: number, day: number): Map<string, number> {
   return out;
 }
 
-/** Fyrens pris til denne spilleren: «Nøkkelsmed» får blanke nøkler til halv pris. */
-const dealerPriceFor = (ownerId: number | null, o: { typeId: string; price: number }) =>
-  o.typeId === BLANK_KEY && hasSecret(ownerId, 'h_nokkelsmed') ? Math.max(1, Math.round(o.price * SECRET_BONUS.keys)) : o.price;
+/** Fyrens pris til denne spilleren: «Nøkkelsmed» får blanke nøkler til halv pris, «Svartebørshaien» litt rabatt på alt. */
+function dealerPriceFor(ownerId: number | null, o: { typeId: string; price: number }): number {
+  let price = o.typeId === BLANK_KEY && hasSecret(ownerId, 'h_nokkelsmed') ? o.price * SECRET_BONUS.keys : o.price;
+  if (hasSecret(ownerId, 'h_svartebors')) price *= 1 - SECRET_BONUS.fyren; // «Svartebørshaien»
+  return Math.max(1, Math.round(price));
+}
 
 function dealerView(market: MarketRow, s: StallRow, t: number): GameState['me']['dealer'] {
   const day = currentEdition(t).key;
@@ -8109,8 +8130,10 @@ function stealHour(market: MarketRow, t: number, hour: number, stalls: StallRow[
       q.insertTx.run(market.id, t, 'theft', s.id, null, i.typeId, 1, priceOf(prices, i.typeId, isHomemade(i.label)));
       stolen.push(i.typeId);
     }
-    if (alarm && hour === thiefVisits(market.id, key, s.id).night[0])
+    if (alarm && hour === thiefVisits(market.id, key, s.id).night[0]) {
       event(market, s.owner_id, t, stolen.length ? '🚨 Alarmen hylte i natt! Tyven stakk – men fikk med seg litt.' : '🚨 Alarmen hylte i natt, og tyven stakk tomhendt.');
+      secretCount(market, s.owner_id, 'h_nattevakt', t);
+    }
     if (smashed.length > 0)
       event(
         market,
@@ -8604,7 +8627,7 @@ function sellSlice(market: MarketRow, slice: number) {
     for (const [pid, c] of counts) {
       // Bodens pris mot det kundene forventer, snittet over etikettene (vektet med antallet).
       const p = PRODUCT_BY_ID[pid];
-      const exp = (home: boolean) => Math.round(expectedPrice(p.basePrice, s.reputation, home) * decorPrice(boost, p.category));
+      const exp = (home: boolean) => Math.round(expectedPrice(p.basePrice, s.reputation, home) * secretPrice(s.owner_id, p.id) * decorPrice(boost, p.category));
       const r = (home: boolean) => priceOf(prices, pid, home) / exp(home);
       const avg = (f: (home: boolean) => number) => (c.home * (c.home ? f(true) : 0) + c.store * (c.store ? f(false) : 0)) / (c.home + c.store);
       c.ratio = avg(r);
@@ -8712,7 +8735,7 @@ function sellSlice(market: MarketRow, slice: number) {
         const price = priceOf(prices, pid, homemade); // hjemmelaget og butikkjøpt har hver sin pris
         // Samme humørmodell som ansiktene på skjermen (shared/mood.ts). «Hjemmelaget» og godt omdømme
         // gjør at kundene forventer mer; omdømmet styrer også hvor mange som kommer.
-        const expected = Math.round(expectedPrice(p.basePrice, reputation, homemade) * decorPrice(boost, p.category));
+        const expected = Math.round(expectedPrice(p.basePrice, reputation, homemade) * secretPrice(s.owner_id, p.id) * decorPrice(boost, p.category));
         const priceFactor = priceAppeal(price / expected);
         const repFactor = reputationCrowd(reputation);
         // Et fullt bord trekker litt flere kunder enn én ensom vare. Etterspørselen deles på etikettene.

@@ -2684,7 +2684,7 @@ function dumpButton(s: GameState): string {
   const n = itemsIn(s.me.items, 'trash', null).length;
   if (!spec || n === 0) return '';
   if (s.me.car.trip) return '<div class="trash-note muted">🚗 Bilen er ute.</div>';
-  const cost = spec.fuel === 'bensin' ? kr(tripFuelCost(spec, s.me.car.fuelPrice)) : '2 kWh';
+  const cost = spec.fuel === 'bensin' ? kr(carFuel(s, spec)) : '2 kWh';
   return `<button class="small dump-btn" data-action="trash-dump" title="Boden stenges i ${spec.minutes} min. Gjenbruksstasjonen tar alt gratis – ingen avgift for poser.">🚗 Kjør søpla bort · ${cost}</button>`;
 }
 
@@ -4652,6 +4652,12 @@ let useShipCoupon = true; // bruk fraktkupongen (gratis levering) hvis du har en
 /** Har du dette glansbildet (vanlig eller hemmelig)? */
 const hasGlans = (s: GameState, id: string) => id in (s.glansbok?.got ?? {});
 
+/** Bensinen til en biltur i dag, med «Søndagstur» (som tripFuel på serveren). */
+const carFuel = (s: GameState, spec: Parameters<typeof tripFuelCost>[0]) => {
+  const full = tripFuelCost(spec, s.me.car.fuelPrice);
+  return hasGlans(s, 'h_sondagstur') ? Math.round(full * SECRET_BONUS.fuel) : full;
+};
+
 /** Butikkrabatten fra et hemmelig glansbilde (som storeDiscount på serveren). */
 function glansDiscount(s: GameState, store: string): number {
   const id = STORE_SECRET[store];
@@ -4700,7 +4706,7 @@ function carShopView(s: GameState): string {
   const carSpec = myCar ? CAR_BY_ID[myCar.typeId] : undefined;
   const tradeIn = carSpec ? Math.round(carSpec.price * TRADE_IN) : 0;
   const fuelInfo = (c: (typeof CARS)[number]) =>
-    c.fuel === 'bensin' ? `${c.liters} l bensin per tur (${kr(tripFuelCost(c, s.me.car.fuelPrice))} i dag)` : '2 kWh fra batteriet per tur';
+    c.fuel === 'bensin' ? `${c.liters} l bensin per tur (${kr(carFuel(s, c))} i dag)` : '2 kWh fra batteriet per tur';
   const cards = CARS.map((c) => {
     const t = ITEM_TYPES[c.id];
     const inner = t.kind === 'container' ? `${t.inner.cols}×${t.inner.rows}` : '';
@@ -4735,7 +4741,7 @@ function shipChoice(s: GameState, car = true): { html: string; cost: number; lab
   const standardCost = Math.max(0, SHIPPING.standard - shipOff);
   const myCar = car ? s.me.items.find((i) => i.place === 'car') : undefined;
   const carSpec = myCar ? CAR_BY_ID[myCar.typeId] : undefined;
-  const fuelCost = carSpec ? tripFuelCost(carSpec, s.me.car.fuelPrice) : 0;
+  const fuelCost = carSpec ? carFuel(s, carSpec) : 0;
   if (shipMode === 'car' && (!carSpec || s.me.car.trip)) shipMode = 'standard';
   const express = shipMode === 'express';
   // Standard kommer ved neste hele time, ekspress etter noen minutter.
