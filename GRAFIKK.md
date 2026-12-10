@@ -1,5 +1,54 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Hemmelige glansbilder – bestilling (10.12.2026)
+
+25 hemmelige glansbilder bakerst i Glansboka (`SECRETS` i `shared/hemmelige.ts`). De vises med emoji til
+bildene kommer. Når et bilde er levert, settes `image: '/art/glansbok/hemmelig/<fil>.png'` på bildet i
+`SECRETS`. Silhuetten (bildet du mangler) lages i koden med et filter, så den trengs ikke.
+
+**Alle:** 64×64, transparent bakgrunn, ett tydelig motiv i midten, lesbart i 52 px. Samme stil som varebildene
+(`goods/`): mørk kontur, varm julepalett, lys fra øvre venstre. Ingen tekst, tall eller logoer, heller ikke
+butikknavn: KIWI, REMA og Extra skilles bare med fargen på posen. Motivet bør være tydelig også som silhuett.
+
+| Fil | Navn | Motiv |
+|---|---|---|
+| `kiwi.png` | KIWI-kortet | Grønn handlepose med et kundekort som stikker opp |
+| `rema.png` | Fast kunde på REMA | Blå handlepose med kvittering som henger ut |
+| `extra.png` | Litt Extra | Rød handlepose med gul stripe |
+| `klas.png` | Klas sin bestekunde | Skiftenøkkel og skrutrekker i kryss foran en pappeske |
+| `dekoringen.png` | Pyntefeber | Stor rød sløyfe med gullkant |
+| `poseberget.png` | Poseberget | En stabel med handleposer i grønt, blått og rødt |
+| `pakkesel.png` | Pakkesel | Overfylt ryggsekk med ting som stikker ut |
+| `funnet.png` | Funnet-gründer | Prislapp med snor, festet til en liten pappeske |
+| `bokorm.png` | Bokormen | Oppslått bok med en liten, glad orm med briller |
+| `avisleser.png` | Avisleseren | Sammenbrettet avis med en kaffekopp |
+| `svidd.png` | Svidd igjen | Svart, rykende klump i en liten kjele |
+| `kjokkensjef.png` | Kjøkkensjef | Hvit kokkelue med en sleiv |
+| `samlebaand.png` | Samlebånd | Tre tannhjul som griper i hverandre |
+| `juleglans.png` | Juleglans | Glitrende julekule med stjernegnist |
+| `lysfest.png` | Lysfest | Lyslenke med varme pærer i en bue |
+| `laerling.png` | Lærling | Rullet pergament med rødt bånd |
+| `forteller.png` | Fortellerens venn | Stabel med tre gamle bøker og et lys |
+| `bestemor.png` | Bestemors favoritt | Oppskriftslapp med et lite hjerte og en strikkepinne |
+| `julestemning.png` | Julestemning | To musikknoter med en kristtornkvist |
+| `bandsalat.png` | Båndsalat | Kassett med floket bånd som velter ut |
+| `nokkelsmed.png` | Nøkkelsmed | Tre nøkler på en ring, en av dem blank og ny |
+| `usynlig.png` | Usynlig | Svart finlandshette med øyehull |
+| `kjent_ansikt.png` | Kjent ansikt | Utklippstavle med et stempel og en blyant |
+| `i_morket.png` | I mørket | Stearinlys som brenner i mørket, med en sikring ved siden av |
+| `madrass.png` | Madrassmillionær | Madrass med sedler som stikker ut under kanten |
+
+Filene legges i `client/public/art/glansbok/hemmelig/`.
+
+```text
+Pixel art for "Julemarked Simulator", a cozy Norwegian Christmas market game. Match the attached references
+(goods/*.png, glansbok/merke-lage.png): same pixel size, dark outline, warm Christmas palette, light from the
+upper left. Transparent background. No readable text, numbers or logos. Canvas: 64×64, one clear object
+centered, readable at 52 px and recognisable as a silhouette. Make: <motiv fra tabellen, på engelsk>.
+```
+
+**Kontroll:** alle 25 i Glansboka, både som bilde og som silhuett.
+
 ## Boombox med to kassettplasser – grafikk klar og i bruk (10.12.2026)
 
 Ny maskin hos Klas Olsen: **Boombox** (`BOOMBOX` i `shared/products.ts`), 999 kr, **4×2 ruter** under disken.

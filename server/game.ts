@@ -43,7 +43,7 @@ import {
   stashSources,
   type StashTo,
 } from '../shared/items.ts';
-import { DUMP, DRIVE_STORE, driveMinutes, tripPlaceName, CAR_BATTERY, CAR_BATTERY_FULL, CAR_BY_ID, START_CAR, TRADE_IN, fuelExpensive, fuelPrice, isCar, tripFuelCost } from '../shared/car.ts';
+import { BACKPACK, DUMP, DRIVE_STORE, driveMinutes, tripPlaceName, CAR_BATTERY, CAR_BATTERY_FULL, CAR_BY_ID, START_CAR, TRADE_IN, fuelExpensive, fuelPrice, isCar, tripFuelCost } from '../shared/car.ts';
 import {
   DARK_FROM,
   DEVICES,
@@ -277,8 +277,9 @@ import { hash01 } from '../shared/hash.ts';
 import { ACCOUNTS, ACCOUNT_BY_KIND, CREDIT_RATE, SAVINGS_RATE, XMAS_PAYOUT_DAY, XMAS_RATE, creditLimit, pctText, xmasOpen, type StoredAccount } from '../shared/bank.ts';
 import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neighbourSlots, npcCounter, slotCode } from '../shared/marketmap.ts';
 import { PRIZES, type PrizeId } from '../shared/prizes.ts';
-import { CATEGORY_BY_ID } from '../shared/categories.ts';
+import { CATEGORY_BY_ID, type Category } from '../shared/categories.ts';
 import { GLANSBOK, STICKERS, STICKER_BY_ID, stickerBonus, type GlansbokView, STICKERS_BY_CATEGORY, fullCategories, bookFull, stickerDemand, pct } from '../shared/glansbok.ts';
+import { BACKPACK_FULL, SECRET_BONUS, SECRET_BY_ID, STORE_SECRET, dayNumber } from '../shared/hemmelige.ts';
 import { rollOf, TAPET_REMOVE, WALLPAPER_BY_ID, wallpaperOfRoll } from '../shared/wallpaper.ts';
 import { ANTIQUE_BAUBLE, GIFT_BOX, GIFT_BOX_BAUBLES, PRIZE_BOX, isPrizeItem } from '../shared/products.ts';
 import { TIMER, TIMER_DEFAULT, isStripType } from '../shared/products.ts';
@@ -1010,7 +1011,8 @@ const shipCouponOf = (items: Item[]) => items.find((i) => i.typeId === SHIP_COUP
 
 /** Frakten for en bestilling: gratis ekspress den første spilledagen, ellers kan en fraktkupong gjøre den gratis. */
 function shippingFor(player: PlayerRow, items: Item[], mode: 'standard' | 'express', t: number, useCoupon: boolean): { shipping: number; coupon: Item | null } {
-  const base = mode === 'express' ? expressPrice(freeExpress(player.id, t)) : SHIPPING.standard;
+  const full = mode === 'express' ? expressPrice(freeExpress(player.id, t)) : SHIPPING.standard;
+  const base = full > 0 && hasSecret(player.id, 'h_poseberget') ? Math.max(0, full - SECRET_BONUS.shippingOff) : full; // «Poseberget»
   const coupon = base > 0 && useCoupon ? shipCouponOf(items) : null;
   return { shipping: coupon ? 0 : base, coupon };
 }
@@ -1432,7 +1434,7 @@ export function helpBrowser(player: PlayerRow, leadId: string, productId: string
     const p = wanted;
     const home = homemadeOnCounter(stall.id, p.id);
     const price = priceOf(pricesOf(stall.id), p.id, home);
-    const expected = Math.round(expectedPrice(p.basePrice, stall.reputation, home) * decorPrice(decorBoost(Object.values(decorOf(stall)), { dark: isDarkHour(osloParts(t).hour), weather: weatherFor(market.id, currentEdition(t).key).kind }), p.category));
+    const expected = Math.round(expectedPrice(p.basePrice, stall.reputation, home) * decorPrice(stallDecorBoost(stall, { dark: isDarkHour(osloParts(t).hour), weather: weatherFor(market.id, currentEdition(t).key).kind }), p.category));
     if (Math.random() >= browseChance(xp, book, price / expected)) {
       db.prepare('UPDATE players SET browse_near = browse_near + 1 WHERE id = ?').run(player.id);
       event(market, player.id, t, `🤔 ${type.name}en kikket lenge på ${p.name.toLowerCase()}, men lot den ligge.`);
@@ -1754,7 +1756,8 @@ export function placeKlasOrder(player: PlayerRow, lines: unknown, mode: 'standar
   return tx(() => {
     const stall = myStall(player);
     const units = klasUnits(stall, clean, t);
-    const goods = units.reduce((n, u) => n + u.price, 0);
+    const listed = units.reduce((n, u) => n + u.price, 0);
+    const goods = listed - Math.round(listed * storeDiscount(player.id, KLAS.id)); // «Klas sin bestekunde»
     const trip = mode === 'car' ? planKlasTrip(market, stall, itemsOf(stall.id), units, t) : null;
     const { shipping, coupon } = trip ? { shipping: 0, coupon: null } : shippingFor(player, itemsOf(stall.id), mode === 'express' ? 'express' : 'standard', t, useShipCoupon);
     const fuel = trip?.fuel ?? 0;
@@ -1837,7 +1840,8 @@ export function placeDecorOrder(player: PlayerRow, lines: unknown, mode: 'standa
       if (!Number.isInteger(l.qty) || l.qty > 10) throw new GameError('Ugyldig antall.');
       for (let n = 0; n < l.qty; n++) units.push({ typeId: decorPackOf(d.id), price: d.price });
     }
-    const goods = units.reduce((n, u) => n + u.price, 0);
+    const listed = units.reduce((n, u) => n + u.price, 0);
+    const goods = listed - Math.round(listed * storeDiscount(player.id, DEKORINGEN.id)); // «Pyntefeber»
     const { shipping, coupon } = shippingFor(player, itemsOf(stall.id), mode, t, useShipCoupon);
     const pay = goods + shipping;
     if (stall.cash < pay) throw new GameError(`Du har ikke råd. Du må betale ${pay} kr.`);
@@ -2747,6 +2751,7 @@ export function snoopLeave(player: PlayerRow): SnoopResult {
       if (chance > 0 && Math.random() >= chance) db.prepare('UPDATE snoop_traces SET clean = 1 WHERE id = ?').run(sess.traceId);
       if (chance > 0) gloveNote = ` 🧤 Med hanskene var det ${Math.round(chance * 100)} % sjanse for at du la igjen spor.`;
     }
+    if (!sess.keyed && wearsBalaclava(player.id)) secretCount(market, player.id, 'h_usynlig', t);
     const text = `🕵️ Du kom deg ut fra disken hos «${other.name}» uten at noen så deg.${gloveNote}`;
     event(market, player.id, t, text);
     return { left: text };
@@ -2804,6 +2809,7 @@ export function copyKey(player: PlayerRow, imprintId: number) {
     q.deleteItem.run(imprint.id);
     const until = t + KEY_COPY_HOURS * HOUR;
     saveState(machine.id, { job: { ...imprint.key, until } });
+    secretCount(market, player.id, 'h_nokkelsmed', t);
     event(market, player.id, t, `🛠️ Såpeavtrykket og en blank nøkkel er i nøkkelmaskinen. Kopinøkkelen til «${imprint.key.stallName}» er ferdig kl. ${formatClock(osloParts(until)).replace(/^.* kl\. /, '')}.`);
     return { until };
   });
@@ -3178,6 +3184,127 @@ const stickerQ = {
 
 const hasSticker = (playerId: number, id: string) => !!stickerQ.has.get(playerId, id);
 
+// ---------- De hemmelige glansbildene (shared/hemmelige.ts) ----------
+
+const secretQ = {
+  get: db.prepare('SELECT n, last_day, used FROM secret_counts WHERE player_id = ? AND secret_id = ?'),
+  set: db.prepare(
+    'INSERT INTO secret_counts (player_id, secret_id, n, last_day) VALUES (?, ?, ?, ?) ON CONFLICT (player_id, secret_id) DO UPDATE SET n = excluded.n, last_day = excluded.last_day',
+  ),
+  of: db.prepare('SELECT secret_id, n FROM secret_counts WHERE player_id = ?'),
+  use: db.prepare('UPDATE secret_counts SET used = 1 WHERE player_id = ? AND secret_id = ? AND used = 0'),
+  shops: db.prepare(
+    "SELECT s.owner_id, tx.product_id AS store, COUNT(*) AS n FROM transactions tx JOIN stalls s ON s.id = tx.from_stall WHERE tx.market_id = ? AND s.owner_id IS NOT NULL AND tx.kind IN ('shop', 'wholesale') GROUP BY s.owner_id, tx.product_id",
+  ),
+  stories: db.prepare(
+    'SELECT s.owner_id, COUNT(*) AS n FROM story_progress p JOIN stalls s ON s.id = p.stall_id WHERE s.market_id = ? AND s.owner_id IS NOT NULL AND p.done_day IS NOT NULL GROUP BY s.owner_id',
+  ),
+  madrass: db.prepare("SELECT a.player_id, a.balance FROM accounts a JOIN players p ON p.id = a.player_id WHERE p.market_id = ? AND a.kind = 'madrass' AND a.balance > 0"),
+};
+
+const todayNumber = (t: number) => {
+  const p = osloParts(t);
+  return dayNumber(p.year, p.month, p.day);
+};
+/** «Dager» og «på rad» som allerede er telt i dag (så salgsrundene ikke skriver til databasen hver gang). */
+const secretDayDone = new Set<string>();
+
+/**
+ * Teller et hemmelig glansbilde videre og gir det når målet er nådd. `value` er hvor mye som legges til («antall»)
+ * eller verdien nå («høyeste»); «dager» og «på rad» teller dagen.
+ */
+export function secretCount(market: MarketRow, playerId: number | null | undefined, id: string, t: number, value = 1) {
+  const def = SECRET_BY_ID[id];
+  if (!playerId || !def || value <= 0) return;
+  const day = todayNumber(t);
+  const daily = def.count === 'dager' || def.count === 'rad';
+  const key = `${playerId}:${id}:${day}`;
+  if (daily && secretDayDone.has(key)) return;
+  if (hasSticker(playerId, id)) return;
+  const row = secretQ.get.get(playerId, id) as { n: number; last_day: number | null } | undefined;
+  const n0 = row?.n ?? 0;
+  const last = row?.last_day ?? null;
+  const n =
+    def.count === 'antall' ? n0 + value
+    : def.count === 'hoyeste' ? Math.max(n0, value)
+    : last === day ? n0
+    : def.count === 'dager' || last === day - 1 ? n0 + 1
+    : 1;
+  if (daily) secretDayDone.add(key);
+  if (n !== n0 || (daily && last !== day)) secretQ.set.run(playerId, id, n, day);
+  if (n >= def.goal) awardSecret(market, playerId, id, t);
+}
+
+function awardSecret(market: MarketRow, playerId: number, id: string, t: number) {
+  const def = SECRET_BY_ID[id];
+  if (!stickerQ.give.run(market.id, playerId, id, t).changes) return;
+  event(market, playerId, t, `🌟 Hemmelig glansbilde i Glansboka: ${def.emoji} ${def.name}! ${def.how}.${def.bonus ? ` Bonus: ${def.bonus}.` : ''}`);
+}
+
+/** Har eieren av boden det hemmelige bildet (og dermed bonusen)? */
+const hasSecret = (playerId: number | null | undefined, id: string) => !!playerId && hasSticker(playerId, id);
+
+/** Butikkrabatten fra et hemmelig glansbilde (0 uten bildet). */
+function storeDiscount(playerId: number, store: string): number {
+  const id = STORE_SECRET[store];
+  if (!id || !hasSticker(playerId, id)) return 0;
+  return store === KLAS.id ? SECRET_BONUS.klas : store === DEKORINGEN.id ? SECRET_BONUS.dekoringen : SECRET_BONUS.grocery;
+}
+
+/** Bruker frikortet fra «Kjent ansikt», hvis spilleren har det og ikke har brukt det. True hvis det ble brukt nå. */
+function useFreePass(playerId: number | null): boolean {
+  if (!playerId || !hasSticker(playerId, 'h_kjent_ansikt')) return false;
+  return secretQ.use.run(playerId, 'h_kjent_ansikt').changes > 0;
+}
+
+const STORE_BAGS = new Set(STORES.map((s) => s.bag));
+
+/**
+ * Hver time: de hemmelige bildene som kan leses av det som står i databasen (også fra før bildene fantes):
+ * handler i butikkene, fullførte historier, madrassen, og det som står ved boden akkurat nå.
+ */
+export function secretSweep(market: MarketRow, t: number) {
+  for (const r of all<{ owner_id: number; store: string; n: number }>(secretQ.shops, market.id)) {
+    const id = STORE_SECRET[r.store];
+    if (id) secretCount(market, r.owner_id, id, t, r.n);
+  }
+  for (const r of all<{ owner_id: number; n: number }>(secretQ.stories, market.id)) {
+    secretCount(market, r.owner_id, 'h_laerling', t, r.n);
+    secretCount(market, r.owner_id, 'h_forteller', t, r.n);
+  }
+  for (const r of all<{ player_id: number; balance: number }>(secretQ.madrass, market.id)) secretCount(market, r.player_id, 'h_madrass', t, r.balance);
+  const backpack = ITEM_TYPES[BACKPACK] as { inner: GridSize };
+  for (const s of all<StallRow>(db.prepare('SELECT * FROM stalls WHERE market_id = ? AND owner_id IS NOT NULL'), market.id)) {
+    const items = itemsOf(s.id);
+    const here = items.filter((i) => i.place !== 'trash' && !isTrashed(items, i) && !isUndelivered(items, i));
+    secretCount(market, s.owner_id, 'h_poseberget', t, here.filter((i) => STORE_BAGS.has(i.typeId)).length);
+    for (const bp of here.filter((i) => i.typeId === BACKPACK)) {
+      const used = items.filter((i) => i.place === 'box' && i.boxId === bp.id).reduce((n, i) => n + ITEM_TYPES[i.typeId].size.w * ITEM_TYPES[i.typeId].size.h, 0);
+      if (used >= BACKPACK_FULL * backpack.inner.cols * backpack.inner.rows) secretCount(market, s.owner_id, 'h_pakkesel', t);
+    }
+    if (Object.keys(decorOf(s)).length >= DECOR_SLOTS.length) secretCount(market, s.owner_id, 'h_juleglans', t);
+    secretCount(market, s.owner_id, 'h_samlebaand', t, here.filter((i) => i.kettle?.on || i.folder?.on || i.maker?.on).length);
+  }
+}
+
+/** «Julestemning»: musikken virker litt sterkere (bare det som hjelper; lei kunder blir ikke mer lei). */
+const secretMusic = (playerId: number | null, boost: number) => (boost > 1 && hasSecret(playerId, 'h_julestemning') ? 1 + (boost - 1) * SECRET_BONUS.music : boost);
+
+/** Pynten på boden, med «Juleglans» (pynten virker litt sterkere). */
+function stallDecorBoost(s: StallRow, ctx: Parameters<typeof decorBoost>[1]) {
+  const b = decorBoost(Object.values(decorOf(s)), ctx);
+  if (!hasSecret(s.owner_id, 'h_juleglans')) return b;
+  const f = SECRET_BONUS.decor;
+  const scale = (m: Partial<Record<Category, number>>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, (v ?? 0) * f])) as Partial<Record<Category, number>>;
+  return { crowd: b.crowd * f, sales: scale(b.sales), price: scale(b.price) };
+}
+
+/** Bodeierhåndboka: nettleseren sier fra når du har åpnet alle sidene du har. */
+export function readWholeHandbook(player: PlayerRow) {
+  const market = marketOf(player);
+  secretCount(market, player.id, 'h_bokorm', nowFor(market));
+}
+
 /** Gir spilleren glansbildet (ett av hvert). True hvis det er nytt. */
 export function awardSticker(market: MarketRow, playerId: number, id: string, t: number): boolean {
   const def = STICKER_BY_ID[id];
@@ -3247,6 +3374,10 @@ function glansbokOf(playerId: number): GlansbokView {
   for (const s of STICKERS) {
     const n = (s.kind === 'made' ? made : sold).get(s.id) ?? 0;
     if (n > 0) progress[s.id] = Math.min(n, s.goal);
+  }
+  for (const r of all<{ secret_id: string; n: number }>(secretQ.of, playerId)) {
+    const def = SECRET_BY_ID[r.secret_id];
+    if (def && r.n > 0) progress[def.id] = Math.min(r.n, def.goal);
   }
   return { got, progress };
 }
@@ -4312,15 +4443,19 @@ export function placeOrder(player: PlayerRow, storeId: string, lines: { typeId: 
   const trip = mode === 'car' ? planTrip(market, myStall(player), held, store.id, clean, t) : null;
   const bags = trip ? trip.plan.bags : packBags(clean);
   const { shipping, coupon: shipCoupon } = trip ? { shipping: 0, coupon: null } : shippingFor(player, held, express ? 'express' : 'standard', t, useShipCoupon);
-  const total = goods + bags.length * BAG_PRICE + shipping;
+  // De hemmelige glansbildene KIWI-kortet, Fast kunde på REMA og Litt Extra: litt rabatt på varene.
+  const loyalty = Math.round(goods * storeDiscount(player.id, store.id));
+  const total = goods - loyalty + bags.length * BAG_PRICE + shipping;
   // Rabattkuponger (gyldige i dag, for denne butikken): den beste per vare, gjelder hele linja.
+  // «Avisleseren» får litt ekstra på kupongene.
+  const couponExtra = hasSecret(player.id, 'h_avisleser') ? SECRET_BONUS.couponExtra : 0;
   const usable = (i: Item) => !isTrashed(held, i) && !isUndelivered(held, i);
   const coupons: { item: Item; saved: number }[] = [];
   for (const l of clean) {
     const best = held
       .filter((i) => i.coupon && usable(i) && i.coupon.store === store.id && i.coupon.productId === l.typeId && couponValid(i.coupon, day))
       .sort((a, b) => b.coupon!.pct - a.coupon!.pct)[0];
-    if (best) coupons.push({ item: best, saved: Math.round((lineSum.get(l.typeId)! * best.coupon!.pct) / 100) });
+    if (best) coupons.push({ item: best, saved: Math.round((lineSum.get(l.typeId)! * (best.coupon!.pct + couponExtra)) / 100) });
   }
   const couponSaved = coupons.reduce((n, c) => n + c.saved, 0);
   const afterCoupons = total - couponSaved;
@@ -4770,7 +4905,7 @@ function turboHour(market: MarketRow, s: StallRow, t: number, gridDown: boolean)
     const mod = moduleWith(items, m, 'turbo');
     if (!mod || machineWaiting(items, m)) continue;
     if (machineSource(power, items, m, gridDown) !== 'grid') continue;
-    if (Math.random() < TURBO.blow[mod.grade - 1]) blowFuse(market, s, t, `${m.typeId}:${m.id}`, 'Turbomodulen trakk for mye');
+    if (Math.random() < TURBO.blow[mod.grade - 1] * (hasSecret(s.owner_id, 'h_i_morket') ? SECRET_BONUS.fuse : 1)) blowFuse(market, s, t, `${m.typeId}:${m.id}`, 'Turbomodulen trakk for mye');
   }
 }
 
@@ -4958,13 +5093,16 @@ function musicHour(market: MarketRow, s: StallRow, t: number): { boost: number; 
   const { state, hours } = afterHour(m.player, { item: m.tapeItem, tape: m.tape }, day);
   saveState(m.player.id, state);
   if (hours === 6) event(market, s.owner_id, t, `📼 «${m.tape.pirate ? 'Blandebåndet' : m.tape.title}» har gått i seks timer nå. Kundene begynner å nynne irritert – bytt kassett.`);
-  if (Math.random() < (m.tape.pirate ? EAT_CHANCE.pirate : EAT_CHANCE.tape)) {
+  secretCount(market, s.owner_id, 'h_julestemning', t - HOUR / 2); // julemusikk dag etter dag
+  const eat = (m.tape.pirate ? EAT_CHANCE.pirate : EAT_CHANCE.tape) * (hasSecret(s.owner_id, 'h_bandsalat') ? SECRET_BONUS.tapeEat : 1);
+  if (Math.random() < eat) {
     db.prepare('UPDATE items SET type_id = ? WHERE id = ?').run(TAPE_SALAD, m.tapeItem.id);
     event(market, s.owner_id, t, `📼 ${m.player.typeId === CASSETTE_PLAYER.id ? 'Kassettspilleren' : 'Boomboxen'} spiste båndet! «${m.tape.name}» ble til båndsalat.`);
+    secretCount(market, s.owner_id, 'h_bandsalat', t);
   }
   const parts = osloParts(t);
   const december = parts.month === 12 ? parts.day : 0;
-  return { boost: musicBoost({ speakers: m.speakers, pirate: !!m.tape.pirate, hours }, december), speakers: m.speakers };
+  return { boost: secretMusic(s.owner_id, musicBoost({ speakers: m.speakers, pirate: !!m.tape.pirate, hours }, december)), speakers: m.speakers };
 }
 
 // ---------- Posebretteren ----------
@@ -5163,11 +5301,16 @@ function cookOne(market: MarketRow, s: StallRow, t: number, items: Item[], k: It
     plan = { recipe: plan.recipe, burn: false };
     event(market, s.owner_id, t, `🌡️ Termostaten skrudde ned varmen i kjelen i tide (${plan.recipe.name.toLowerCase()} skal stå på ${plan.recipe.level}).`);
   }
+  // Det hemmelige glansbildet «Svidd igjen»: av og til rekker du å skru ned selv.
+  if (plan.burn && hasSecret(s.owner_id, 'h_svidd') && Math.random() < SECRET_BONUS.burnSave) {
+    plan = { recipe: plan.recipe, burn: false };
+    event(market, s.owner_id, t, `🔥 Du kjente lukta i tide og skrudde ned varmen (${plan.recipe.name.toLowerCase()} skal stå på ${plan.recipe.level}).`);
+  }
 
   // Det som kommer ut: oppskriftens varer, eller én svidd klump.
   const outputs: [string, number][] = plan.burn ? [[BURNT, 1]] : Object.entries(plan.recipe.outputs);
-  // Glansbildet for varen: sjanse for én ekstra (bare hvis det er plass).
-  const roll = plan.burn ? null : extraRoll(s.owner_id, outputs[0][0], 0);
+  // Glansbildet for varen (og «Kjøkkensjef»): sjanse for én ekstra (bare hvis det er plass).
+  const roll = plan.burn ? null : extraRoll(s.owner_id, outputs[0][0], hasSecret(s.owner_id, 'h_kjokkensjef') ? SECRET_BONUS.kettleExtra : 0);
   // Finn plass i ferdig-rutenettet før vi bruker opp noe.
   const withExtra = roll && outputSpots(items, streetOf(s.id), k, KETTLE.output, outputs.map(([id, n], i): [string, number] => [id, i === 0 ? n + 1 : n]));
   const spots = withExtra || outputSpots(items, streetOf(s.id), k, KETTLE.output, outputs);
@@ -5188,7 +5331,9 @@ function cookOne(market: MarketRow, s: StallRow, t: number, items: Item[], k: It
     event(market, s.owner_id, t, `🔥 Det lukter svidd! ${plan.recipe.name} på for høy varme ble til en svidd klump.`);
     const used = Object.entries(plan.recipe.inputs).flatMap(([id, n]) => Array<string>(n).fill(id));
     insurancePayout(market, s, t, 'svidd', insuredValue(s.id, used), 'råvarene i den svidde kjelen');
+    secretCount(market, s.owner_id, 'h_svidd', t);
   } else {
+    secretCount(market, s.owner_id, 'h_kjokkensjef', t);
     const made = outputs
       .map(([id, n], i) => `${n + (extra && i === 0 ? 1 : 0)} ${ITEM_TYPES[id].emoji} ${ITEM_TYPES[id].name.toLowerCase()}`)
       .join(', ');
@@ -5557,6 +5702,8 @@ export function fetchPaper(player: PlayerRow) {
     const spot = findStorageSpot(items.filter((i) => i.id !== paper.id), streetOf(stall.id), NEWSPAPER.id);
     if (!spot) throw new GameError('Det er ikke plass til avisa under disken.');
     q.moveItem.run(spot.place, spot.boxId, spot.x, spot.y, paper.id);
+    const market = marketOf(player);
+    secretCount(market, player.id, 'h_avisleser', nowFor(market)); // én gang per dag
   });
 }
 
@@ -5794,6 +5941,7 @@ export function answerGunn(player: PlayerRow, visitId: string, accept: boolean) 
         q.setState.run(JSON.stringify({ recipe: GUNN.recipe }), id);
       }
       const line = '«Her! Den gamle hostesafta til mannen min, Gud bevare ham. Den er god for halsen, vennen. Men bare om kvelden, altså.»';
+      secretCount(market, player.id, 'h_bestemor', t);
       event(market, player.id, t, `👵 Du ga Bestemor Gunn oppskriften på «${given?.name ?? 'noe'}». ${line} 📜 Den hemmelige oppskriften på «Bestemors hostesaft» ligger ved boden.`);
       return { accepted: true, lucky: true, line };
     }
@@ -5806,6 +5954,7 @@ export function answerGunn(player: PlayerRow, visitId: string, accept: boolean) 
     }
     const line = '«Å nei, jeg finner den ikke! Men ta disse kupongene, da. Jeg klipper alltid for mange.»';
     const what = GUNN.coupons.map((id) => ITEM_TYPES[id]?.name.toLowerCase() ?? id).join(', ');
+    secretCount(market, player.id, 'h_bestemor', t);
     event(market, player.id, t, `👵 Du ga Bestemor Gunn oppskriften på «${given?.name ?? 'noe'}». ${line} 🎟️ ${GUNN.coupons.length} gullkuponger (${GUNN.couponPct} % på ${what}, gyldige til julaften) ligger ved boden.`);
     return { accepted: true, lucky: false, line };
   });
@@ -6117,7 +6266,7 @@ export function sellToRegular(player: PlayerRow, visitId: string, productId: str
       if (!HAGGLE_STEPS.includes(offer)) throw new GameError('Ugyldig avslag eller påslag.');
       pct = offer;
       amount = hagglePrice(price, pct);
-      chance = regularChance(c, pct, amount, stall.reputation);
+      chance = regularChance(c, pct, amount, stall.reputation, hasSecret(stall.owner_id, 'h_laerling') ? SECRET_BONUS.regularYes : 0);
     }
     db.prepare('INSERT INTO leads_used (stall_id, lead) VALUES (?, ?)').run(stall.id, here.visitId);
     if (Math.random() >= chance) {
@@ -6131,11 +6280,13 @@ export function sellToRegular(player: PlayerRow, visitId: string, productId: str
     if (!took) throw new GameError(`Det er ingen ${p.name.toLowerCase()} igjen på bordet.`);
     const cash = Math.random() < CASH_SHARE;
     const fee = cash ? 0 : Math.round(amount * PAYMENT_FEE);
-    q.addCash.run(amount - fee, stall.id);
+    // «Fortellerens venn»: stamkundene gir litt i tips (kontant, utenom salget).
+    const tip = hasSecret(stall.owner_id, 'h_forteller') ? Math.round(amount * SECRET_BONUS.regularTip) : 0;
+    q.addCash.run(amount - fee + tip, stall.id);
     const res = q.insertTx.run(market.id, t, 'npc_sale', stall.id, null, p.id, 1, amount);
     const rep = regularReputation(price, amount) + (pct > 0 ? haggleReputation(pct, true) : 0);
     addRep(stall.id, rep);
-    event(market, player.id, t, `😊 ${c.name} kjøpte ${p.emoji} ${p.name.toLowerCase()} for ${amount} kr. ${c.lines?.yes ?? ''}`);
+    event(market, player.id, t, `😊 ${c.name} kjøpte ${p.emoji} ${p.name.toLowerCase()} for ${amount} kr.${tip ? ` (+${tip} kr i tips)` : ''} ${c.lines?.yes ?? ''}`);
     storyProgress(market, stall, c.id, { kind: 'kjop', productId: p.id, raus: amount < price }, t);
     return { sold: true, amount, txId: Number(res.lastInsertRowid), line: c.lines?.yes ?? '' };
   });
@@ -6351,6 +6502,13 @@ function bankMorning(market: MarketRow, t: number) {
       if (interest > 0) {
         addAccount(r.player_id, 'spare', interest);
         event(market, r.player_id, t, `🐷 Renter på sparekontoen: +${interest} kr. Saldo ${r.balance + interest} kr.`);
+      }
+    } else if (r.kind === 'madrass') {
+      // Det hemmelige glansbildet «Madrassmillionær»: madrassen gir litt rente.
+      const interest = hasSecret(r.player_id, 'h_madrass') ? Math.floor(r.balance * SECRET_BONUS.madrass) : 0;
+      if (interest > 0) {
+        addAccount(r.player_id, 'madrass', interest);
+        event(market, r.player_id, t, `🛏️ Renter på madrassen: +${interest} kr. Saldo ${r.balance + interest} kr.`);
       }
     } else if (r.kind === 'jul') {
       if (payout && stall) {
@@ -6769,7 +6927,9 @@ function sendBox(boxId: number, toStall: number, arrives: number) {
 
 /** Selgerens andel etter salgsgebyret. Gebyret går til lotteripotten. */
 function payOut(market: MarketRow, t: number, stall: StallRow, key: string, qty: number, gross: number): number {
-  const pay = Math.round(gross * (1 - FUNNET.saleFee));
+  const fee = Math.max(0, FUNNET.saleFee - (hasSecret(stall.owner_id, 'h_funnet') ? SECRET_BONUS.funnetFee : 0));
+  const pay = Math.round(gross * (1 - fee));
+  secretCount(market, stall.owner_id, 'h_funnet', t);
   q.addCash.run(pay, stall.id);
   if (gross > pay) q.insertTx.run(market.id, t, 'funnet_gebyr', stall.id, null, keyType(key), qty, gross - pay); // til lotteripotten
   return pay;
@@ -7633,10 +7793,14 @@ function dealerBought(stallId: number, day: number): Map<string, number> {
   return out;
 }
 
+/** Fyrens pris til denne spilleren: «Nøkkelsmed» får blanke nøkler til halv pris. */
+const dealerPriceFor = (ownerId: number | null, o: { typeId: string; price: number }) =>
+  o.typeId === BLANK_KEY && hasSecret(ownerId, 'h_nokkelsmed') ? Math.max(1, Math.round(o.price * SECRET_BONUS.keys)) : o.price;
+
 function dealerView(market: MarketRow, s: StallRow, t: number): GameState['me']['dealer'] {
   const day = currentEdition(t).key;
   const bought = dealerBought(s.id, day);
-  const offer = dealerOffer(market.id, day).map((o) => ({ typeId: o.typeId, price: o.price, left: Math.max(0, o.stock - (bought.get(o.typeId) ?? 0)) }));
+  const offer = dealerOffer(market.id, day).map((o) => ({ typeId: o.typeId, price: dealerPriceFor(s.owner_id, o), left: Math.max(0, o.stock - (bought.get(o.typeId) ?? 0)) }));
   const orders = all<DealerOrderRow>(db.prepare('SELECT * FROM dealer_orders WHERE stall_id = ? AND delivered = 0 ORDER BY deliver_at'), s.id).map((o) => ({
     deliverAt: o.deliver_at,
     lines: JSON.parse(o.lines) as Lines,
@@ -7753,7 +7917,7 @@ export function dealerOrder(player: PlayerRow, rawLines: unknown) {
       if (!o || !Number.isInteger(l.qty)) throw new GameError('Det har han ikke i dag.');
       const left = o.stock - (bought.get(l.typeId) ?? 0);
       if (l.qty > left) throw new GameError(`Han har bare ${left} ${ITEM_TYPES[l.typeId].name.toLowerCase()} igjen til deg i dag.`);
-      cost += o.price * l.qty;
+      cost += dealerPriceFor(stall.owner_id, o) * l.qty;
     }
     if (stall.cash < cost) throw new GameError(`Du har ikke nok kontanter. Det blir ${cost} kr.`);
     q.addCash.run(-cost, stall.id);
@@ -8000,9 +8164,21 @@ function inspect(market: MarketRow, t: number, s: StallRow, hour: number) {
   const liquorIllegal = liquor.length > 0 && !licensed;
   const liquorEarly = liquor.length > 0 && licensed && hour < LIQUOR_FROM_HOUR;
   const tampered = fresh.meter_tamper > 0.01;
-  // Mikroplast i søpla: +1 kr per stk til byråkratifondet hver dag resten av spillet.
   const all_ = itemsOf(s.id);
   const plastic = all_.filter((i) => i.typeId === MICROPLASTIC && isTrashed(all_, i)).length;
+  const meterCaught = tampered && hash01('måler-sjekk', market.id, currentEdition(t).key, s.id) < METER_CATCH_CHANCE;
+  const bypassBox = all_.find((i) => fuseboxKind(i.typeId) === 'bypass' && !isTrashed(all_, i) && !isUndelivered(all_, i));
+  const bypassCaught = !!bypassBox && Math.random() < BYPASS_CATCH_CHANCE;
+  const playing = musicAt(market, fresh, t);
+  // Bot (alt unntatt mikroplasten, som går til byråkratifondet).
+  const fined = forged.length > 0 || meterCaught || bypassCaught || liquorIllegal || liquorEarly || shadyFound.length > 0 || !!playing?.tape.pirate;
+  // Frikortet fra det hemmelige glansbildet «Kjent ansikt»: én gang ser han en annen vei.
+  if ((fined || plastic > 0) && useFreePass(s.owner_id)) {
+    event(market, s.owner_id, t, `📋 ${INSPECTOR.name} kikket rundt, så frikortet ditt, sukket og gikk videre. Frikortet er brukt.`);
+    return;
+  }
+  if (fined) secretCount(market, s.owner_id, 'h_kjent_ansikt', t);
+  // Mikroplast i søpla: +1 kr per stk til byråkratifondet hver dag resten av spillet.
   if (plastic > 0) {
     db.prepare('UPDATE stalls SET microplastic = microplastic + ? WHERE id = ?').run(plastic * MICROPLASTIC_FEE, s.id);
     for (const i of all_.filter((i) => i.typeId === MICROPLASTIC && isTrashed(all_, i))) q.deleteItem.run(i.id); // han tar dem med som bevis
@@ -8013,13 +8189,9 @@ function inspect(market: MarketRow, t: number, s: StallRow, hour: number) {
       `📋 ${INSPECTOR.name} fant ${plastic} mikroplast i søppelkassa. Byråkratifondet øker med ${plastic * MICROPLASTIC_FEE} kr per dag – resten av sesongen.`,
     );
   }
-  const meterCaught = tampered && hash01('måler-sjekk', market.id, currentEdition(t).key, s.id) < METER_CATCH_CHANCE;
-  const bypassBox = all_.find((i) => fuseboxKind(i.typeId) === 'bypass' && !isTrashed(all_, i) && !isUndelivered(all_, i));
-  const bypassCaught = !!bypassBox && Math.random() < BYPASS_CATCH_CHANCE;
   if (tampered) db.prepare('UPDATE stalls SET meter_tamper = 0 WHERE id = ?').run(s.id); // sporene er borte etter besøket
   let rep = fresh.reputation;
   // Piratkassett som går i kassettspilleren: han hører det med en gang.
-  const playing = musicAt(market, fresh, t);
   if (playing?.tape.pirate) {
     q.deleteItem.run(playing.tapeItem.id);
     rep = Math.max(0, rep - PIRATE_REP_HIT);
@@ -8150,9 +8322,12 @@ function startOutage(market: MarketRow, t: number, stalls: StallRow[], outage: {
   );
   for (const s of stalls) {
     if (LAYOUT[s.slot_index].street !== outage.street) continue;
+    const chance = FUSE_OUTAGE_CHANCE * (hasSecret(s.owner_id, 'h_i_morket') ? SECRET_BONUS.fuse : 1);
     for (const e of poweredEntries(powerOf(s), itemsOf(s.id)))
-      if (Math.random() < FUSE_OUTAGE_CHANCE) blowFuse(market, s, t, e, 'Strømbruddet');
+      if (Math.random() < chance) blowFuse(market, s, t, e, 'Strømbruddet');
   }
+  // «I mørket»: ett strømbrudd per spiller, selv med flere boder i gata.
+  for (const owner of new Set(stalls.filter((s) => LAYOUT[s.slot_index].street === outage.street).map((s) => s.owner_id))) secretCount(market, owner, 'h_i_morket', t);
   for (const s of stalls) {
     if (LAYOUT[s.slot_index].street !== outage.street) continue;
     const items = itemsOf(s.id);
@@ -8239,6 +8414,7 @@ function processHour(market: MarketRow, hour: number) {
   runLotto(market, t); // julelotteriet: tirsdag og lørdag kl. 18, julaften kl. 11
   if (parts.hour === 0) dailyPrizes(market, t); // premiene for dagen som gikk
   soldStickers(market, t); // glansbildene for innkjøpte varer (solgt nok)
+  secretSweep(market, t); // de hemmelige glansbildene som kan leses av databasen og boden
   if (parts.hour === 8) nightPrize(market, t); // Nattens konge
   expireOrders(market, t); // bestillinger som ikke ble hentet
   returnPressure(market, t); // Stian Strev vil ha pengene tilbake
@@ -8374,7 +8550,7 @@ function musicNow(market: MarketRow, s: StallRow, t: number): { boost: number; s
   const hours = Math.max(1, hoursToday(m.player, { item: m.tapeItem, tape: m.tape }, day));
   const parts = osloParts(t);
   const december = parts.month === 12 ? parts.day : 0;
-  return { boost: musicBoost({ speakers: m.speakers, pirate: !!m.tape.pirate, hours }, december), speakers: m.speakers };
+  return { boost: secretMusic(s.owner_id, musicBoost({ speakers: m.speakers, pirate: !!m.tape.pirate, hours }, december)), speakers: m.speakers };
 }
 
 function sellSlice(market: MarketRow, slice: number) {
@@ -8412,7 +8588,7 @@ function sellSlice(market: MarketRow, slice: number) {
     const serving = servingOf(s);
     servingAt.set(s.id, serving);
     if (serving === 'closed' || serving === 'away') continue;
-    const boost = decorBoost(Object.values(decorOf(s)), { dark: isDarkHour(parts.hour), weather: weather.kind });
+    const boost = stallDecorBoost(s, { dark: isDarkHour(parts.hour), weather: weather.kind });
     boostAt.set(s.id, boost);
     const prices = pricesOf(s.id);
     const counts = new Map<string, Shelf>();
@@ -8472,6 +8648,7 @@ function sellSlice(market: MarketRow, slice: number) {
     // Lys på boden etter mørkets frembrudd (sjekkes én gang per bod og runde).
     const running = runningDevices(s, itemsOf(s.id));
     const lit = parts.hour >= DARK_FROM && !dark(s) && running.some((d) => d.light) ? LIGHT_BOOST : 1;
+    if (lit > 1) secretCount(market, s.owner_id, 'h_lysfest', t); // én gang per kveld
     // Terrassevarmeren (fra Statistisk Lokal Byrå): flere kunder når det er kaldt eller snør.
     const patio = !dark(s) && (PATIO_WEATHER as readonly string[]).includes(weather.kind) && running.some((d) => d.id === 'terrassevarmer') ? PATIO_BOOST : 1;
     // Selger i finlandshette: kundene blir skremt.

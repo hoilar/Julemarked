@@ -193,6 +193,9 @@ db.exec('CREATE TABLE IF NOT EXISTS prizes (market_id INTEGER NOT NULL, player_i
 // Glansboka (shared/glansbok.ts): bildene spilleren har (ett av hvert), og vellykkede omganger per vare spilleren har laget.
 db.exec('CREATE TABLE IF NOT EXISTS stickers (market_id INTEGER NOT NULL, player_id INTEGER NOT NULL, sticker_id TEXT NOT NULL, got_at INTEGER NOT NULL, PRIMARY KEY (player_id, sticker_id))');
 db.exec('CREATE TABLE IF NOT EXISTS sticker_made (player_id INTEGER NOT NULL, product_id TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player_id, product_id))');
+// De hemmelige glansbildene (shared/hemmelige.ts): hvor langt spilleren har kommet, og siste dag det ble telt
+// (for «dager» og «på rad»). used = frikortet fra «Kjent ansikt» er brukt.
+db.exec('CREATE TABLE IF NOT EXISTS secret_counts (player_id INTEGER NOT NULL, secret_id TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, last_day INTEGER, used INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player_id, secret_id))');
 // Kunder du har solgt til selv (eller som sa nei), så samme kunde ikke kan brukes to ganger.
 // Bestillinger hos Fyren bak containeren: leveres i søppelkassa kl. 04. lines = JSON [{typeId, qty}] som ikke er levert ennå.
 // Det du selger til Fyren: han henter qty stk av type_id i søppelkassa ved pickup_at og betaler price per stk.

@@ -2653,6 +2653,10 @@ body.night .device-spot:not(.on) { filter: brightness(0.8) drop-shadow(0 0.3cqw 
 .glans-name { max-width: 90px; font-family: Georgia, serif; font-size: 0.74rem; font-weight: 700; line-height: 1.1; color: #3b2a1a; }
 .glans-slot.empty .glans-name { color: #9a7a55; font-weight: 400; }
 .glans-slot small { font-size: 0.66rem; color: #8a6a4a; }
+/* De hemmelige bildene bakerst: hintet står i kursiv under «???», og silhuetten er mørkere enn de vanlige. */
+.glans-slot.secret small.glans-hint { max-width: 92px; font-style: italic; line-height: 1.1; text-align: center; }
+.glans-slot.secret.empty .glans-emoji { filter: brightness(0) invert(0.45) sepia(0.6) opacity(0.6); }
+.glans-page.secret h3 { color: #3b2a1a; }
 .glans-new { position: absolute; top: 2px; right: -8px; z-index: 1; width: 44px; height: 22px; padding-left: 9px; background: url('/art/glansbok/ny.png') center / 100% no-repeat; image-rendering: pixelated; color: #3a0c0d; font-size: 0.68rem; line-height: 22px; text-align: center; transform: rotate(6deg); }
 .glans-nav { display: flex; align-items: center; gap: 1.2rem; color: #f3e4c4; font-family: Georgia, serif; font-size: 0.95rem; }
 .glans-arrow { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 0; background: url('/art/glansbok/pil.png') center / 100% no-repeat; box-shadow: none; image-rendering: pixelated; }

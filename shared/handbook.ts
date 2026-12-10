@@ -644,7 +644,7 @@ export const HANDBOOK: HandbookPage[] = [
     emoji: '🌟',
     secret: true,
     hint: 'Noe å samle på …',
-    unlock: [/^🌟 Nytt glansbilde/],
+    unlock: [/^🌟 (Nytt|Hemmelig) glansbilde/],
     body: [
       'Glansboka ligger på telefonen. Den har plass til ett glansbilde for hver vare på markedet, og du får bare ett av hvert.',
       `- Varer du lager i kjelen eller en maskin: ${GLANSBOK.madeGoal} vellykkede omganger gir bildet. Det gir ${Math.round(GLANSBOK.extraChance * 100)} % sjanse for én ekstra hver omgang.`,
@@ -653,6 +653,7 @@ export const HANDBOOK: HandbookPage[] = [
       '- Bildene for hemmelige oppskrifter står som ??? til du har laget dem én gang.',
       `- Fyller du en hel kategori, får du ${Math.round((GLANSBOK.categoryBoost - 1) * 100)} % flere kunder på alt i den kategorien.`,
       `- Fyller du hele boka, får du ${Math.round((GLANSBOK.bookBoost - 1) * 100)} % flere kunder på alle varer og premien «Glanssamler» til premiehylla.`,
+      '- Bakerst i boka er det hemmelige bilder. De gis for ting du gjør på markedet, ikke for varer, og du ser bare et lite hint til du har fått dem. Noen gir en liten bonus, andre bare æren. De teller ikke mot full bok.',
     ],
   },
   {

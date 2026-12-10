@@ -131,6 +131,7 @@ import { DUMP_FINE, INSPECTOR, THIEF_REWARD, WRONG_TIP_FACTOR } from '../shared/
 import { RECIPES } from '../shared/recipes.ts';
 import { CATEGORIES, CATEGORY_BY_ID, categoryLabel } from '../shared/categories.ts';
 import { GLANSBOK, STICKERS, STICKER_BY_ID, bookFull, fullCategories, pct, stickerBonus, stickerGoal } from '../shared/glansbok.ts';
+import { SECRETS, SECRET_BONUS, SECRET_BY_ID, STORE_SECRET } from '../shared/hemmelige.ts';
 import { LICENSE_BAN_DAYS, LICENSE_PRICE, LIQUOR_FROM_HOUR, isAlcohol } from '../shared/liquor.ts';
 import { COUNTER_SORTS } from '../shared/countersort.ts';
 import { GLAZES, GLAZE_PER_BOX, SMULTRING } from '../shared/fryer.ts';
@@ -248,6 +249,7 @@ let funnetLinkPending = location.hash.startsWith('#funnet/');
 let chatToastFrom = -1; // nyeste chatmelding vi har varslet om (-1 = ikke satt ennå)
 const chatReadSent = new Map<string, number>(); // det vi alt har sagt fra til serveren at er lest
 let handbookAt: string | null = null; // siden du leser i Bodeierhåndboka (null = innholdsfortegnelsen)
+let handbookAllSent = false; // har sagt fra til serveren at hele håndboka er lest (denne økten)
 let handbookSeen: string[] = (() => {
   try {
     return JSON.parse(localStorage.getItem('jm_handbook_seen') ?? '[]');
@@ -1134,7 +1136,7 @@ function funnetMine(s: GameState, black: boolean): string {
     <ul class="funnet-mine">${sales}${orders}${sales || orders ? '' : '<li class="muted">Ingen ennå.</li>'}</ul>
     <div class="cust-kicker">Mine teipede kartonger</div>
     <ul class="funnet-mine">${boxes || `<li class="muted">Ingen. Legg like varer i en pappkartong og teip den igjen (📦 i kartongvinduet), så legger du den ut uten gebyr.${hasTool(s, TAPE) ? '' : ' Pakketeip får du hos Klas Olsen.'}</li>`}</ul>
-    <p class="muted funnet-help">Selger du, sender Funnet varene med posten i teipet kartong, og du får prisen minus ${Math.round(FUNNET.saleFee * 100)} %, som går til potten i julelotteriet. Står det «Hjemmelaget» på noe, er det kjøperens sak å sjekke med forstørrelsesglass.${black ? ' Det som skjer på svartebørsen, blir på svartebørsen.' : ''}</p>`;
+    <p class="muted funnet-help">Selger du, sender Funnet varene med posten i teipet kartong, og du får prisen minus ${Math.round((FUNNET.saleFee - (hasGlans(s, 'h_funnet') ? SECRET_BONUS.funnetFee : 0)) * 100)} %, som går til potten i julelotteriet. Står det «Hjemmelaget» på noe, er det kjøperens sak å sjekke med forstørrelsesglass.${black ? ' Det som skjer på svartebørsen, blir på svartebørsen.' : ''}</p>`;
 }
 
 /** Lenke til en ordre (#funnet/k12 eller #funnet/s5): åpner riktig marked og vare, og markerer ordren. */
@@ -1521,12 +1523,19 @@ const handbookUnlocked = (s: GameState) => new Set(s.handbook ?? []);
 
 /** Glansbilder per side; en kategori kan gå over flere sider. To sider er ett oppslag. */
 const GLANS_PER_PAGE = 6;
-const GLANS_PAGES: { category: Category; ids: string[] }[] = CATEGORIES.flatMap((c) => {
-  const ids = STICKERS.filter((x) => x.category === c.id).map((x) => x.id);
-  const pages: { category: Category; ids: string[] }[] = [];
-  for (let i = 0; i < ids.length; i += GLANS_PER_PAGE) pages.push({ category: c.id, ids: ids.slice(i, i + GLANS_PER_PAGE) });
+/** En side i boka: en kategori, eller de hemmelige bildene bakerst (category = null). null = blank side. */
+type GlansPage = { category: Category | null; ids: string[] } | null;
+const GLANS_PAGES: GlansPage[] = (() => {
+  const pages: GlansPage[] = CATEGORIES.flatMap((c) => {
+    const ids = STICKERS.filter((x) => x.category === c.id).map((x) => x.id);
+    const out: GlansPage[] = [];
+    for (let i = 0; i < ids.length; i += GLANS_PER_PAGE) out.push({ category: c.id, ids: ids.slice(i, i + GLANS_PER_PAGE) });
+    return out;
+  });
+  if (pages.length % 2) pages.push(null); // de hemmelige begynner på et nytt oppslag
+  for (let i = 0; i < SECRETS.length; i += GLANS_PER_PAGE) pages.push({ category: null, ids: SECRETS.slice(i, i + GLANS_PER_PAGE).map((x) => x.id) });
   return pages;
-});
+})();
 const GLANS_SPREADS = Math.ceil(GLANS_PAGES.length / 2);
 let glansSpread = 0;
 let glansFresh = new Set<string>(); // nye bilder siden sist boka var åpen (får «Ny!» mens den er åpen)
@@ -1547,12 +1556,31 @@ function openGlansbok(s: GameState) {
   glansFresh = new Set(got.filter((id) => !glansSeen.includes(id)));
   glansSeen = got;
   localStorage.setItem('jm_glans_seen', JSON.stringify(glansSeen));
-  const first = GLANS_PAGES.findIndex((p) => p.ids.some((id) => glansFresh.has(id)));
+  const first = GLANS_PAGES.findIndex((p) => p?.ids.some((id) => glansFresh.has(id)));
   if (first >= 0) glansSpread = Math.floor(first / 2);
   modal = { kind: 'glansbok' };
 }
 
+/** Et hemmelig glansbilde: silhuett, «???» og hintet til du har det. */
+function glansSecret(s: GameState, id: string): string {
+  const def = SECRET_BY_ID[id];
+  const book = s.glansbok ?? { got: {}, progress: {} };
+  const got = id in book.got;
+  const n = book.progress[id] ?? 0;
+  const pic = def.image ? `<img src="${spill(def.image)}" alt="">` : `<span class="glans-emoji">${def.emoji}</span>`;
+  const tip = got ? `${def.name}: ${def.how}.${def.bonus ? ` Bonus: ${def.bonus}.` : ' Bare æren.'}` : `Hint: ${def.hint}`;
+  // Fremdriften vises bare der det er noe å telle mot (ikke for ja/nei-bildene).
+  const shown = !got && def.goal > 1 && n > 0 ? `<small>${n} / ${def.goal}${def.id === 'h_madrass' ? ' kr' : ''}</small>` : '';
+  return `<div class="glans-slot secret ${got ? 'got' : 'empty'}" title="${esc(tip)}">
+    ${glansFresh.has(id) ? '<b class="glans-new">Ny!</b>' : ''}
+    <div class="glans-pic">${pic}</div>
+    <div class="glans-name">${esc(got ? def.name : '???')}</div>
+    ${got ? '' : `<small class="glans-hint">${esc(def.hint)}</small>`}${shown}
+  </div>`;
+}
+
 function glansSticker(s: GameState, id: string): string {
+  if (SECRET_BY_ID[id]) return glansSecret(s, id);
   const def = STICKER_BY_ID[id];
   const t = ITEM_TYPES[id];
   const book = s.glansbok ?? { got: {}, progress: {} };
@@ -1575,11 +1603,12 @@ function glansSticker(s: GameState, id: string): string {
 function glansPage(s: GameState, i: number, side: 'left' | 'right'): string {
   const p = GLANS_PAGES[i];
   if (!p) return `<div class="glans-page ${side}"></div>`;
-  const cont = i > 0 && GLANS_PAGES[i - 1].category === p.category;
-  const full = fullCategories(new Set(Object.keys(s.glansbok?.got ?? {}))).has(p.category);
-  const done = full ? `<span class="glans-full" title="Alle bildene i kategorien: ${pct(GLANSBOK.categoryBoost)} % flere kunder på alt i ${esc(CATEGORY_BY_ID[p.category].label.toLowerCase())}.">Full · +${pct(GLANSBOK.categoryBoost)} %</span>` : '';
-  return `<div class="glans-page ${side} ${full ? 'full' : ''}">
-    <h3>${esc(categoryLabel(p.category))}${cont ? ' <small>(forts.)</small>' : ''}${done}</h3>
+  const cont = i > 0 && GLANS_PAGES[i - 1]?.category === p.category;
+  const full = p.category !== null && fullCategories(new Set(Object.keys(s.glansbok?.got ?? {}))).has(p.category);
+  const done = full && p.category ? `<span class="glans-full" title="Alle bildene i kategorien: ${pct(GLANSBOK.categoryBoost)} % flere kunder på alt i ${esc(CATEGORY_BY_ID[p.category].label.toLowerCase())}.">Full · +${pct(GLANSBOK.categoryBoost)} %</span>` : '';
+  const title = p.category ? categoryLabel(p.category) : '🔒 Hemmelige';
+  return `<div class="glans-page ${side} ${full ? 'full' : ''} ${p.category ? '' : 'secret'}">
+    <h3>${esc(title)}${cont ? ' <small>(forts.)</small>' : ''}${done}</h3>
     <div class="glans-grid">${p.ids.map((id) => glansSticker(s, id)).join('')}</div>
     <div class="glans-folio">${i + 1}</div>
   </div>`;
@@ -1587,17 +1616,18 @@ function glansPage(s: GameState, i: number, side: 'left' | 'right'): string {
 
 function glansbokView(s: GameState): string {
   const gotSet = new Set(Object.keys(s.glansbok?.got ?? {}));
-  const got = gotSet.size;
+  const got = STICKERS.filter((x) => gotSet.has(x.id)).length;
+  const secrets = SECRETS.filter((x) => gotSet.has(x.id)).length;
   const i = Math.min(glansSpread, GLANS_SPREADS - 1) * 2;
   return `<div class="glans">
-    <div class="glans-banner">Glansboka<small>${bookFull(gotSet) ? `Full bok! +${pct(GLANSBOK.bookBoost)} % på alle varer` : `${got} av ${STICKERS.length} bilder`}</small></div>
+    <div class="glans-banner">Glansboka<small>${bookFull(gotSet) ? `Full bok! +${pct(GLANSBOK.bookBoost)} % på alle varer` : `${got} av ${STICKERS.length} bilder`}${secrets ? ` · ${secrets} av ${SECRETS.length} hemmelige` : ''}</small></div>
     <div class="glans-book">${glansPage(s, i, 'left')}${glansPage(s, i + 1, 'right')}</div>
     <div class="glans-nav">
       <button class="glans-arrow" data-action="glans-page" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Forrige oppslag"></button>
       <span>Oppslag ${i / 2 + 1} av ${GLANS_SPREADS}</span>
       <button class="glans-arrow" data-action="glans-page" data-dir="1" ${i / 2 + 1 >= GLANS_SPREADS ? 'disabled' : ''} aria-label="Neste oppslag"></button>
     </div>
-    <p class="glans-help">Kjelen i hjørnet betyr at du må lage varen i kjelen eller en maskin, mynten at du må selge den til kunder. Målet står under hvert bilde. Hvert bilde gir en liten bonus på akkurat den varen. Full kategori gir ${pct(GLANSBOK.categoryBoost)} % flere kunder på alt i kategorien, og full bok ${pct(GLANSBOK.bookBoost)} % på alle varer og en premie. Hold musa over et bilde for å se hva det gir.</p>
+    <p class="glans-help">Kjelen i hjørnet betyr at du må lage varen i kjelen eller en maskin, mynten at du må selge den til kunder. Målet står under hvert bilde. Hvert bilde gir en liten bonus på akkurat den varen. Full kategori gir ${pct(GLANSBOK.categoryBoost)} % flere kunder på alt i kategorien, og full bok ${pct(GLANSBOK.bookBoost)} % på alle varer og en premie. Bakerst er de hemmelige bildene: du ser bare et hint til du har fått dem, og de teller ikke mot full bok. Hold musa over et bilde for å se hva det gir.</p>
   </div>`;
 }
 
@@ -4619,6 +4649,19 @@ let shipMode: 'standard' | 'express' | 'car' = 'standard';
 let useCards = true; // trekk gavekort i kassen
 let useShipCoupon = true; // bruk fraktkupongen (gratis levering) hvis du har en
 
+/** Har du dette glansbildet (vanlig eller hemmelig)? */
+const hasGlans = (s: GameState, id: string) => id in (s.glansbok?.got ?? {});
+
+/** Butikkrabatten fra et hemmelig glansbilde (som storeDiscount på serveren). */
+function glansDiscount(s: GameState, store: string): number {
+  const id = STORE_SECRET[store];
+  if (!id || !hasGlans(s, id)) return 0;
+  return store === KLAS.id ? SECRET_BONUS.klas : store === DEKORINGEN.id ? SECRET_BONUS.dekoringen : SECRET_BONUS.grocery;
+}
+
+/** Linja i handlekurven for rabatten fra et hemmelig glansbilde. */
+const loyaltyLine = (pct: number, saved: number) => (saved > 0 ? `<li class="cart-coupon"><span>🌟 Glansbilde ${Math.round(pct * 100)} %</span><span>−${kr(saved)}</span></li>` : '');
+
 /** Beste gyldige kupong du har for en vare i en butikk i dag. */
 function bestCoupon(s: GameState, storeId: string, typeId: string) {
   const day = s.paper?.edition ?? 0;
@@ -4685,7 +4728,11 @@ function carShopView(s: GameState): string {
 /** Leveringsmåtene (nettbutikkene og Klas Olsen): standard, ekspress eller hent selv med bilen. */
 function shipChoice(s: GameState, car = true): { html: string; cost: number; label: string } {
   const freeUntil = s.me.freeExpressUntil;
-  const expressCost = expressPrice(freeUntil !== null);
+  // «Poseberget»: frakten koster litt mindre (som serveren, shippingFor).
+  const shipOff = hasGlans(s, 'h_poseberget') ? SECRET_BONUS.shippingOff : 0;
+  const expressFull = expressPrice(freeUntil !== null);
+  const expressCost = expressFull > 0 ? Math.max(0, expressFull - shipOff) : 0;
+  const standardCost = Math.max(0, SHIPPING.standard - shipOff);
   const myCar = car ? s.me.items.find((i) => i.place === 'car') : undefined;
   const carSpec = myCar ? CAR_BY_ID[myCar.typeId] : undefined;
   const fuelCost = carSpec ? tripFuelCost(carSpec, s.me.car.fuelPrice) : 0;
@@ -4695,10 +4742,10 @@ function shipChoice(s: GameState, car = true): { html: string; cost: number; lab
   const standardWhen = `kl. ${formatClock(osloParts(arrivesAt(s.clock.gameTime, false))).replace(/^.* kl\. /, '')}`;
   // Fraktkupongen fra postkassa gjør én levering gratis (ikke når ekspressen alt er gratis).
   const coupon = s.me.items.some((i) => i.typeId === SHIP_COUPON && i.place !== 'trash');
-  const base = shipMode === 'car' ? 0 : express ? expressCost : SHIPPING.standard;
+  const base = shipMode === 'car' ? 0 : express ? expressCost : standardCost;
   const couponOn = coupon && useShipCoupon && base > 0;
   const html = `<div class="ship-choice">
-         <label><input type="radio" name="ship" data-action="ship" data-express="0" ${shipMode === 'standard' ? 'checked' : ''}> Standard ${kr(SHIPPING.standard)} – ${standardWhen} (hver hele time)</label>
+         <label><input type="radio" name="ship" data-action="ship" data-express="0" ${shipMode === 'standard' ? 'checked' : ''}> Standard ${kr(standardCost)} – ${standardWhen} (hver hele time)</label>
          <label><input type="radio" name="ship" data-action="ship" data-express="1" ${express ? 'checked' : ''}> Ekspress ${expressCost ? kr(expressCost) : `<b>GRATIS</b> til ${esc(formatClock(osloParts(freeUntil!)))}`} – om ${EXPRESS_MINUTES} min</label>
          ${carSpec ? `<label class="${s.me.car.trip ? 'muted' : ''}" title="${esc(carSpec.name)}: ${carSpec.fuel === 'bensin' ? `${kr(fuelCost)} i bensin` : '1 fulladet batteri'}. Boden stenges i ${carSpec.minutes} min, og varene legges i bagasjerommet."><input type="radio" name="ship" data-action="ship" data-mode="car" ${shipMode === 'car' ? 'checked' : ''} ${s.me.car.trip ? 'disabled' : ''}> 🚗 Hent selv</label>` : ''}
        </div>${
@@ -4773,12 +4820,16 @@ function storeView(s: GameState, storeId: string): string {
   const bags = lines.length ? packBags(lines).length : 0;
   const shipping = shipChoice(s);
   const ship = shipping.cost;
-  const gross = goodsSum + bags * BAG_PRICE + (lines.length ? ship : 0);
-  // Kuponger (som serveren: beste per vare, hele linja) og gavekort i samme butikk.
+  // Rabatten fra det hemmelige glansbildet for butikken (KIWI-kortet osv.), som serveren.
+  const loyaltyPct = glansDiscount(s, storeId);
+  const loyalty = Math.round(goodsSum * loyaltyPct);
+  const gross = goodsSum - loyalty + bags * BAG_PRICE + (lines.length ? ship : 0);
+  // Kuponger (som serveren: beste per vare, hele linja) og gavekort i samme butikk. «Avisleseren» får litt ekstra.
+  const couponExtra = hasGlans(s, 'h_avisleser') ? SECRET_BONUS.couponExtra : 0;
   const couponLines = lines
     .map((l) => ({ l, c: bestCoupon(s, storeId, l.typeId) }))
     .filter((x) => x.c)
-    .map(({ l, c }) => ({ name: ITEM_TYPES[l.typeId].name, pct: c!.pct, saved: Math.round((l.qty * l.price * c!.pct) / 100) }));
+    .map(({ l, c }) => ({ name: ITEM_TYPES[l.typeId].name, pct: c!.pct + couponExtra, saved: Math.round((l.qty * l.price * (c!.pct + couponExtra)) / 100) }));
   const couponSaved = couponLines.reduce((n, c) => n + c.saved, 0);
   const cardBalance = s.me.items
     .filter((i) => i.giftcard && i.giftcard.store === storeId && !isTrashed(s.me.items, i) && !isUndelivered(s.me.items, i))
@@ -4788,6 +4839,7 @@ function storeView(s: GameState, storeId: string): string {
   const cartHtml = lines.length
     ? `<ul class="cart-lines">${lines.map((l) => `<li><span>${l.qty} × ${esc(ITEM_TYPES[l.typeId].name)}</span><span>${kr(l.qty * l.price)}</span></li>`).join('')}
          <li class="muted"><span>${bags} ${bags === 1 ? 'pose' : 'poser'} à ${kr(BAG_PRICE)}</span><span>${kr(bags * BAG_PRICE)}</span></li>
+         ${loyaltyLine(loyaltyPct, loyalty)}
          ${couponLines.map((c) => `<li class="cart-coupon"><span>🎟️ Kupong ${c.pct} % – ${esc(c.name)}</span><span>−${kr(c.saved)}</span></li>`).join('')}
          ${cardUsed > 0 ? `<li class="cart-card"><span>🎁 Gavekort</span><span>−${kr(cardUsed)}</span></li>` : ''}</ul>
        ${cardBalance > 0 ? `<label class="card-toggle"><input type="checkbox" data-action="use-cards" ${useCards ? 'checked' : ''}> Bruk gavekort (${kr(cardBalance)} på ${esc(store.name)}-kort)</label>` : ''}
@@ -4918,9 +4970,12 @@ function klasView(s: GameState): string {
     .filter((l) => l.info);
   const shipping = shipChoice(s);
   const count = lines.reduce((n, l) => n + l.qty, 0);
-  const total = lines.reduce((n, l) => n + l.qty * l.info!.price, 0) + (lines.length ? shipping.cost : 0);
+  const listed = lines.reduce((n, l) => n + l.qty * l.info!.price, 0);
+  const loyaltyPct = glansDiscount(s, KLAS.id);
+  const loyalty = Math.round(listed * loyaltyPct); // «Klas sin bestekunde»
+  const total = listed - loyalty + (lines.length ? shipping.cost : 0);
   const cartHtml = lines.length
-    ? `<ul class="cart-lines">${lines.map((l) => `<li><span>${l.qty} × ${esc(l.info!.name)}</span><span>${kr(l.qty * l.info!.price)}</span></li>`).join('')}</ul>
+    ? `<ul class="cart-lines">${lines.map((l) => `<li><span>${l.qty} × ${esc(l.info!.name)}</span><span>${kr(l.qty * l.info!.price)}</span></li>`).join('')}${loyaltyLine(loyaltyPct, loyalty)}</ul>
        ${shipping.html}
        <div class="cart-total"><span>Totalt</span><b>${kr(total)}</b></div>
        <button class="order-btn klas" data-action="shop-order" data-store="${KLAS.id}">Bestill fra ${esc(KLAS.name)}</button>`
@@ -5071,9 +5126,12 @@ function decorShopView(s: GameState): string {
     .filter((l) => l.d);
   const shipping = shipChoice(s, false);
   const count = lines.reduce((n, l) => n + l.qty, 0);
-  const total = lines.reduce((n, l) => n + l.qty * l.d.price, 0) + (lines.length ? shipping.cost : 0);
+  const listed = lines.reduce((n, l) => n + l.qty * l.d.price, 0);
+  const loyaltyPct = glansDiscount(s, DEKORINGEN.id);
+  const loyalty = Math.round(listed * loyaltyPct); // «Pyntefeber»
+  const total = listed - loyalty + (lines.length ? shipping.cost : 0);
   const cartHtml = lines.length
-    ? `<ul class="cart-lines">${lines.map((l) => `<li><span>${l.qty} × ${esc(l.d.name)}</span><span>${kr(l.qty * l.d.price)}</span></li>`).join('')}</ul>
+    ? `<ul class="cart-lines">${lines.map((l) => `<li><span>${l.qty} × ${esc(l.d.name)}</span><span>${kr(l.qty * l.d.price)}</span></li>`).join('')}${loyaltyLine(loyaltyPct, loyalty)}</ul>
        ${shipping.html}
        <div class="cart-total"><span>Totalt</span><b>${kr(total)}</b></div>
        <button class="order-btn pynt" data-action="shop-order" data-store="${DEKORINGEN.id}">Bestill fra ${esc(DEKORINGEN.name)}</button>`
@@ -5691,7 +5749,7 @@ function regularView(s: GameState, visitId: string, charId: string): string {
     const p = PRODUCT_BY_ID[want.productId];
     const steps = HAGGLE_STEPS.map((pct) => {
       const amount = hagglePrice(want.price, pct);
-      const ch = regularChance(c, pct, amount, s.me.reputation);
+      const ch = regularChance(c, pct, amount, s.me.reputation, 'h_laerling' in (s.glansbok?.got ?? {}) ? SECRET_BONUS.regularYes : 0);
       const over = max !== undefined && amount > max;
       const label = pct === 0 ? 'Din pris' : `${pct > 0 ? '+' : '−'}${Math.abs(pct)} %`;
       const tip = over ? 'Over budsjettet' : c.buy?.noDiscount && pct < 0 ? 'Avslag fornærmer hen' : `${chanceWord(ch)} (${Math.round(ch * 100)} %)`;
@@ -7249,6 +7307,12 @@ app.addEventListener('click', (e) => {
       try {
         localStorage.setItem('jm_handbook_seen', JSON.stringify(handbookSeen));
       } catch {}
+    }
+    // Det hemmelige glansbildet «Bokormen»: alle sidene du har tilgang til, er åpnet.
+    const open = state ? handbookUnlocked(state) : new Set<string>();
+    if (!handbookAllSent && state && !('h_bokorm' in (state.glansbok?.got ?? {})) && HANDBOOK.every((p) => (p.secret && !open.has(p.id)) || handbookSeen.includes(p.id))) {
+      handbookAllSent = true;
+      act('/api/handbook/all-read', {});
     }
     render();
     document.querySelector('.phone-screen')?.scrollTo(0, 0);

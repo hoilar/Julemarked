@@ -62,12 +62,12 @@ export function regularWants(c: Character, counter: CounterOffer[]): CounterOffe
 }
 
 /** Sjansen (0–1) for ja til prisen din justert med `pct` prosent. Over budsjettet: nei. */
-export function regularChance(c: Character, pct: number, amount: number, reputation: number): number {
+export function regularChance(c: Character, pct: number, amount: number, reputation: number, bonus = 0): number {
   const max = c.budget?.[1] ?? Infinity;
   if (amount > max) return 0;
   const buy = c.buy ?? { base: 0.8, slope: 1.2 };
   if (buy.noDiscount && pct < 0) return 0.05; // fornærmet
-  const ch = buy.base - (buy.slope * pct) / 100 + (reputation - 500) / 3000;
+  const ch = buy.base - (buy.slope * pct) / 100 + (reputation - 500) / 3000 + bonus; // bonus: det hemmelige glansbildet «Lærling»
   return Math.max(0.02, Math.min(0.98, ch));
 }
 
