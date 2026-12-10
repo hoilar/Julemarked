@@ -1368,19 +1368,19 @@ function scratchPage(s: GameState): string {
   if (!sc) return '<p class="phone-empty">Skrapeloddene kommer snart.</p>';
   if (!myStall(s)) return '<p class="phone-empty">Du må ha en bod for å kjøpe skrapelodd.</p>';
   const full = sc.today >= SCRATCH_DAILY;
-  const pending = sc.pending
-    ? `<button class="scratch-continue" data-action="scratch-open">✨ Du har et ${esc(SCRATCH_BY_KIND[sc.pending.kind as ScratchKind]?.name ?? 'skrapelodd')} som ikke er skrapet. Skrap det!</button>`
-    : '';
   const list = SCRATCH.map((d) => {
     const can = !sc.pending && !full && s.me.cash >= d.price;
     const art = SCRATCH_ART.has(d.kind) ? `<img src="/art/skrapelodd/${d.kind}-ikon.png" alt="" draggable="false">` : `<span>${d.emoji}</span>`;
     return `<li class="scratch-pick" style="--sc:${d.color};--sc-ink:${d.ink}">
       <span class="scratch-pick-art">${art}</span>
       <div><b>${esc(d.name)}</b><small>${esc(d.blurb)}</small><small class="scratch-top">Toppremie: ${esc(d.top)}</small></div>
-      <button class="small" data-action="scratch-buy" data-kind="${d.kind}" ${can ? '' : 'disabled'}>${kr(d.price)}</button>
+      <div class="scratch-pick-buy">
+        <button class="small" data-action="scratch-buy" data-kind="${d.kind}" ${can ? '' : 'disabled'}>${kr(d.price)}</button>
+        ${sc.pending?.kind === d.kind ? '<button class="small scratch-go" data-action="scratch-open">Skrap</button>' : ''}
+      </div>
     </li>`;
   }).join('');
-  return `${pending}<ul class="scratch-list">${list}</ul>
+  return `<ul class="scratch-list">${list}</ul>
     <p class="phone-empty lotto-rules">Tre like vinner. Du skraper ett lodd om gangen, høyst ${SCRATCH_DAILY} om dagen (${sc.today} i dag).
     Rundt 85 % av det som brukes på skrapelodd, kommer tilbake som premier. ${Math.round(SCRATCH_POT_SHARE * 100)} % av loddprisen går til potten i julelotteriet.
     Maskiner, moduler og råvarer kommer som pakke til boden.</p>`;
@@ -1574,6 +1574,7 @@ function openScratch(ticket: ScratchTicketView) {
   };
   canvas.addEventListener('pointerdown', (e) => {
     if (finished) return;
+    e.preventDefault(); // ikke start en tekstmarkering
     canvas.setPointerCapture(e.pointerId);
     last = null;
     scrape(at(e));
@@ -1604,7 +1605,7 @@ function openScratch(ticket: ScratchTicketView) {
   rest.addEventListener('click', () => void finish());
   again.addEventListener('click', () => {
     close();
-    void buyScratchTicket(d.kind);
+    void buyScratchTicket(d.kind, true);
   });
 
   async function finish() {
@@ -1623,7 +1624,13 @@ function openScratch(ticket: ScratchTicketView) {
     for (const i of res.win) root.querySelector(`.sc-field[data-i="${i}"]`)?.classList.add('win');
     if (res.gift) root.querySelector('.sc-bonus')?.classList.add('win');
     if (res.prize) {
-      status.innerHTML = `🎉 <b>Du vant ${esc(res.prize)}!</b>${res.items ? ' Den kommer som pakke til boden.' : res.lotto ? ' Loddet er med i neste trekning.' : ''}`;
+      // Gevinsten i en egen lapp over loddet, så teksten ikke ligger oppå grafikken. Klikk for å se feltene igjen.
+      status.textContent = '';
+      const pop = document.createElement('div');
+      pop.className = 'scratch-win';
+      pop.innerHTML = `<div class="scratch-win-box"><span class="scratch-win-kicker">🎉 Gratulerer!</span><b>Du vant ${esc(res.prize)}!</b>${res.items ? '<small>Den kommer som pakke til boden.</small>' : res.lotto ? '<small>Loddet er med i neste trekning.</small>' : ''}<button class="small">Hurra!</button></div>`;
+      pop.addEventListener('click', () => pop.remove());
+      card.append(pop);
       card.classList.add('won');
       playSound('skrapPremie');
       const big = res.items > 0 || res.kr >= d.price * 10;
@@ -1636,7 +1643,8 @@ function openScratch(ticket: ScratchTicketView) {
   }
 }
 
-async function buyScratchTicket(kind: ScratchKind) {
+/** Kjøp et lodd. Fra lista kommer «Skrap»-knappen under prisen; «Kjøp ett til» i vinduet åpner det nye loddet med en gang. */
+async function buyScratchTicket(kind: ScratchKind, open = false) {
   try {
     await api('/api/scratch/buy', { kind });
     await refresh();
@@ -1645,7 +1653,7 @@ async function buyScratchTicket(kind: ScratchKind) {
     return;
   }
   const p = state?.lotto.scratch?.pending;
-  if (p) openScratch(p);
+  if (open && p) openScratch(p);
 }
 
 // ---------- «Trekk vinner»: trekningen spilles av (konseptet 12.10) ----------
