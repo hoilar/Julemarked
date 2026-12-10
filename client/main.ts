@@ -1359,9 +1359,9 @@ function lottoPage(s: GameState): string {
 // Kjøpes ett og ett. Premien er trukket på serveren; vinduet er bare skrapingen.
 
 /** Lodd som har fått grafikk (art/skrapelodd/<kind>.png og <kind>-ikon.png, GRAFIKK.md). Andre tegnes med fargene sine. */
-const SCRATCH_ART = new Set<ScratchKind>([]);
+const SCRATCH_ART = new Set<ScratchKind>(['nisse', 'grossist', 'julegull', 'modul', 'maskin']);
 /** Skrapehinnen (art/skrapelodd/hinne.png) og mynten som peker. */
-const SCRATCH_FOIL_ART = false;
+const SCRATCH_FOIL_ART = true;
 
 function scratchPage(s: GameState): string {
   const sc = s.lotto.scratch;
@@ -1445,12 +1445,16 @@ function openScratch(ticket: ScratchTicketView) {
   const H = (canvas.height = Math.round(play.clientHeight * dpr));
   const ctx = canvas.getContext('2d')!;
   const paintFoil = (img?: HTMLImageElement) => {
-    ctx.globalCompositeOperation = 'source-over';
     if (img) {
+      ctx.save();
+      // Behold riper som er skrapt før bildefila er lastet.
+      ctx.globalCompositeOperation = 'source-in';
       ctx.fillStyle = ctx.createPattern(img, 'repeat')!;
       ctx.fillRect(0, 0, W, H);
+      ctx.restore();
       return;
     }
+    ctx.globalCompositeOperation = 'source-over';
     const g = ctx.createLinearGradient(0, 0, W, H);
     g.addColorStop(0, '#c9ccd3');
     g.addColorStop(0.5, '#eef0f4');
