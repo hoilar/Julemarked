@@ -68,7 +68,7 @@ export interface Item {
   edition?: number; // bare aviser: hvilken utgave (ÅÅÅÅMMDD)
   kettle?: KettleState; // bare kjeler
   folder?: { on: boolean; progress?: number }; // bare posebrettere (progress: hvor langt den er kommet på neste ting, 0–1)
-  player?: { on: boolean; tape?: number; hours?: number; day?: number }; // kassettspilleren: av/på, og hvor lenge samme kassett har gått i dag
+  player?: { on: boolean; tape?: number; hours?: number; day?: number; played?: Record<string, number> }; // kassettspilleren: av/på, og hvor lenge samme kassett har gått i dag (boomboxen: timer per sang i dag i `played`)
   strip?: { sockets: (string | null)[] }; // ekstra grenuttak og tidsur: hva som står i kontaktene
   timer?: { from: number; to: number }; // bare tidsur: gir strøm fra–til (minutter etter midnatt; to < from = over midnatt)
   maker?: { on: boolean; program: string; progress: number; oil?: number }; // bare maskiner med programmer (timer gjort på omgangen; oil = porsjoner olje igjen i frityrgryta)

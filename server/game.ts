@@ -271,8 +271,8 @@ import { BURNT, cookPlan, knownRecipes } from '../shared/recipes.ts';
 import { findFree, fits, type GridSize } from '../shared/grid.ts';
 import { LANGTID, TERMOSTAT, TURBO, batteryInputsReady, drainingExtensions, innmatingPlan, kasterCandidates, kasterSource, machineRate, machineWaiting, moduleWith } from '../shared/modules.ts';
 import type { Module } from '../shared/products.ts';
-import { BATTERY_DEVICES, CASSETTE_PLAYER, SPEAKERS, TAPE_BY_ID, TAPE_SALAD } from '../shared/products.ts';
-import { EAT_CHANCE, NEIGHBOUR_HIT, PIRATE_FINE, PIRATE_REP_HIT, musicBoost, playerReady, songOf, tapeIn } from '../shared/music.ts';
+import { BATTERY_DEVICES, CASSETTE_PLAYER, PLAYERS, SPEAKERS, TAPE_BY_ID, TAPE_SALAD } from '../shared/products.ts';
+import { EAT_CHANCE, NEIGHBOUR_HIT, PIRATE_FINE, PIRATE_REP_HIT, afterHour, hoursToday, isPlayer, musicBoost, playerReady, playingTape, songOf } from '../shared/music.ts';
 import { hash01 } from '../shared/hash.ts';
 import { ACCOUNTS, ACCOUNT_BY_KIND, CREDIT_RATE, SAVINGS_RATE, XMAS_PAYOUT_DAY, XMAS_RATE, creditLimit, pctText, xmasOpen, type StoredAccount } from '../shared/bank.ts';
 import { MAP_SLOTS, STALL_NAME_MAX, slotPrice, NPCS, NPC_BY_CODE, NPC_OPEN, neighbourSlots, npcCounter, slotCode } from '../shared/marketmap.ts';
@@ -724,7 +724,7 @@ function itemsOf(stallId: number): Item[] {
     if (r.edition) item.edition = r.edition;
     if (r.type_id === KETTLE.id) item.kettle = { on: false, level: 1, ...(r.state ? JSON.parse(r.state) : {}) };
     if (FOLDER_BY_ID[r.type_id]) item.folder = { on: false, ...(r.state ? JSON.parse(r.state) : {}) };
-    if (r.type_id === CASSETTE_PLAYER.id && r.place !== 'transit') item.player = { on: false, ...(r.state ? JSON.parse(r.state) : {}) };
+    if (isPlayer(r.type_id) && r.place !== 'transit') item.player = { on: false, ...(r.state ? JSON.parse(r.state) : {}) };
     if (r.place === 'transit' && r.state) item.arrives = JSON.parse(r.state).arrives;
     if (PRODUCT_BY_ID[r.type_id]) item.label = r.label ?? 'store';
     const st = r.state && r.place !== 'transit' ? (JSON.parse(r.state) as Record<string, unknown>) : {};
@@ -3752,12 +3752,13 @@ function batteryHour(market: MarketRow, s: StallRow, t: number, gridDown: boolea
     if (left <= 0.001) event(market, s.owner_id, t, `🪫 Batteriet i ${entryName(itemSocket(m.typeId, m.id), items).name.toLowerCase()} er tomt.`);
   }
   // Kassettspilleren: tapper batteriet mens den spiller uten strøm fra nettet.
-  for (const p of items.filter((i) => i.typeId === CASSETTE_PLAYER.id && i.player?.on && !isTrashed(items, i) && !isUndelivered(items, i) && playerReady(items, i))) {
+  for (const p of items.filter((i) => isPlayer(i.typeId) && i.player?.on && !isTrashed(items, i) && !isUndelivered(items, i) && playerReady(items, i))) {
     if (machineSource(power, items, p, gridDown) !== 'battery') continue;
     const b = batteryIn(items, p.id)!;
-    const left = Math.max(0, Math.round(((b.charge ?? 0) - CASSETTE_PLAYER.kw) * 1000) / 1000);
+    const pt = PLAYERS.find((x) => x.id === p.typeId)!;
+    const left = Math.max(0, Math.round(((b.charge ?? 0) - pt.kw) * 1000) / 1000);
     saveState(b.id, { charge: left });
-    if (left <= 0.001) event(market, s.owner_id, t, '🪫 Batteriet i kassettspilleren er tomt.');
+    if (left <= 0.001) event(market, s.owner_id, t, `🪫 Batteriet i ${pt.id === CASSETTE_PLAYER.id ? 'kassettspilleren' : 'boomboxen'} er tomt.`);
   }
   // Klokka og høyttalerne: batteriet tappes når de ikke får strøm fra nettet (høyttalerne bare mens det spilles).
   for (const id of BATTERY_DEVICES) {
@@ -4920,7 +4921,7 @@ export function glazeDoughnuts(player: PlayerRow, glazeId: string, max: number) 
 /** Slår kassettspilleren av eller på. */
 export function setPlayer(player: PlayerRow, itemId: number, on: boolean) {
   const stall = myStall(player);
-  const p = itemsOf(stall.id).find((i) => i.id === itemId && i.typeId === CASSETTE_PLAYER.id);
+  const p = itemsOf(stall.id).find((i) => i.id === itemId && isPlayer(i.typeId));
   if (!p) throw new GameError('Fant ikke kassettspilleren.');
   saveState(p.id, { ...p.player, on: !!on });
 }
@@ -4933,10 +4934,10 @@ function musicAt(market: MarketRow, s: StallRow, t: number) {
   const items = itemsOf(s.id);
   const power = powerOf(s);
   const p = items.find(
-    (i) => i.typeId === CASSETTE_PLAYER.id && !isTrashed(items, i) && !isUndelivered(items, i) && playerReady(items, i) && machineSource(power, items, i, gridDown) !== null,
+    (i) => isPlayer(i.typeId) && !isTrashed(items, i) && !isUndelivered(items, i) && playerReady(items, i) && machineSource(power, items, i, gridDown) !== null,
   );
   if (!p) return null;
-  const tape = tapeIn(items, p.id)!;
+  const tape = playingTape(items, p, Math.floor(t / HOUR))!;
   const speakers = power.devices.includes(SPEAKERS) && ((!gridDown && poweredEntries(power, items).has(SPEAKERS)) || deviceBatteryCharged(items, SPEAKERS));
   return { player: p, tape: tape.tape, tapeItem: tape.item, speakers, song: songOf(tape.tape, s.id, Math.floor(t / HOUR)) };
 }
@@ -4954,13 +4955,12 @@ function musicHour(market: MarketRow, s: StallRow, t: number): { boost: number; 
   const m = musicAt(market, s, t - HOUR / 2);
   if (!m) return { boost: 1, speakers: false };
   const day = currentEdition(t - HOUR / 2).key;
-  const st = m.player.player!;
-  const hours = st.tape === m.tapeItem.id && st.day === day ? (st.hours ?? 0) + 1 : 1;
-  saveState(m.player.id, { on: st.on, tape: m.tapeItem.id, hours, day });
+  const { state, hours } = afterHour(m.player, { item: m.tapeItem, tape: m.tape }, day);
+  saveState(m.player.id, state);
   if (hours === 6) event(market, s.owner_id, t, `📼 «${m.tape.pirate ? 'Blandebåndet' : m.tape.title}» har gått i seks timer nå. Kundene begynner å nynne irritert – bytt kassett.`);
   if (Math.random() < (m.tape.pirate ? EAT_CHANCE.pirate : EAT_CHANCE.tape)) {
     db.prepare('UPDATE items SET type_id = ? WHERE id = ?').run(TAPE_SALAD, m.tapeItem.id);
-    event(market, s.owner_id, t, `📼 Kassettspilleren spiste båndet! «${m.tape.name}» ble til båndsalat.`);
+    event(market, s.owner_id, t, `📼 ${m.player.typeId === CASSETTE_PLAYER.id ? 'Kassettspilleren' : 'Boomboxen'} spiste båndet! «${m.tape.name}» ble til båndsalat.`);
   }
   const parts = osloParts(t);
   const december = parts.month === 12 ? parts.day : 0;
@@ -8370,9 +8370,8 @@ function saleEvent(market: MarketRow, s: StallRow, t: number, self: boolean, sol
 function musicNow(market: MarketRow, s: StallRow, t: number): { boost: number; speakers: boolean } {
   const m = musicAt(market, s, t);
   if (!m) return { boost: 1, speakers: false };
-  const st = m.player.player!;
   const day = currentEdition(t).key;
-  const hours = Math.max(1, st.tape === m.tapeItem.id && st.day === day ? (st.hours ?? 0) : 0);
+  const hours = Math.max(1, hoursToday(m.player, { item: m.tapeItem, tape: m.tape }, day));
   const parts = osloParts(t);
   const december = parts.month === 12 ? parts.day : 0;
   return { boost: musicBoost({ speakers: m.speakers, pirate: !!m.tape.pirate, hours }, december), speakers: m.speakers };

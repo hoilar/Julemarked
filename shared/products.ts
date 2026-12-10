@@ -309,7 +309,9 @@ export interface Player {
   emoji: string;
   image: string; // av
   imageOn: string; // spiller
-  imageOnPirate: string; // spiller med piratkassett
+  imageOnPirate: string; // spiller med piratkassett i første luke
+  imageOnPirateRight?: string;
+  imageOnPirates?: string;
   size: Size;
   input: GridSize;
   output: GridSize; // ubrukt (samme form som de andre maskinene)
@@ -747,6 +749,27 @@ export const CASSETTE_PLAYER: Player = {
   sprite: 0,
   kw: 0.05,
 };
+/**
+ * Boomboxen: to kassettplasser, og den bytter kassett hver hele time. Da blir kundene ikke lei like fort,
+ * for hver sang teller bare de timene den selv har gått.
+ */
+export const BOOMBOX: Player = {
+  kind: 'player',
+  id: 'boombox',
+  name: 'Boombox',
+  emoji: '📻',
+  image: '/art/maskiner/boombox-av.png',
+  imageOn: '/art/maskiner/boombox-pa.png',
+  imageOnPirate: '/art/maskiner/boombox-pa-piratkassett.png',
+  imageOnPirateRight: '/art/maskiner/boombox-pa-piratkassett-hoyre.png',
+  imageOnPirates: '/art/maskiner/boombox-pa-piratkassetter.png',
+  size: { w: 4, h: 2 },
+  input: { cols: 2, rows: 1 },
+  output: { cols: 0, rows: 0 },
+  sprite: 0,
+  kw: 0.08,
+};
+export const PLAYERS: Player[] = [CASSETTE_PLAYER, BOOMBOX];
 /** Høyttaleranlegget henger på boden (et apparat, som alarmen) og kobles til kassettspilleren. */
 export const SPEAKERS = 'hoyttaleranlegg';
 /** Julemusikken (egne arrangementer, CC0; se musikk/lyd/LES-MEG.txt). Lydfilene ligger i client/public/musikk. */
@@ -1371,6 +1394,15 @@ export const DEVICES: Device[] = [
     item: 'kassettspiller',
   },
   {
+    id: 'boombox',
+    name: 'Boombox',
+    emoji: '📻',
+    price: 999,
+    kw: 0.08,
+    effect: 'Tar to kassetter og bytter mellom dem hver time, så kundene ikke blir lei julemusikken like fort. Kan spise båndet. Har batteriplass',
+    item: 'boombox',
+  },
+  {
     id: 'ladestasjon',
     name: 'Ladestasjon',
     emoji: '🔌',
@@ -1556,7 +1588,7 @@ export const ANTIQUE_BAUBLE = 'antikk_julekule';
 export const PRIZE_GRID: GridSize = { cols: 12, rows: 2 };
 
 export const ITEM_TYPES: Record<string, ItemType> = Object.fromEntries(
-  [...PRODUCTS, ...CONTAINERS, NEWSPAPER, ...INGREDIENTS, KETTLE, ...FOLDERS, ...FOLDED_BAGS, FLATPACK, ...POLICIES, ...TOOLS, ...DECOR_PACKS, ...DOCS, ...ELECTRICS, ...HANG_PACKS, BLOWN_FUSE, ...MAKERS, ...BATTERIES, CHARGER, ...MODULES, EXTENSION, CASSETTE_PLAYER, ...TAPES, ...PRIZE_ITEMS, PRIZE_BOX, GIFT_BOX, ...WALLPAPER_ROLLS].map((t) => [t.id, t]),
+  [...PRODUCTS, ...CONTAINERS, NEWSPAPER, ...INGREDIENTS, KETTLE, ...FOLDERS, ...FOLDED_BAGS, FLATPACK, ...POLICIES, ...TOOLS, ...DECOR_PACKS, ...DOCS, ...ELECTRICS, ...HANG_PACKS, BLOWN_FUSE, ...MAKERS, ...BATTERIES, CHARGER, ...MODULES, EXTENSION, ...PLAYERS, ...TAPES, ...PRIZE_ITEMS, PRIZE_BOX, GIFT_BOX, ...WALLPAPER_ROLLS].map((t) => [t.id, t]),
 );
 
 /**

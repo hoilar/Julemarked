@@ -1,7 +1,7 @@
 // Musikk ved boden: kassettspilleren (under disken), kassettene og høyttaleranlegget (henger på boden).
 // Musikk trekker kunder – mest nær jul, mindre når samme sang har gått for lenge, og naboene
 // liker ikke høyttalerne til andre. Tallene er ment å være lette å justere.
-import { CASSETTE_PLAYER, ITEM_TYPES, SONGS, SPEAKERS, TAPE_BY_ID, type Tape } from './products.ts';
+import { ITEM_TYPES, SONGS, SPEAKERS, TAPE_BY_ID, type Tape } from './products.ts';
 import { hash01 } from './hash.ts';
 import type { Item } from './types.ts';
 
@@ -19,10 +19,52 @@ export const NEIGHBOUR_HIT = 0.06;
 export const PIRATE_FINE = 250;
 export const PIRATE_REP_HIT = 30;
 
-/** Kassetten i kassettspilleren (kassettplassen er inn-feltet, 1×1). */
-export function tapeIn(items: Item[], playerId: number): { item: Item; tape: Tape } | null {
-  const it = items.find((i) => i.place === 'pot_in' && i.boxId === playerId && TAPE_BY_ID[i.typeId]);
-  return it ? { item: it, tape: TAPE_BY_ID[it.typeId] } : null;
+export type TapeIn = { item: Item; tape: Tape };
+
+/** Kassettspilleren eller boomboxen? */
+export const isPlayer = (typeId: string) => ITEM_TYPES[typeId]?.kind === 'player';
+/** Boomboxen (flere kassettplasser) bytter kassett hver hele time. */
+export const rotates = (typeId: string) => {
+  const t = ITEM_TYPES[typeId];
+  return t?.kind === 'player' && t.input.cols * t.input.rows > 1;
+};
+
+/** Kassettene i spilleren, fra venstre (kassettplassene er inn-feltet). */
+export function tapesIn(items: Item[], playerId: number): TapeIn[] {
+  return items
+    .filter((i) => i.place === 'pot_in' && i.boxId === playerId && TAPE_BY_ID[i.typeId])
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .map((i) => ({ item: i, tape: TAPE_BY_ID[i.typeId] }));
+}
+
+/** Kassetten i kassettspilleren (den første, om det er en boombox). */
+export const tapeIn = (items: Item[], playerId: number): TapeIn | null => tapesIn(items, playerId)[0] ?? null;
+
+/** Kassetten som spilles denne timen: boomboxen bytter hver hele time mellom de hele kassettene. */
+export function playingTape(items: Item[], p: Item, hourIndex: number): TapeIn | null {
+  const whole = tapesIn(items, p.id).filter((t) => !t.tape.eaten);
+  return whole.length ? whole[hourIndex % whole.length] : null;
+}
+
+/**
+ * Hvor mange timer i dag kundene har hørt denne kassetten. Kassettspilleren: sammenhengende med samme kassett.
+ * Boomboxen: per sang (kassettype), uansett rekkefølge, så to forskjellige sanger blir lei halvparten så fort.
+ */
+export function hoursToday(p: Item, t: TapeIn, day: number): number {
+  const st = p.player;
+  if (!st || st.day !== day) return 0;
+  if (rotates(p.typeId)) return st.played?.[t.item.typeId] ?? 0;
+  return st.tape === t.item.id ? (st.hours ?? 0) : 0;
+}
+
+/** Spillerens tilstand etter enda en time med denne kassetten. */
+export function afterHour(p: Item, t: TapeIn, day: number): { state: NonNullable<Item['player']>; hours: number } {
+  const hours = hoursToday(p, t, day) + 1;
+  const on = !!p.player?.on;
+  if (!rotates(p.typeId)) return { state: { on, tape: t.item.id, hours, day }, hours };
+  const played = p.player?.day === day ? { ...p.player.played } : {};
+  played[t.item.typeId] = hours;
+  return { state: { on, tape: t.item.id, day, played }, hours };
 }
 
 /** Sangen en kassett spiller akkurat nå. Piratkassetten er et blandebånd: ny sang hver time. */
@@ -48,13 +90,12 @@ export function musicBoost(m: { speakers: boolean; pirate: boolean; hours: numbe
 
 /** Står kassettspilleren på med en hel kassett i? (Om den får strøm, sjekkes for seg.) */
 export function playerReady(items: Item[], p: Item): boolean {
-  if (p.typeId !== CASSETTE_PLAYER.id || !p.player?.on) return false;
-  const t = tapeIn(items, p.id);
-  return !!t && !t.tape.eaten;
+  if (!isPlayer(p.typeId) || !p.player?.on) return false;
+  return tapesIn(items, p.id).some((t) => !t.tape.eaten);
 }
 
 /** Spiller noen av kassettspillerne (påslått med kassett)? Høyttaleranlegget trekker bare strøm da. */
-export const anyPlayerReady = (items: Item[]) => items.some((p) => p.typeId === CASSETTE_PLAYER.id && p.place !== 'trash' && playerReady(items, p));
+export const anyPlayerReady = (items: Item[]) => items.some((p) => isPlayer(p.typeId) && p.place !== 'trash' && playerReady(items, p));
 
 export const isSpeakers = (id: string) => id === SPEAKERS;
 export const isTape = (typeId: string) => ITEM_TYPES[typeId]?.kind === 'tape';

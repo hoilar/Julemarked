@@ -1,5 +1,38 @@
 # Grafikk – stilguide og prompter (ChatGPT)
 
+## Boombox med to kassettplasser – grafikk klar og i bruk (10.12.2026)
+
+Ny maskin hos Klas Olsen: **Boombox** (`BOOMBOX` i `shared/products.ts`), 999 kr, **4×2 ruter** under disken.
+Den tar to kassetter og bytter mellom dem hver time.
+
+**✅ Ferdig:** B1–B5 under, alle 256×128. Bildet på boden velges etter hvilke plasser som har piratkassett
+(venstre = x 0, høyre = x 1), ikke etter hvilken kassett som spiller akkurat nå.
+Originaler og kontrollark: `GFX_assets/planlagte/boombox/`.
+
+| # | Fil | Lerret | Motiv |
+|---|---|---|---|
+| B1 | `client/public/art/maskiner/boombox-av.png` | 256×128 (4×2 ruter) | Bred, klassisk dobbel kassett-boombox i grafitt og kremgrå plast, to runde høyttalere ytterst, **to kassettluker** side om side i midten, bærehåndtak i krom på toppen, kort teleskopantenne. Lukene er lukket og mørke |
+| B2 | `boombox-pa.png` | 256×128 | Samme, men spiller: vanlig kassett (kremetikett, rød stripe) synlig bak glasset i **begge** lukene, små grønne lys og høyttalermembranene litt «ute» |
+| B3 | `boombox-pa-piratkassett.png` | 256×128 | Som B2, men den venstre kassetten er piratkassetten (slitt etikett med teip og lite piratsymbol) |
+| B4 | `boombox-pa-piratkassett-hoyre.png` | 256×128 | Som B2, men den høyre kassetten er piratkassetten |
+| B5 | `boombox-pa-piratkassetter.png` | 256×128 | Som B2, men begge kassettene er piratkassetter |
+
+Samme materialer, konturer og lys som `maskiner/kassettspiller-*.png`, så de to ser ut som samme merke.
+Ingen tekst eller logoer.
+
+```text
+Pixel art for "Julemarked Simulator", a cozy Norwegian Christmas market game. Match the attached references
+(maskiner/kassettspiller-av.png, maskiner/kassettspiller-pa.png, goods/kassett.png, goods/piratkassett.png):
+same pixel size, dark outline, graphite and cream-grey plastic, light from the upper left. Transparent background.
+No readable text or logos. Canvas: 256×128, front view, filling the canvas.
+Make: a wide classic double-cassette boombox with a round speaker at each end, two cassette doors side by side
+in the middle, a chrome carry handle on top and a short telescopic antenna.
+Three versions with identical framing: (1) off, doors closed and dark; (2) playing, a cream-label cassette with a
+red stripe visible behind both doors, small green lights on; (3) playing, the left cassette is the worn pirate tape.
+```
+
+**Kontroll:** boomboxen i 4×2 under disken ved siden av kassettspilleren (2×1), og i 40 px i Klas Olsen-lista.
+
 ## Premien «Glanssamler» – grafikk klar (10.12.2026)
 
 Den som fyller hele Glansboka, får premien **Glanssamler** (`premie_glanssamler` i `shared/products.ts`,

@@ -1,6 +1,6 @@
 import { HOUR, formatClock, osloParts, phaseOf } from '../shared/clock.ts';
 import { batteryInputsReady, extensionAt, extensionBattery, kasterCandidates, kasterSource, machineRate, makerWaiting, moduleEffectText, moduleFitsText, moduleProblem, moduleWith } from '../shared/modules.ts';
-import { FATIGUE, fatigue, tapeIn } from '../shared/music.ts';
+import { FATIGUE, fatigue, hoursToday, rotates, tapesIn } from '../shared/music.ts';
 import { GIFT_BOX, GIFT_BOX_BAUBLES, PRIZE_BOX, PRIZE_GRID } from '../shared/products.ts';
 import { iconOf, rollOf, TAPET_REMOVE, tileOf, WALLPAPER_BY_ID, WALLPAPERS, WALLPAPERS_FOR_SALE, wallpaperOfRoll } from '../shared/wallpaper.ts';
 import { sections, shelfPrice, shelfRect, shelvesBought, wallPrice, WALL_GRID, WALL_KINDS, WALL_SHELVES, NO_WALL } from '../shared/wall.ts';
@@ -65,7 +65,6 @@ import {
   BATTERIES,
   capacityOf,
   CHARGER,
-  CASSETTE_PLAYER,
   SPEAKERS,
   TAPES,
   CHARGE_KW,
@@ -2156,7 +2155,7 @@ function syncMusic(music: StallPublic['music']) {
     musicAudio.src = src;
   }
   // Lavt nok til at torget, kundene og lydeffektene fortsatt høres.
-  musicAudio.volume = (music.speakers ? 0.04 : 0.01) *(music.pirate && !musicFilter ? 0.8 : 1);
+  musicAudio.volume = (music.speakers ? 0.05 : 0.0125) * (music.pirate && !musicFilter ? 0.8 : 1);
   musicAudio.preservesPitch = false;
   musicAudio.playbackRate = music.pirate ? 0.97 : 1; // båndet går litt for sakte
   if (musicFilter) musicFilter.frequency.value = music.pirate ? 1800 : 20000;
@@ -2554,9 +2553,15 @@ function gridItemView(i: Item, cols: number, rows: number): string {
     return `<div class="gitem box has-img ${busy ? 'running' : ''} ${isOpen(i.id) ? 'open' : ''}" style="${style}" data-drag="${i.id}" title="${esc(t.name)} – trykk for å åpne"><img class="sprite img" src="${spill(`/art/elektro/ladestasjon-${inside}.png`)}" alt="" draggable="false"></div>`;
   }
   if (t.kind === 'player') {
-    const inserted = tapeIn(state!.me.items, i.id);
-    const on = !!i.player?.on && machineRuns(i, myStall(state!)) && !!inserted && i.place !== 'trash';
-    const image = on ? (inserted?.tape.pirate ? t.imageOnPirate : t.imageOn) : t.image;
+    const whole = tapesIn(state!.me.items, i.id).filter((x) => !x.tape.eaten);
+    const on = !!i.player?.on && machineRuns(i, myStall(state!)) && whole.length > 0 && i.place !== 'trash';
+    const pirateLeft = whole.some(({ item, tape }) => item.x === 0 && tape.pirate);
+    const pirateRight = whole.some(({ item, tape }) => item.x === 1 && tape.pirate);
+    const image = !on ? t.image
+      : pirateRight && pirateLeft ? t.imageOnPirates ?? t.imageOnPirate
+      : pirateRight ? t.imageOnPirateRight ?? t.imageOnPirate
+      : pirateLeft ? t.imageOnPirate
+      : t.imageOn;
     return `<div class="gitem box has-img ${on ? 'running' : ''} ${isOpen(i.id) ? 'open' : ''}" style="${style}" data-drag="${i.id}" title="${esc(t.name)} – trykk for å åpne">
       <img class="sprite img" src="${spill(image)}" alt="" draggable="false"></div>`;
   }
@@ -3329,39 +3334,49 @@ function chargerPanel(s: GameState, c: Item, n: number): string {
     <div class="pot-status">${plugIcon(c, stall)}<span>${status}</span></div>`, 14, 26);
 }
 
-/** Kassettspilleren: kassettplassen, av/på og hva som spilles. */
+/** Kassettspilleren (og boomboxen, med to kassettplasser): kassettplassene, av/på og hva som spilles. */
 function playerPanel(s: GameState, p: Item, n: number): string {
   const stall = myStall(s);
   if (!stall) return '';
   const items = s.me.items;
+  const pt = ITEM_TYPES[p.typeId];
+  const cols = pt.kind === 'player' ? pt.input.cols : 1;
+  const two = rotates(p.typeId);
   const on = !!p.player?.on;
-  const tape = tapeIn(items, p.id);
-  const playing = stall.music && on && tape && !tape.tape.eaten && machineRuns(p, stall);
-  const hours = tape && p.player?.tape === tape.item.id ? (p.player?.hours ?? 0) : 0;
+  const tapes = tapesIn(items, p.id);
+  const whole = tapes.filter((x) => !x.tape.eaten);
+  const m = stall.music;
+  // Kassetten som spilles nå (boomboxen bytter hver time): den som passer med sangen boden spiller.
+  const tape = (m && whole.find((x) => (m.pirate ? !!x.tape.pirate : !x.tape.pirate && x.tape.title === m.title))) ?? whole[0] ?? tapes[0] ?? null;
+  const playing = m && on && tape && !tape.tape.eaten && machineRuns(p, stall);
+  const hours = tape ? hoursToday(p, tape, p.player?.day ?? 0) : 0;
   const tired = hours > FATIGUE.fresh ? (fatigue(hours) < 0 ? ' · 😖 kundene er lei sangen – bytt kassett' : ' · 🥱 samme sang lenge – bytt snart') : '';
+  const salad = two ? '🍝 Båndsalat – kast kassettene' : '🍝 Båndsalat – kast kassetten';
   const status = !on
     ? tape
       ? tape.tape.eaten
-        ? '🍝 Båndsalat – kast kassetten'
-        : `Av · «${esc(tape.tape.pirate ? 'Blandebånd' : tape.tape.title)}» står i`
-      : 'Legg en kassett i kassettplassen'
+        ? salad
+        : `Av · ${whole.map((x) => `«${esc(x.tape.pirate ? 'Blandebånd' : x.tape.title)}»`).join(' og ')} står i`
+      : two
+        ? 'Legg to kassetter i kassettplassene'
+        : 'Legg en kassett i kassettplassen'
     : (feedProblem(p, stall) ??
       (!tape
         ? '⏳ Ingen kassett'
         : tape.tape.eaten
           ? '🍝 Båndsalat – spilleren spiste båndet'
           : playing
-            ? `▶ «${esc(stall.music!.title)}»${stall.music!.speakers ? ' på høyttalerne' : ''}${tape.tape.pirate ? ' (skurrete)' : ''}${hours ? ` · ${hours} t i dag` : ''}${tired}`
+            ? `▶ «${esc(m!.title)}»${m!.speakers ? ' på høyttalerne' : ''}${tape.tape.pirate ? ' (skurrete)' : ''}${hours ? ` · ${hours} t i dag` : ''}${tired}${two && whole.length > 1 ? ' · 🔁 bytter hver time' : ''}`
             : '⏳ Venter'));
-  return smallPanel(p.id, n, 'player-panel', `${icon(CASSETTE_PLAYER)} ${esc(entryName(itemSocket(CASSETTE_PLAYER.id, p.id), items).name)}`, `
+  return smallPanel(p.id, n, 'player-panel', `${icon(pt)} ${esc(entryName(itemSocket(p.typeId, p.id), items).name)}`, `
     <div class="player-row">
-      <div class="grid box-grid tape-grid ${tape ? '' : 'empty'}" data-grid="pot_in" data-box="${p.id}" style="width:${BOX_CELL * 2}cqw;height:${BOX_CELL * 2}cqw;--cols:1;--rows:1">
-        ${itemsIn(items, 'pot_in', p.id).map((i) => gridItemView(i, 1, 1)).join('')}
+      <div class="grid box-grid tape-grid ${tapes.length ? '' : 'empty'}" data-grid="pot_in" data-box="${p.id}" style="width:${BOX_CELL * 2 * cols}cqw;height:${BOX_CELL * 2}cqw;--cols:${cols};--rows:1">
+        ${itemsIn(items, 'pot_in', p.id).map((i) => gridItemView(i, cols, 1)).join('')}
       </div>
       <button class="pot-power ${on ? 'on' : ''}" data-action="player-power" data-player="${p.id}" aria-pressed="${on}" title="${on ? 'Stopp' : 'Spill'}">${on ? '⏹' : '▶'}</button>
     </div>
     <div class="slot-row">${cellView(s, p)}</div>
-    <div class="pot-status">${plugIcon(p, stall)}<span>${status}</span></div>`, 20, 26);
+    <div class="pot-status">${plugIcon(p, stall)}<span>${status}</span></div>`, two ? 26 : 20, 26);
 }
 
 /** Felles ramme for små vinduer (grenuttak, sikringsboks): standardplass, tittel og lukkeknapp. */
