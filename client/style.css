@@ -71,7 +71,7 @@ button[data-icon] { padding: 0; border: 0; background: none; box-shadow: none; l
 button[data-icon] .btn-icon { width: 40px; height: 40px; margin: 0; }
 button[data-icon].small .btn-icon { width: 32px; height: 32px; }
 button[data-icon]:hover { filter: none; }
-button[data-icon]:hover .btn-icon { filter: brightness(1.15) drop-shadow(0 0 4px rgba(255, 230, 160, 0.95)); }
+button[data-icon]:hover .btn-icon { filter: brightness(1.15) drop-shadow(0 0 3px rgba(255, 190, 60, 1)) drop-shadow(0 0 6px rgba(255, 210, 110, 0.9)); }
 
 input, select {
   font: inherit;
@@ -2510,11 +2510,11 @@ body:not([data-daypart="dag"]) .decor-glow { opacity: 1; animation: decor-flicke
 .funnet-page.black .funnet-graph .avg { fill: #d8e0ea; }
 .funnet-page.black .muted, .funnet-page.black .funnet-group { color: #8a98a8; }
 .funnet-page.black .funnet-cash { color: #d8e0ea; }
-.funnet-page.black button.ghost { color: #d8e0ea; background: transparent; border: 1px solid #3a4656; box-shadow: none; }
-.funnet-page.black button.ghost:hover { background: #222c38; }
+.funnet-page.black button.ghost:not([data-icon]) { color: #d8e0ea; background: transparent; border: 1px solid #3a4656; box-shadow: none; }
+.funnet-page.black button.ghost:not([data-icon]):hover { background: #222c38; }
 /* Funnet.no er lys: ghost-knappene (Til boden, ✕, 🔗) trenger mørk tekst her. Svartebørsen har sin egen regel over. */
-.funnet-page:not(.black) button.ghost { color: #1d2a3a; background: #fff; border: 1px solid #b8c8da; box-shadow: none; }
-.funnet-page:not(.black) button.ghost:hover { background: #eef4fb; }
+.funnet-page:not(.black) button.ghost:not([data-icon]) { color: #1d2a3a; background: #fff; border: 1px solid #b8c8da; box-shadow: none; }
+.funnet-page:not(.black) button.ghost:not([data-icon]):hover { background: #eef4fb; }
 /* Lenker i chatten: vanlige lenker, og Funnet-ordre som et lite kort */
 .sms .chat-link { color: inherit; text-decoration: underline; word-break: break-all; }
 .sms .funnet-card { display: inline-block; margin: 2px 0; padding: 3px 8px; border-radius: 8px; background: rgba(47, 125, 225, 0.15); text-decoration: none; font-weight: 600; word-break: normal; }
